@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { NAVIGATION, THEME_KEY, DEMO_MONTH } from "@/features/finance/config";
 import { createEmptyState } from "@/features/finance/data/demo";
@@ -56,6 +56,7 @@ export function FinanceApp() {
     [hidden, setHidden] = useState(false),
     [moreOpen, setMoreOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ mode: "month", month: DEMO_MONTH });
+  const periodInitialized = useRef(false);
   const [editing, setEditing] = useState<Transaction | null>(null),
     [budgetOpen, setBudgetOpen] = useState(false),
     [toast, setToast] = useState("");
@@ -70,6 +71,13 @@ export function FinanceApp() {
   const summary = useMemo(() => summarize(transactions), [transactions]);
   const chart = useMemo(() => dailyBalances(state, period), [state, period]);
   const latest = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date))[0]?.date;
+
+  // Hydrate into the latest actual data month once, without resetting user filters after edits.
+  useEffect(() => {
+    if (!ready || periodInitialized.current) return;
+    periodInitialized.current = true;
+    if (latest) setPeriod((current) => ({ ...current, month: latest.slice(0, 7) }));
+  }, [ready, latest]);
 
   useEffect(() => {
     try {

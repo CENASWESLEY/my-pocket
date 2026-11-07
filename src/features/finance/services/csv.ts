@@ -68,6 +68,7 @@ export function importCsv(
   const result: ImportResult = { transactions: [], errors: [], duplicates: 0 };
   for (let index = 1; index < rows.length; index++) {
     const cells = rows[index];
+    /** Read an optional column by its normalized header without positional assumptions. */
     const get = (key: string) => (cells[headers.indexOf(key)] ?? "").trim();
     const date = get("date"),
       description = get("description"),
