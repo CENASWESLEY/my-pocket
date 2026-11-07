@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.next-production/
+out/
+.sites-runtime/
+*.tsbuildinfo
+.env*
+!.env.example
+coverage/
+test-results/

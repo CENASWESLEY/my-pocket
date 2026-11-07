@@ -1,0 +1,111 @@
+# MONETA
+
+แดชบอร์ดกระแสเงินสดส่วนตัว ใช้ **Next.js 16 App Router + React + TypeScript strict** รองรับ desktop และเว็บบนมือถือ ธีมขาว/ดำ เริ่มด้วยข้อมูลสมมติอย่างชัดเจน
+
+## เริ่มพัฒนา
+
+ต้องมี Node.js 22.14 ขึ้นไป
+
+```sh
+npm ci
+npm run dev
+```
+
+เปิด http://localhost:3000
+
+```sh
+npm run typecheck
+npm run test
+npm run format:check
+npm run build
+```
+
+ใช้ `npm run format` เพื่อจัดรูปแบบโค้ด `npm run build` สร้าง static export ใน `out/` ซึ่งนำไปเสิร์ฟผ่าน static hosting ได้ ไม่ใช้ `next start` สำหรับ static export
+
+## โครงสร้าง
+
+```text
+src/
+  app/                       # Next.js entry points, metadata, root layout
+  components/ui/             # Shared icon vocabulary and accessible dialog
+  lib/format.ts              # Shared money/date/progress helpers
+  styles/
+    tokens.css               # Global colors, theme, typography variables
+    fonts.css                # Self-hosted Noto Sans Thai font faces
+    globals.css              # Reset, shared controls, forms, accessibility
+  features/
+    finance/
+      types.ts               # Typed domain contracts
+      config.ts              # Categories, navigation, limits, shared keys
+      data/demo.ts           # Fictional fixtures and empty personal state
+      hooks/use-finance.ts   # Hydration and explicit persistence
+      services/
+        calculations.ts      # Pure finance calculations
+        csv.ts               # CSV parser, validation, export
+        repository.ts        # Versioned browser storage and backup validation
+      __tests__/             # Accounting, import, and data-integrity checks
+    dashboard/               # Workspace orchestration, chart components, styles
+    transactions/            # List, search, filters, editor, category-rule opt-in
+    budget/                  # Salary allocation and validated plan editor
+    analytics/               # Expense breakdown and monthly comparisons
+    goals/                   # Goal balances, deadlines, monthly contribution math
+    investments/             # Manual portfolio snapshots and asset editor
+    import/                  # Upload staging, duplicate review, explicit commit
+    settings/                # Backup, restore, opening balance, data replacement
+```
+
+Reusable content, labels, and limits live in `finance/config.ts`; theme tokens and base UI live in `styles/`. Feature modules depend on the finance contracts and pure services, not on each other's mutable state. Public components, hooks, services, and named handlers have JSDoc. Formatting is standardized with Prettier and versions are resolved in `package-lock.json`.
+
+## สิ่งที่ใช้งานได้
+
+- ภาพรวมเงินเข้า ค่าใช้จ่าย เงินลงทุน และกระแสเงินสดตามช่วงเดือน/ปี/ทั้งหมด
+- กราฟยอดเงินสดสะสมพร้อมยกยอดจากช่วงก่อนหน้า
+- ค้นหา กรอง เพิ่ม และแก้ไขรายการ หมวด ประเภท และโน้ต
+- เก็บต้นฉบับแยกจากค่าที่แก้ไข และจำกฎชื่อรายการสำหรับการนำเข้าครั้งหน้า
+- แผนเงินเดือนสุทธิ แก้เปอร์เซ็นต์ได้ โดยต้องรวม 100%
+- เป้าหมายออมและพอร์ตลงทุนแบบกรอกมูลค่าเอง
+- นำเข้า CSV พร้อม preview แจ้งข้อมูลผิดและรายการอาจซ้ำก่อนยืนยัน
+- ส่งออก CSV สำรอง/กู้คืน JSON และเริ่มพื้นที่ข้อมูลจริงแยกจากตัวอย่าง
+- บันทึกใน localStorage เฉพาะเบราว์เซอร์นี้ และแจ้งหากการบันทึกล้มเหลว
+
+## CSV
+
+หัวคอลัมน์บังคับ: `date,description,amount,type`
+
+คอลัมน์เสริม: `category,note`
+
+- `date`: YYYY-MM-DD ค.ศ. เช่น 2026-10-01
+- `amount`: จำนวนบาทเป็นบวก ทศนิยมไม่เกินสองตำแหน่ง
+- `type`: income, expense, investment, transfer
+- `category`: category ID จาก `finance/config.ts`
+- รองรับ UTF-8 BOM เครื่องหมายคำพูด comma และบรรทัดใหม่ในข้อความ
+- รายการเหมือนกันสองแถวในไฟล์แรกยังคงเป็นสองรายการ
+- รายการที่ตรงข้อมูลเดิมถูกแสดงเป็น *อาจซ้ำ* ผู้ใช้เลือกว่าจะรวมได้
+- ไฟล์มีข้อผิดพลาดจะยังยืนยันไม่ได้จนแก้ครบ
+
+## Accounting rules
+
+1. Monetary values are integer **satang**, never floating-point baht.
+2. Consumption, investment contributions, and internal transfers have distinct meanings.
+3. Net cash movement = income − expenses − investment contributions. Internal transfers are excluded in this aggregate cash view.
+4. The running balance adds opening cash and all prior-period net movements.
+5. Largest-remainder allocation preserves every satang when percentages total 100.
+6. Goal balances and investment valuations are manual snapshots. Editing them does not manufacture bank transactions.
+7. The opening balance represents the aggregate cash scope before the first transaction. This version has one aggregate workspace; account-by-account reconciliation is a future extension.
+
+## ขอบเขตของรุ่นนี้
+
+- **ยังไม่อ่าน PDF SCB**: แสดงสถานะรอทดสอบอย่างชัดเจน ต้องได้ไฟล์จริงเพื่อตรวจคอลัมน์ รหัสผ่าน รายการข้ามหน้า และยอดรวมก่อนพัฒนา parser
+- ยังไม่เชื่อมบัญชี SCB, broker, หรือราคาตลาด และไม่ซื้อขาย/โอนเงินจริง
+- **ยังไม่ซิงก์ข้ามอุปกรณ์**: desktop และ iPhone ใช้ข้อมูลของเบราว์เซอร์แต่ละเครื่อง ต้องส่งออก/กู้คืนหากต้องการย้ายข้อมูล
+- ข้อมูล browser-local ไม่ใช่ฐานข้อมูลบัญชีออนไลน์ที่มี encryption-at-rest หรือการสำรองฝั่งเซิร์ฟเวอร์ การล้างข้อมูลเว็บไซต์อาจลบข้อมูลในเครื่อง จึงมีการสำรอง JSON
+- เปอร์เซ็นต์และพอร์ตตัวอย่างเป็น fixtures สำหรับทดลอง ไม่ใช่คำแนะนำลงทุน
+- ทดสอบ responsive บน browser ได้ แต่ไม่ได้อ้างว่าผ่านการทดสอบบนอุปกรณ์ iPhone/Safari จริงหากไม่มีหลักฐาน
+
+## ขั้นต่อไปสำหรับ production
+
+เพิ่ม authenticated repository ฝั่งเซิร์ฟเวอร์, account-aware reconciliation, import batches และ rollback, PDF worker/OCR ที่ทดสอบกับไฟล์จริง, multi-device sync, และ automated browser integration tests โดยคง pure accounting services เดิมไว้
+
+## Font license
+
+Self-hosted Noto Sans Thai: SIL Open Font License in `public/fonts/OFL.txt`. `scripts/prepare-fonts.py` is an optional maintainer utility, not required to run the app.

@@ -1,0 +1,32 @@
+{
+  "name": "moneta-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0",
+    "build": "next build --webpack",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/features/finance/__tests__/*.test.ts",
+    "start": "next start",
+    "format": "prettier --write src next.config.mjs tsconfig.json package.json",
+    "format:check": "prettier --check src next.config.mjs tsconfig.json package.json"
+  },
+  "dependencies": {
+    "lucide-react": "1.70.0",
+    "next": "16.4.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "recharts": "3.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "prettier": "^3.9.10",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22.14.0"
+  }
+}

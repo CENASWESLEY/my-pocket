@@ -1,0 +1,112 @@
+import { Icon } from "@/components/ui/icon";
+import { categoryTotals, summarize } from "@/features/finance/services/calculations";
+import type { Transaction } from "@/features/finance/types";
+import { money } from "@/lib/format";
+import { CategoryChart, HistoryChart } from "@/features/dashboard/components/charts";
+
+/** Explain actual expense patterns with traceable category totals and explicit scope. */
+export function AnalyticsWorkspace({
+  transactions,
+  allTransactions,
+  month,
+  hidden,
+}: {
+  transactions: Transaction[];
+  allTransactions: Transaction[];
+  month: string;
+  hidden: boolean;
+}) {
+  const categories = categoryTotals(transactions),
+    summary = summarize(transactions);
+  const remainingRate = summary.income
+    ? ((summary.income - summary.expenses) / summary.income) * 100
+    : 0;
+  return (
+    <>
+      <div className="metrics three">
+        <div className="metric">
+          <span>รายจ่ายในช่วงที่เลือก</span>
+          <strong>{money(summary.expenses, hidden)}</strong>
+          <small>ไม่นับโอนภายในและเงินลงทุน</small>
+        </div>
+        <div className="metric">
+          <span>เหลือหลังการใช้ชีวิต</span>
+          <strong>{remainingRate.toFixed(1)}%</strong>
+          <small>ก่อนกันเงินลงทุนและเป้าหมายออม</small>
+        </div>
+        <div className="metric">
+          <span>หมวดที่ใช้จ่ายมากที่สุด</span>
+          <strong className="metric-category">{categories[0]?.label ?? "ยังไม่มีข้อมูล"}</strong>
+          <small>
+            {categories[0] ? money(categories[0].amount, hidden) : "เริ่มจากนำเข้ารายการ"}
+          </small>
+        </div>
+      </div>
+      <div className="analytics-grid">
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <h2>เงินเข้าและรายจ่าย</h2>
+              <p>ย้อนหลัง 6 เดือน ถึงเดือนที่เลือก</p>
+            </div>
+            <div className="chart-legend">
+              <span>
+                <i style={{ background: "#50c0b4" }} />
+                เงินเข้า
+              </span>
+              <span>
+                <i style={{ background: "#ac8ae9" }} />
+                ใช้จ่าย
+              </span>
+            </div>
+          </div>
+          <HistoryChart transactions={allTransactions} month={month} hidden={hidden} />
+          <p className="footnote">ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย</p>
+        </section>
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <h2>ใช้เงินกับอะไรบ้าง</h2>
+              <p>สัดส่วนตามช่วงที่เลือก</p>
+            </div>
+          </div>
+          {categories.length ? (
+            <>
+              <div className="donut-wrap">
+                <CategoryChart transactions={transactions} />
+                <div className="donut-center">
+                  <small>รายจ่ายรวม</small>
+                  <strong>{money(summary.expenses, hidden)}</strong>
+                </div>
+              </div>
+              <div className="category-breakdown">
+                {categories.map((item) => (
+                  <div key={item.id}>
+                    <span>
+                      <i className="color-dot" style={{ background: item.color }} />
+                      {item.label}
+                    </span>
+                    <strong>{money(item.amount, hidden)}</strong>
+                    <small>{((item.amount / summary.expenses) * 100).toFixed(1)}%</small>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="empty-state">
+              <Icon name="chart" size={30} />
+              <p>ยังไม่มีรายจ่ายในช่วงนี้</p>
+            </div>
+          )}
+        </section>
+      </div>
+      <div className="info-note">
+        <Icon name="help" size={20} />
+        <p>
+          ผลวิเคราะห์อ้างอิงเฉพาะรายการที่มีในระบบ
+          รายการโอนที่ยังไม่ทราบวัตถุประสงค์ควรตรวจหมวดก่อนใช้วางแผน
+        </p>
+      </div>
+    </>
+  );
+}
