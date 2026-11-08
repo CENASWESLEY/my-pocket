@@ -8,3 +8,12 @@ out/
 !.env.example
 coverage/
 test-results/
+
+# Personal financial records and local backups must stay outside Git.
+*.pdf
+*.csv
+*-backup.json
+backups/
+private/
+scb-private/
+scb-real-data/
