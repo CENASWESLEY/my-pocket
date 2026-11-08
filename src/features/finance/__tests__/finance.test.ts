@@ -6,6 +6,7 @@ import { exportCsv, importCsv, parseCsvRows, validIsoDate } from "../services/cs
 import { isFinanceState } from "../services/repository";
 import { parseBaht } from "@/lib/format";
 import type { Transaction } from "../types";
+import { parseScbPages, suggestScbCategory } from "@/features/import/services/scb";
 
 /** Construct isolated business fixtures in satang for accounting edge cases. */
 function transaction(kind: Transaction["kind"], amount: number, date = "2026-10-01"): Transaction {
@@ -106,4 +107,46 @@ test("backup validation rejects corrupted money and duplicate transaction identi
   assert.equal(isFinanceState({ ...state, salary: -1 }), false);
   const item = transaction("income", 100);
   assert.equal(isFinanceState({ ...state, transactions: [item, item] }), false);
+});
+
+test("unknown incoming bank transfers preserve cash without inventing income", () => {
+  const item = { ...transaction("unclassified", 50000), direction: "in" as const };
+  const result = summarize([item]);
+  assert.equal(result.income, 0);
+  assert.equal(result.bankIn, 50000);
+  assert.equal(result.unclassifiedIn, 50000);
+  assert.equal(result.netCashflow, 50000);
+});
+
+test("account-level outgoing transfers change bank cash but never consumption", () => {
+  const item = { ...transaction("transfer", 50000), direction: "out" as const };
+  const result = summarize([item]);
+  assert.equal(result.expenses, 0);
+  assert.equal(result.bankOut, 50000);
+  assert.equal(result.netCashflow, -50000);
+});
+
+test("SCB parser checks amount, direction, page carry, totals, and item counts", () => {
+  const pages = [
+    "01/10/2026 - 31/10/2026\nBALANCE BROUGHT FORWARD) 1,000.00\n01/10/26 12:00 X2 ENET 100.00 900.00 DESC : Person transfer\nNOTE : -\nTOTAL AMOUNTS (Debit) 100.00\nTOTAL AMOUNTS (Credit) 0.00\nTOTAL ITEMS 1 0",
+  ];
+  const result = parseScbPages(pages, "fixture.pdf", "a".repeat(64));
+  assert.equal(result.transactions[0].direction, "out");
+  assert.equal(result.transactions[0].kind, "unclassified");
+  assert.equal(result.statement.closingBalance, 90000);
+  assert.throws(() =>
+    parseScbPages([pages[0].replace("100.00 900.00", "100.00 950.00")], "bad.pdf", "a".repeat(64)),
+  );
+  assert.throws(() =>
+    parseScbPages(
+      [pages[0].replace("TOTAL ITEMS 1 0", "TOTAL ITEMS 2 0")],
+      "bad.pdf",
+      "a".repeat(64),
+    ),
+  );
+});
+
+test("wallet topups and loan notes are not classified as consumer spending", () => {
+  assert.equal(suggestScbCategory("SIPS TRUE MONEY CO.,LTD.", "", false).kind, "unclassified");
+  assert.equal(suggestScbCategory("โอนไปบัญชี", "ยืมเงิน", false).categoryId, "loans");
 });

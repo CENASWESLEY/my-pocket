@@ -1,6 +1,7 @@
 @import "./fonts.css";
 @import "./tokens.css";
 @import "../features/dashboard/dashboard.css";
+@import "../features/import/statement.css";
 
 * {
   box-sizing: border-box;

@@ -4,16 +4,24 @@ import { Icon } from "@/components/ui/icon";
 import { CSV_TEMPLATE, importCsv } from "@/features/finance/services/csv";
 import { downloadFile } from "@/features/finance/services/repository";
 import { MAX_IMPORT_BYTES } from "@/features/finance/config";
-import type { FinanceState, ImportResult, Transaction } from "@/features/finance/types";
+import type {
+  FinanceState,
+  ImportResult,
+  Transaction,
+  StatementRecord,
+} from "@/features/finance/types";
+import { ScbImport } from "./scb-import";
 import { money, shortDate } from "@/lib/format";
 
 /** Stage CSV records for explicit review; PDF capability stays honest until tested. */
 export function ImportWorkspace({
   state,
   onImport,
+  onScbImport,
 }: {
   state: FinanceState;
   onImport: (transactions: Transaction[]) => void;
+  onScbImport: (transactions: Transaction[], statements: StatementRecord[]) => void;
 }) {
   const [tab, setTab] = useState<"csv" | "pdf">("csv"),
     [preview, setPreview] = useState<ImportResult | null>(null),
@@ -36,7 +44,7 @@ export function ImportWorkspace({
     setIncludeDuplicates(false);
     if (file.name.toLowerCase().endsWith(".pdf")) {
       setTab("pdf");
-      setError("ยังไม่นำเข้า PDF อัตโนมัติ กรุณาส่งตัวอย่าง statement ในแชตเพื่อทดสอบรูปแบบก่อน");
+      setError("กรุณาเลือกรหัสและไฟล์จากแท็บ SCB Statement PDF");
       return;
     }
     if (!file.name.toLowerCase().endsWith(".csv") || file.size > MAX_IMPORT_BYTES) {
@@ -93,7 +101,7 @@ export function ImportWorkspace({
             นำเข้า CSV
           </button>
           <button className={tab === "pdf" ? "active" : ""} onClick={() => setTab("pdf")}>
-            SCB Statement PDF <span className="mini-badge">รอทดสอบ</span>
+            SCB Statement PDF <span className="mini-badge">ตรวจยอดก่อนนำเข้า</span>
           </button>
         </div>
         {tab === "csv" ? (
@@ -140,24 +148,7 @@ export function ImportWorkspace({
             </div>
           </>
         ) : (
-          <div className="pdf-notice">
-            <span className="large-icon">
-              <Icon name="file" size={30} />
-            </span>
-            <h3>เตรียมรองรับ statement SCB</h3>
-            <p>
-              ต้องทดสอบ PDF จริงหนึ่งเดือนก่อน เพื่ออ่านวัน ยอดเงิน และรายการข้ามหน้าให้ถูกต้อง
-              รุ่นนี้ยังไม่แปลง PDF เป็นรายการ
-            </p>
-            <ol>
-              <li>ขอ statement จาก SCB EASY</li>
-              <li>ส่งตัวอย่าง PDF ในแชตนี้ เพื่อตรวจรูปแบบ</li>
-              <li>ทดสอบยอดต้นงวด เงินเข้า–ออก และยอดปลายงวดก่อนเปิดใช้</li>
-            </ol>
-            <p className="source-note">
-              ไม่ต้องใช้ PIN หรือรหัสเข้า SCB EASY และยังไม่มีการเชื่อมบัญชีอัตโนมัติ
-            </p>
-          </div>
+          <ScbImport state={state} onCommit={onScbImport} />
         )}
         {error && (
           <p role="alert" className="error-message">

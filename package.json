@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/verify-export.mjs",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/features/finance/__tests__/*.test.ts",
     "start": "next start",
@@ -14,6 +14,7 @@
   "dependencies": {
     "lucide-react": "1.70.0",
     "next": "16.4.5",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "recharts": "3.10.1"

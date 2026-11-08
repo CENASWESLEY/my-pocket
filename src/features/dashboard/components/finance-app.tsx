@@ -6,7 +6,14 @@ import { NAVIGATION, THEME_KEY, DEMO_MONTH } from "@/features/finance/config";
 import { createEmptyState } from "@/features/finance/data/demo";
 import { useFinance } from "@/features/finance/hooks/use-finance";
 import { dailyBalances, selectPeriod, summarize } from "@/features/finance/services/calculations";
-import type { FinanceState, Period, Section, Theme, Transaction } from "@/features/finance/types";
+import type {
+  FinanceState,
+  Period,
+  Section,
+  Theme,
+  Transaction,
+  StatementRecord,
+} from "@/features/finance/types";
 import { money, monthLabel } from "@/lib/format";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { TransactionEditor } from "@/features/transactions/components/transaction-editor";
@@ -18,6 +25,7 @@ import { ImportWorkspace } from "@/features/import/components/import-workspace";
 import { SettingsWorkspace } from "@/features/settings/components/settings-workspace";
 import { AnalyticsWorkspace } from "@/features/analytics/components/analytics-workspace";
 import { CashflowChart } from "./charts";
+import { StatementReport } from "@/features/import/components/statement-report";
 
 const SECTION_TITLES: Record<Section, { title: string; description: string }> = {
   overview: {
@@ -76,8 +84,13 @@ export function FinanceApp() {
   useEffect(() => {
     if (!ready || periodInitialized.current) return;
     periodInitialized.current = true;
-    if (latest) setPeriod((current) => ({ ...current, month: latest.slice(0, 7) }));
-  }, [ready, latest]);
+    if (latest)
+      setPeriod((current) => ({
+        ...current,
+        month: latest.slice(0, 7),
+        mode: state.statements?.length ? "all" : "month",
+      }));
+  }, [ready, latest, state.statements]);
 
   useEffect(() => {
     try {
@@ -179,6 +192,24 @@ export function FinanceApp() {
   /** Update the salary plan only after its form passes financial validation. */
   function saveBudget(next: FinanceState) {
     if (commit(next, "บันทึกแผนแบ่งเงินเดือนแล้ว")) setBudgetOpen(false);
+  }
+
+  /** Commit fully reconciled SCB files into a clean personal workspace. */
+  function importStatements(items: Transaction[], statements: StatementRecord[]) {
+    const base = state.mode === "demo" ? createEmptyState() : state;
+    const combined = [...(base.statements ?? []), ...statements].sort((a, b) =>
+      a.periodStart.localeCompare(b.periodStart),
+    );
+    const next = {
+      ...base,
+      transactions: [...base.transactions, ...items],
+      statements: combined,
+      openingBalance: combined[0].openingBalance,
+    };
+    if (commit(next, `นำเข้า SCB ${statements.length} ไฟล์ ${items.length} รายการแล้ว`)) {
+      setPeriod({ mode: "all", month: combined.at(-1)!.periodEnd.slice(0, 7) });
+      navigate("overview");
+    }
   }
 
   const title = SECTION_TITLES[section];
@@ -296,7 +327,11 @@ export function FinanceApp() {
               <h1>{title.title}</h1>
               <p>{title.description}</p>
             </div>
-            <button className="button primary import-action" onClick={() => navigate("import")}>
+            <button
+              className="button primary import-action"
+              aria-label="นำเข้า Statement"
+              onClick={() => navigate("import")}
+            >
               <Icon name="upload" size={17} />
               <span>นำเข้า Statement</span>
             </button>
@@ -327,8 +362,8 @@ export function FinanceApp() {
                 <input
                   type="month"
                   aria-label="เลือกเดือน"
-                  min="2000-01"
-                  max="2100-12"
+                  min={state.statements?.[0]?.periodStart.slice(0, 7) ?? "2000-01"}
+                  max={state.statements?.at(-1)?.periodEnd.slice(0, 7) ?? "2100-12"}
                   value={period.month}
                   onChange={(event) => {
                     if (/^\d{4}-\d{2}$/.test(event.target.value))
@@ -355,35 +390,67 @@ export function FinanceApp() {
                 <>
                   <div className="metrics">
                     <Metric
-                      label="เงินเข้า"
-                      value={summary.income}
+                      label={state.statements?.length ? "เงินเข้าตามบัญชี" : "เงินเข้า"}
+                      value={state.statements?.length ? summary.bankIn : summary.income}
                       hidden={hidden}
                       icon="incoming"
-                      note="รายได้ในช่วงที่เลือก"
+                      note={
+                        state.statements?.length
+                          ? "รวมเงินโอนเข้า ไม่ใช่รายได้ทั้งหมด"
+                          : "รายได้ในช่วงที่เลือก"
+                      }
                       positive
                     />
                     <Metric
-                      label="ใช้จ่ายในชีวิต"
-                      value={summary.expenses}
+                      label={state.statements?.length ? "เงินออกตามบัญชี" : "ใช้จ่ายในชีวิต"}
+                      value={state.statements?.length ? summary.bankOut : summary.expenses}
                       hidden={hidden}
                       icon="outgoing"
-                      note="ไม่รวมลงทุนและโอนภายใน"
+                      note={
+                        state.statements?.length
+                          ? "รวมโอนและ Wallet ต้องแยกวัตถุประสงค์"
+                          : "ไม่รวมลงทุนและโอนภายใน"
+                      }
                     />
                     <Metric
-                      label="จัดสรรลงทุนจริง"
-                      value={summary.investment}
+                      label={state.statements?.length ? "ยอดเงินสดท้ายช่วง" : "จัดสรรลงทุนจริง"}
+                      value={
+                        state.statements?.length
+                          ? (chart.at(-1)?.balance ?? state.openingBalance)
+                          : summary.investment
+                      }
                       hidden={hidden}
                       icon="trending"
-                      note="เงินที่เคลื่อนจากเงินสดไปลงทุน"
+                      note={
+                        state.statements?.length
+                          ? "ตรวจเทียบยอดคงเหลือกับธนาคารแล้ว"
+                          : "เงินที่เคลื่อนจากเงินสดไปลงทุน"
+                      }
                     />
                     <Metric
                       label="เงินเหลือในช่วงนี้"
                       value={summary.netCashflow}
                       hidden={hidden}
                       icon="wallet"
-                      note="เงินเข้า − ใช้จ่าย − ลงทุน"
+                      note={
+                        state.statements?.length
+                          ? "เงินเข้าบัญชี − เงินออกบัญชี"
+                          : "เงินเข้า − ใช้จ่าย − ลงทุน"
+                      }
                     />
                   </div>
+                  {!!state.statements?.length && (
+                    <div className="info-note">
+                      <Icon name="help" />
+                      <p>
+                        หมวดทั้งหมดเป็นข้อเสนอเบื้องต้น · เงินเข้าที่ยังไม่ทราบวัตถุประสงค์{" "}
+                        {money(summary.unclassifiedIn, hidden, true)} ·
+                        เงินออกที่ยังไม่ทราบวัตถุประสงค์{" "}
+                        {money(summary.unclassifiedOut, hidden, true)} · ข้อมูลถึง{" "}
+                        {state.statements.at(-1)?.periodEnd}
+                      </p>
+                    </div>
+                  )}
                   <div className="overview-grid">
                     <section className="panel cashflow-panel">
                       <div className="panel-heading">
@@ -399,7 +466,7 @@ export function FinanceApp() {
                       </div>
                       <div className="chart-total">
                         <strong>
-                          {money(chart.at(-1)?.balance ?? state.openingBalance, hidden)}
+                          {money(chart.at(-1)?.balance ?? state.openingBalance, hidden, true)}
                         </strong>
                         <span>ยอดเงินสดท้ายช่วงตามข้อมูลที่มี</span>
                       </div>
@@ -440,6 +507,17 @@ export function FinanceApp() {
                     compact
                     onViewAll={() => navigate("transactions")}
                   />
+                  {!!state.statements?.length && (
+                    <StatementReport
+                      statements={state.statements}
+                      transactions={state.transactions}
+                      hidden={hidden}
+                      onSelect={(month) => {
+                        setPeriod({ mode: "month", month });
+                        navigate("transactions");
+                      }}
+                    />
+                  )}
                   <GoalsWorkspace
                     goals={state.goals}
                     hidden={hidden}
@@ -543,7 +621,11 @@ export function FinanceApp() {
                 />
               )}
               {section === "import" && (
-                <ImportWorkspace state={state} onImport={importTransactions} />
+                <ImportWorkspace
+                  state={state}
+                  onImport={importTransactions}
+                  onScbImport={importStatements}
+                />
               )}
               {section === "settings" && <SettingsWorkspace state={state} onReplace={commit} />}
             </>
@@ -679,7 +761,7 @@ function Metric({
         {label}
         <Icon name={icon} size={16} />
       </span>
-      <strong className={value < 0 ? "negative" : ""}>{money(value, hidden)}</strong>
+      <strong className={value < 0 ? "negative" : ""}>{money(value, hidden, true)}</strong>
       <small>
         <i className={positive ? "metric-dot positive-dot" : "metric-dot"} />
         {note}

@@ -21,18 +21,26 @@ export function AnalyticsWorkspace({
   const remainingRate = summary.income
     ? ((summary.income - summary.expenses) / summary.income) * 100
     : 0;
+  const bankMode = transactions.some((item) => !!item.bank);
+  const classifiedRate = summary.bankOut
+    ? ((summary.bankOut - summary.unclassifiedOut) / summary.bankOut) * 100
+    : 0;
   return (
     <>
       <div className="metrics three">
         <div className="metric">
-          <span>รายจ่ายในช่วงที่เลือก</span>
+          <span>{bankMode ? "ค่าใช้จ่ายตามหมวดที่เสนอ" : "รายจ่ายในช่วงที่เลือก"}</span>
           <strong>{money(summary.expenses, hidden)}</strong>
           <small>ไม่นับโอนภายในและเงินลงทุน</small>
         </div>
         <div className="metric">
-          <span>เหลือหลังการใช้ชีวิต</span>
-          <strong>{remainingRate.toFixed(1)}%</strong>
-          <small>ก่อนกันเงินลงทุนและเป้าหมายออม</small>
+          <span>{bankMode ? "จำแนกวัตถุประสงค์เงินออก" : "เหลือหลังการใช้ชีวิต"}</span>
+          <strong>{(bankMode ? classifiedRate : remainingRate).toFixed(1)}%</strong>
+          <small>
+            {bankMode
+              ? "ยังไม่ใช่อัตราออม รายการโอนต้องตรวจเพิ่ม"
+              : "ก่อนกันเงินลงทุนและเป้าหมายออม"}
+          </small>
         </div>
         <div className="metric">
           <span>หมวดที่ใช้จ่ายมากที่สุด</span>

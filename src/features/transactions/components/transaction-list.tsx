@@ -22,6 +22,7 @@ export function TransactionList({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [review, setReview] = useState(false);
+  const [direction, setDirection] = useState("all");
   const items = useMemo(
     () =>
       transactions
@@ -29,10 +30,19 @@ export function TransactionList({
           (item) =>
             `${item.description} ${item.note}`.toLowerCase().includes(query.toLowerCase()) &&
             (category === "all" || item.categoryId === category) &&
+            (direction === "all" ||
+              (direction === "in"
+                ? item.direction === "in" || (!item.direction && item.kind === "income")
+                : item.direction === "out" || (!item.direction && item.kind !== "income"))) &&
             (!review || !item.reviewed),
         )
-        .sort((a, b) => b.date.localeCompare(a.date)),
-    [transactions, query, category, review],
+        .sort(
+          (a, b) =>
+            b.date.localeCompare(a.date) ||
+            (b.bank?.time ?? "").localeCompare(a.bank?.time ?? "") ||
+            (b.bank?.row ?? 0) - (a.bank?.row ?? 0),
+        ),
+    [transactions, query, category, review, direction],
   );
   const visible = compact ? items.slice(0, 5) : items;
   return (
@@ -80,6 +90,15 @@ export function TransactionList({
           >
             รอตรวจทาน
           </button>
+          <select
+            aria-label="กรองเงินเข้าออก"
+            value={direction}
+            onChange={(event) => setDirection(event.target.value)}
+          >
+            <option value="all">เงินเข้าและออก</option>
+            <option value="in">เงินเข้า</option>
+            <option value="out">เงินออก</option>
+          </select>
         </div>
       )}
       <div className="table-wrap">
@@ -121,9 +140,13 @@ export function TransactionList({
                     {category.label}
                   </td>
                   <td
-                    className={`transaction-amount align-right ${item.kind === "income" ? "positive" : item.kind === "expense" ? "" : "muted"}`}
+                    className={`transaction-amount align-right ${item.direction === "in" || item.kind === "income" ? "positive" : item.kind === "expense" ? "" : "muted"}`}
                   >
-                    {item.kind === "income" ? "+" : item.kind === "transfer" ? "↔ " : "−"}
+                    {item.direction === "in" || (!item.direction && item.kind === "income")
+                      ? "+"
+                      : !item.bank && item.kind === "transfer"
+                        ? "↔ "
+                        : "−"}
                     {money(item.amount, hidden, true)}
                   </td>
                   <td className="transaction-status">

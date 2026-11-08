@@ -1,5 +1,5 @@
 /** Supported business meanings; transfers never become consumption implicitly. */
-export type TransactionKind = "income" | "expense" | "investment" | "transfer";
+export type TransactionKind = "income" | "expense" | "investment" | "transfer" | "unclassified";
 export type Theme = "light" | "dark";
 export type Section =
   | "overview"
@@ -23,7 +23,10 @@ export interface Transaction {
   note: string;
   reviewed: boolean;
   accountId: string;
-  source: "demo" | "manual" | "csv";
+  source: "demo" | "manual" | "csv" | "scb";
+  direction?: "in" | "out";
+  classificationReason?: string;
+  bank?: BankRecord;
   original?: { date: string; description: string; amount: number };
   fingerprint?: string;
   updatedAt?: string;
@@ -78,6 +81,39 @@ export interface FinanceState {
   goals: Goal[];
   holdings: Holding[];
   rules: CategoryRule[];
+  statements?: StatementRecord[];
+}
+
+/** Immutable bank provenance, kept apart from editable financial classifications. */
+export interface BankRecord {
+  debit: number;
+  credit: number;
+  balance: number;
+  time: string | null;
+  code: string | null;
+  channel: string;
+  fileName: string;
+  fileHash: string;
+  page: number;
+  row: number;
+}
+
+/** Per-file reconciliation results; no passwords or decrypted document bytes are stored. */
+export interface StatementRecord {
+  id: string;
+  fileName: string;
+  fileHash: string;
+  periodStart: string;
+  periodEnd: string;
+  pages: number;
+  rows: number;
+  debitCount: number;
+  creditCount: number;
+  debit: number;
+  credit: number;
+  openingBalance: number;
+  closingBalance: number;
+  checks: Record<string, boolean>;
 }
 
 export interface Period {
@@ -90,6 +126,10 @@ export interface Summary {
   investment: number;
   netCashflow: number;
   pending: number;
+  bankIn: number;
+  bankOut: number;
+  unclassifiedIn: number;
+  unclassifiedOut: number;
 }
 export interface DailyBalance {
   day: string;

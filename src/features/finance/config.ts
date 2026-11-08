@@ -15,12 +15,16 @@ export const NAVIGATION: { id: Section; label: string; icon: string }[] = [
   { id: "import", label: "นำเข้าข้อมูล", icon: "upload" },
 ];
 export const KIND_LABELS: Record<TransactionKind, string> = {
+  unclassified: "ยังไม่ทราบวัตถุประสงค์",
   income: "เงินเข้า",
   expense: "ค่าใช้จ่าย",
   investment: "ลงทุน",
   transfer: "โอนภายใน",
 };
 export const CATEGORIES: Category[] = [
+  { id: "wallet", label: "Wallet / ตัวกลาง (รอตรวจ)", color: "#8f9fc2", icon: "wallet" },
+  { id: "loans", label: "ยืม / คืนเงิน (รอตรวจ)", color: "#e6a078", icon: "transfer" },
+  { id: "cash", label: "ถอนเงินสด (รอตรวจ)", color: "#a0b0b2", icon: "wallet" },
   { id: "salary", label: "เงินเดือน", color: "#17a999", icon: "briefcase" },
   { id: "other-income", label: "รายได้อื่น", color: "#39b79c", icon: "wallet" },
   { id: "housing", label: "ที่อยู่อาศัย", color: "#50bcd3", icon: "home" },

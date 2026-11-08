@@ -1,6 +1,14 @@
 import type { DailyBalance, FinanceState, Period, Summary, Transaction } from "../types";
 import { getCategory } from "../config";
 
+/** Preserve bank cash movement even when its purpose is unknown or an internal transfer. */
+export function cashDelta(item: Transaction): number {
+  if (item.bank || item.direction)
+    return (item.direction === "in" || (item.bank?.credit ?? 0) > 0 ? 1 : -1) * item.amount;
+  if (item.kind === "transfer") return 0;
+  return item.kind === "income" ? item.amount : -item.amount;
+}
+
 /** Filter transactions by calendar month, year, or the entire available history. */
 export function selectPeriod(transactions: Transaction[], period: Period): Transaction[] {
   const prefix = period.mode === "year" ? period.month.slice(0, 4) : period.month;
@@ -14,12 +22,28 @@ export function summarize(transactions: Transaction[]): Summary {
       if (item.kind === "income") total.income += item.amount;
       if (item.kind === "expense") total.expenses += item.amount;
       if (item.kind === "investment") total.investment += item.amount;
-      if (item.kind !== "transfer")
-        total.netCashflow += item.kind === "income" ? item.amount : -item.amount;
+      total.netCashflow += cashDelta(item);
+      const movement = cashDelta(item);
+      if (movement > 0) total.bankIn += movement;
+      if (movement < 0) total.bankOut -= movement;
+      if (item.kind === "unclassified") {
+        if (movement > 0) total.unclassifiedIn += movement;
+        if (movement < 0) total.unclassifiedOut -= movement;
+      }
       if (!item.reviewed) total.pending += 1;
       return total;
     },
-    { income: 0, expenses: 0, investment: 0, netCashflow: 0, pending: 0 },
+    {
+      income: 0,
+      expenses: 0,
+      investment: 0,
+      netCashflow: 0,
+      pending: 0,
+      bankIn: 0,
+      bankOut: 0,
+      unclassifiedIn: 0,
+      unclassifiedOut: 0,
+    },
   );
 }
 
@@ -33,7 +57,7 @@ export function dailyBalances(state: FinanceState, period: Period): DailyBalance
       : period.mode === "year"
         ? `${period.month.slice(0, 4)}-01-01`
         : `${period.month}-01`;
-  const end =
+  let end =
     period.mode === "month"
       ? new Date(Date.UTC(Number(period.month.slice(0, 4)), Number(period.month.slice(5, 7)), 0))
       : period.mode === "year"
@@ -41,6 +65,12 @@ export function dailyBalances(state: FinanceState, period: Period): DailyBalance
         : new Date(
             `${[...selected].sort((a, b) => b.date.localeCompare(a.date))[0]?.date ?? start}T12:00:00Z`,
           );
+  const coverage = state.statements
+    ?.map((item) => item.periodEnd)
+    .sort()
+    .at(-1);
+  if (coverage && end.toISOString().slice(0, 10) > coverage)
+    end = new Date(`${coverage}T12:00:00Z`);
   const prior = state.transactions.filter((item) => item.date < start);
   let balance = state.openingBalance + summarize(prior).netCashflow;
   const points: DailyBalance[] = [];

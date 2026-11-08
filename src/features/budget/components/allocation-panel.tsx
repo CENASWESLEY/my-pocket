@@ -21,6 +21,27 @@ export function AllocationPanel({
     state.salary,
     state.allocations.map((item) => item.percent),
   );
+  if (!state.salary)
+    return (
+      <section className="panel allocation-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>ตั้งฐานเงินเดือนก่อนวางแผน</h2>
+            <p>ใช้เงินเดือนสุทธิที่คุณต้องการเป็นฐาน</p>
+          </div>
+          <Icon name="layers" />
+        </div>
+        <p className="muted">
+          รายการ PAY อาจรวมโบนัสหรือ OT จึงยังไม่ใช้เป็นเงินเดือนประจำโดยอัตโนมัติ คุณตั้งเป้าลงทุน
+          25% และปรับส่วนอื่นได้เอง
+        </p>
+        <div className="panel-footer">
+          <button className="button secondary" onClick={onEdit}>
+            ตั้งค่าแผนเงินเดือน
+          </button>
+        </div>
+      </section>
+    );
   return (
     <section className={`panel allocation-panel ${detailed ? "detailed" : ""}`}>
       <div className="panel-heading">

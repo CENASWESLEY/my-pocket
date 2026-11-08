@@ -87,15 +87,15 @@ Reusable content, labels, and limits live in `finance/config.ts`; theme tokens a
 
 1. Monetary values are integer **satang**, never floating-point baht.
 2. Consumption, investment contributions, and internal transfers have distinct meanings.
-3. Net cash movement = income − expenses − investment contributions. Internal transfers are excluded in this aggregate cash view.
+3. Legacy aggregate records exclude internal transfers. SCB records use actual in/out direction for the account cash balance, independently of income/expense classification; an unknown incoming transfer never becomes earned income implicitly.
 4. The running balance adds opening cash and all prior-period net movements.
 5. Largest-remainder allocation preserves every satang when percentages total 100.
 6. Goal balances and investment valuations are manual snapshots. Editing them does not manufacture bank transactions.
-7. The opening balance represents the aggregate cash scope before the first transaction. This version has one aggregate workspace; account-by-account reconciliation is a future extension.
+7. The opening balance for SCB is the first imported statement opening balance. Per-file source balances and file/page/row provenance are retained. Statements from different account scopes must not be combined; the continuity gate rejects gaps, overlaps and balance mismatches.
 
 ## ขอบเขตของรุ่นนี้
 
-- **ยังไม่อ่าน PDF SCB**: แสดงสถานะรอทดสอบอย่างชัดเจน ต้องได้ไฟล์จริงเพื่อตรวจคอลัมน์ รหัสผ่าน รายการข้ามหน้า และยอดรวมก่อนพัฒนา parser
+- รองรับ SCB PDF แบบมีข้อความและเข้ารหัสผ่าน PDF.js Web Worker ในเครื่อง เลือกหลายไฟล์ ตรวจยอดแต่ละรายการ ยอดยกมาข้ามหน้า ยอดรวมและจำนวนรายการ พร้อมตรวจความต่อเนื่องข้ามเดือน ก่อนยืนยันนำเข้า ไม่รองรับไฟล์สแกน/OCR ในรุ่นนี้
 - ยังไม่เชื่อมบัญชี SCB, broker, หรือราคาตลาด และไม่ซื้อขาย/โอนเงินจริง
 - **ยังไม่ซิงก์ข้ามอุปกรณ์**: desktop และ iPhone ใช้ข้อมูลของเบราว์เซอร์แต่ละเครื่อง ต้องส่งออก/กู้คืนหากต้องการย้ายข้อมูล
 - ข้อมูล browser-local ไม่ใช่ฐานข้อมูลบัญชีออนไลน์ที่มี encryption-at-rest หรือการสำรองฝั่งเซิร์ฟเวอร์ การล้างข้อมูลเว็บไซต์อาจลบข้อมูลในเครื่อง จึงมีการสำรอง JSON
@@ -109,3 +109,10 @@ Reusable content, labels, and limits live in `finance/config.ts`; theme tokens a
 ## Font license
 
 Self-hosted Noto Sans Thai: SIL Open Font License in `public/fonts/OFL.txt`. `scripts/prepare-fonts.py` is an optional maintainer utility, not required to run the app.
+
+
+## SCB verification and privacy
+
+The SCB path was independently compared with pypdf on 12 user-selected monthly PDFs, 49 pages and 987 transactions. Every printed debit/credit total, item count, running balance, monthly opening and closing balance reconciled. Private fixtures, decrypted text, financial outputs, and PDF passwords are intentionally outside this repository and build. PDF passwords are held only in temporary input state and cleared after each read.
+
+`npm run build` verifies that Next.js exports into the directory declared by `.openai/hosting.json`, that referenced entry bundles are current, and that the matching PDF worker exists. This prevents publishing a stale `out/` folder when export configuration changes.

@@ -1,0 +1,48 @@
+.statement-report {
+  margin-top: 24px;
+}
+.statement-report .info-note {
+  padding-top: 0;
+}
+.statement-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+  font-variant-numeric: tabular-nums;
+}
+.statement-table th,
+.statement-table td {
+  padding: 13px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  font-size: 11px;
+}
+.statement-table th {
+  font-weight: 500;
+  color: var(--muted);
+}
+.statement-table th:first-child,
+.statement-table td:first-child {
+  text-align: left;
+}
+.statement-table td small {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+}
+.statement-table tfoot td,
+.statement-table tfoot th {
+  font-weight: 600;
+  border: 0;
+  padding-top: 18px;
+}
+.password-field {
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  font-size: 12px;
+  gap: 8px;
+  margin: 18px auto;
+}

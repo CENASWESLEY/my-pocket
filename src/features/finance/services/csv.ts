@@ -79,7 +79,8 @@ export function importCsv(
       !description ||
       amount === null ||
       amount <= 0 ||
-      !["income", "expense", "investment", "transfer"].includes(kind)
+      !["income", "expense", "investment", "transfer", "unclassified"].includes(kind) ||
+      (kind === "unclassified" && !["in", "out"].includes(get("direction")))
     ) {
       result.errors.push(`แถว ${index + 1}: วันที่ รายละเอียด ยอดเงิน หรือประเภทไม่ถูกต้อง`);
       continue;
@@ -111,6 +112,9 @@ export function importCsv(
       description,
       amount,
       kind: rule?.kind ?? kind,
+      direction: ["in", "out"].includes(get("direction"))
+        ? (get("direction") as "in" | "out")
+        : undefined,
       categoryId,
       note: get("note"),
       reviewed: !!rule || categoryId !== "uncategorized",
@@ -139,11 +143,12 @@ export function exportCsv(transactions: Transaction[]): string {
       item.kind,
       item.categoryId,
       item.note,
+      item.direction ?? "",
     ]
       .map(csvCell)
       .join(","),
   );
-  return "\uFEFFdate,description,amount,type,category,note\r\n" + rows.join("\r\n");
+  return "\uFEFFdate,description,amount,type,category,note,direction\r\n" + rows.join("\r\n");
 }
 
 export const CSV_TEMPLATE =

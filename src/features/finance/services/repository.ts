@@ -24,12 +24,21 @@ export function isFinanceState(value: unknown): value is FinanceState {
         typeof item.description === "string" &&
         safeDate(item.date) &&
         safeMoney(item.amount) &&
-        ["income", "expense", "investment", "transfer"].includes(item.kind) &&
+        ["income", "expense", "investment", "transfer", "unclassified"].includes(item.kind) &&
         typeof item.categoryId === "string" &&
         typeof item.note === "string" &&
         typeof item.reviewed === "boolean" &&
         typeof item.accountId === "string" &&
-        ["demo", "manual", "csv"].includes(item.source),
+        ["demo", "manual", "csv", "scb"].includes(item.source) &&
+        (!item.direction || ["in", "out"].includes(item.direction)) &&
+        (!item.bank ||
+          (safeMoney(item.bank.debit) &&
+            safeMoney(item.bank.credit) &&
+            safeMoney(item.bank.balance) &&
+            typeof item.bank.fileName === "string" &&
+            typeof item.bank.fileHash === "string" &&
+            Number.isInteger(item.bank.page) &&
+            Number.isInteger(item.bank.row))),
     ) &&
     new Set(state.transactions.map((item) => item.id)).size === state.transactions.length &&
     Array.isArray(state.allocations) &&
@@ -74,8 +83,26 @@ export function isFinanceState(value: unknown): value is FinanceState {
       (item) =>
         typeof item.description === "string" &&
         typeof item.categoryId === "string" &&
-        ["income", "expense", "investment", "transfer"].includes(item.kind),
-    )
+        ["income", "expense", "investment", "transfer", "unclassified"].includes(item.kind),
+    ) &&
+    (!state.statements ||
+      (Array.isArray(state.statements) &&
+        state.statements.every(
+          (statement) =>
+            typeof statement.id === "string" &&
+            typeof statement.fileName === "string" &&
+            typeof statement.fileHash === "string" &&
+            safeDate(statement.periodStart) &&
+            safeDate(statement.periodEnd) &&
+            safeMoney(statement.openingBalance) &&
+            safeMoney(statement.closingBalance) &&
+            safeMoney(statement.debit) &&
+            safeMoney(statement.credit) &&
+            Number.isInteger(statement.rows) &&
+            Number.isInteger(statement.pages) &&
+            !!statement.checks &&
+            Object.values(statement.checks).every((value) => typeof value === "boolean"),
+        )))
   );
 }
 

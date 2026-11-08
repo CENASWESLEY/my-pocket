@@ -48,6 +48,14 @@ export function TransactionEditor({
 
   return (
     <Modal title="แก้ไขรายการ" onClose={onClose}>
+      {transaction.bank && (
+        <p className="source-note">
+          {transaction.bank.fileName} · หน้า {transaction.bank.page} · {transaction.bank.time} ·
+          ยอดคงเหลือตามธนาคาร {money(transaction.bank.balance, false, true)}
+          <br />
+          {transaction.classificationReason}
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="form-grid" onChange={() => setError("")}>
         <label className="full">
           รายละเอียด
