@@ -7,6 +7,7 @@ export const ACCOUNT_ID = "scb-main";
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 export const NAVIGATION: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "ภาพรวม", icon: "home" },
+  { id: "accounts", label: "บัญชี", icon: "card" },
   { id: "transactions", label: "รายการ", icon: "list" },
   { id: "analytics", label: "วิเคราะห์", icon: "chart" },
   { id: "budget", label: "แผนแบ่งเงิน", icon: "layers" },

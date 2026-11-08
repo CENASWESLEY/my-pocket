@@ -12,6 +12,7 @@ import {
   ChevronRight,
   CircleHelp,
   Coffee,
+  CreditCard,
   Download,
   Ellipsis,
   Eye,
@@ -42,6 +43,7 @@ import {
 
 const icons = {
   home: House,
+  card: CreditCard,
   list: List,
   chart: ChartNoAxesCombined,
   layers: Layers,

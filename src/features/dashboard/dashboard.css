@@ -11,6 +11,7 @@
   flex-direction: column;
   padding: 36px 18px 18px;
   z-index: 30;
+  overflow-y: auto;
 }
 .brand {
   display: flex;
@@ -1740,7 +1741,7 @@
     left: 0;
     right: 0;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--line);

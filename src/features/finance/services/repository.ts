@@ -1,6 +1,7 @@
 import { STORAGE_KEY } from "../config";
 import type { FinanceState } from "../types";
 import { validIsoDate } from "./csv";
+import { isFinancialAccount } from "@/features/accounts/services/accounts";
 
 /** Reject corrupted or incompatible backups before replacing personal records. */
 export function isFinanceState(value: unknown): value is FinanceState {
@@ -16,6 +17,11 @@ export function isFinanceState(value: unknown): value is FinanceState {
     ["demo", "personal"].includes(state.mode) &&
     safeMoney(state.salary) &&
     safeMoney(state.openingBalance) &&
+    (state.accounts === undefined ||
+      (Array.isArray(state.accounts) &&
+        state.accounts.length <= 2 &&
+        state.accounts.every(isFinancialAccount) &&
+        new Set(state.accounts.map((account) => account.id)).size === state.accounts.length)) &&
     Array.isArray(state.transactions) &&
     state.transactions.every(
       (item) =>

@@ -55,6 +55,22 @@ export function createDemoState(): FinanceState {
     openingBalance: 2000000,
     transactions: createDemoTransactions(),
     rules: [],
+    accounts: [
+      {
+        id: "scb-main",
+        provider: "scb",
+        name: "SCB",
+        number: "000-000000-0",
+        snapshot: { balance: 12000000, asOf: "2026-10-31", estimated: true },
+      },
+      {
+        id: "dime-main",
+        provider: "dime",
+        name: "Dime",
+        number: "000-000001-0",
+        snapshot: { balance: 28000000, asOf: "2026-10-31", estimated: true },
+      },
+    ],
     allocations: [
       {
         id: "fixed",
@@ -150,6 +166,7 @@ export function createEmptyState(): FinanceState {
   return {
     ...demo,
     mode: "personal",
+    accounts: [],
     transactions: [],
     salary: 0,
     openingBalance: 0,

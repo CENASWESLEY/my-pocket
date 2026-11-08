@@ -24,6 +24,7 @@ import { InvestmentWorkspace } from "@/features/investments/components/investmen
 import { ImportWorkspace } from "@/features/import/components/import-workspace";
 import { SettingsWorkspace } from "@/features/settings/components/settings-workspace";
 import { AnalyticsWorkspace } from "@/features/analytics/components/analytics-workspace";
+import { AccountsWorkspace } from "@/features/accounts/components/accounts-workspace";
 import { CashflowChart } from "./charts";
 import { StatementReport } from "@/features/import/components/statement-report";
 
@@ -31,6 +32,10 @@ const SECTION_TITLES: Record<Section, { title: string; description: string }> = 
   overview: {
     title: "เงินของคุณ ไปที่ไหนบ้าง",
     description: "มองภาพรวมให้ชัด แล้ววางแผนในแบบของคุณ",
+  },
+  accounts: {
+    title: "บัญชีของฉัน",
+    description: "เงินในธนาคารและบัญชีลงทุน มองเห็นในที่เดียว",
   },
   transactions: {
     title: "ทุกรายการ มีเรื่องราว",
@@ -526,6 +531,14 @@ export function FinanceApp() {
                   />
                 </>
               )}
+              {section === "accounts" && (
+                <AccountsWorkspace
+                  state={state}
+                  hidden={hidden}
+                  onSave={(accounts) => commit({ ...state, accounts }, "บันทึกข้อมูลบัญชีแล้ว")}
+                  onNavigate={navigate}
+                />
+              )}
               {section === "transactions" && (
                 <>
                   <div className="section-actions">
@@ -648,6 +661,7 @@ export function FinanceApp() {
         {(
           [
             ["overview", "home", "ภาพรวม"],
+            ["accounts", "card", "บัญชี"],
             ["transactions", "list", "รายการ"],
             ["budget", "layers", "แผน"],
           ] as const
@@ -690,7 +704,7 @@ export function FinanceApp() {
           </div>
           {[
             ...NAVIGATION.filter(
-              (item) => !["overview", "transactions", "budget"].includes(item.id),
+              (item) => !["overview", "accounts", "transactions", "budget"].includes(item.id),
             ),
             { id: "settings" as const, label: "ตั้งค่าและสำรองข้อมูล", icon: "settings" },
           ].map((item) => (

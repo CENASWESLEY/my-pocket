@@ -23,7 +23,7 @@ export function ImportWorkspace({
   onImport: (transactions: Transaction[]) => void;
   onScbImport: (transactions: Transaction[], statements: StatementRecord[]) => void;
 }) {
-  const [tab, setTab] = useState<"csv" | "pdf">("csv"),
+  const [tab, setTab] = useState<"csv" | "pdf">("pdf"),
     [preview, setPreview] = useState<ImportResult | null>(null),
     [filename, setFilename] = useState(""),
     [error, setError] = useState(""),

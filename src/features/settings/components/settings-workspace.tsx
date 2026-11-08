@@ -76,7 +76,7 @@ export function SettingsWorkspace({
         <div className="settings-row">
           <div>
             <strong>สำรองข้อมูลทั้งหมด</strong>
-            <p>รวมรายการ แผน เป้าหมาย พอร์ต และกฎจัดหมวด</p>
+            <p>รวมบัญชี รายการ แผน เป้าหมาย พอร์ต และกฎจัดหมวด</p>
           </div>
           <button
             className="button secondary"

@@ -3,6 +3,7 @@ export type TransactionKind = "income" | "expense" | "investment" | "transfer" |
 export type Theme = "light" | "dark";
 export type Section =
   | "overview"
+  | "accounts"
   | "transactions"
   | "analytics"
   | "budget"
@@ -70,6 +71,24 @@ export interface CategoryRule {
   kind: TransactionKind;
 }
 
+/** A dated account valuation, independent of transaction edits and investment holdings. */
+export interface AccountSnapshot {
+  balance: number;
+  asOf: string;
+  estimated: boolean;
+  cash?: number;
+  assets?: number;
+}
+
+/** Private account metadata; never seeded with a real person's numbers in source. */
+export interface FinancialAccount {
+  id: "scb-main" | "dime-main";
+  provider: "scb" | "dime";
+  name: string;
+  number: string;
+  snapshot?: AccountSnapshot;
+}
+
 /** Versioned aggregate persisted through the repository, separate from UI state. */
 export interface FinanceState {
   version: 1;
@@ -82,6 +101,7 @@ export interface FinanceState {
   holdings: Holding[];
   rules: CategoryRule[];
   statements?: StatementRecord[];
+  accounts?: FinancialAccount[];
 }
 
 /** Immutable bank provenance, kept apart from editable financial classifications. */

@@ -1,0 +1,459 @@
+.accounts-workspace {
+  --account-scb: #af96bd;
+  --account-dime: #aab88f;
+  display: grid;
+  gap: 24px;
+}
+.account-summary {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 35px;
+  align-items: center;
+  padding: 32px 34px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: var(--surface);
+}
+.account-summary-total h2 {
+  font-size: 17px;
+  font-weight: 500;
+}
+.account-total {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(38px, 4.4vw, 64px);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -2px;
+  line-height: 1.3;
+  margin: 10px 0 12px;
+  overflow-wrap: anywhere;
+}
+.account-approx {
+  font-size: 0.75em;
+}
+.account-summary-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+.account-allocation {
+  padding-left: 34px;
+  border-left: 1px solid var(--line);
+}
+.account-allocation-bar {
+  display: flex;
+  height: 13px;
+  overflow: hidden;
+  border-radius: 4px;
+  margin-bottom: 21px;
+}
+.account-allocation-bar span:first-child {
+  background: var(--account-scb);
+}
+.account-allocation-bar span:last-child {
+  background: var(--account-dime);
+}
+.account-allocation-bar.is-empty {
+  background: var(--surface-hover);
+}
+.account-allocation-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.account-allocation-row > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.account-dot {
+  height: 9px;
+  width: 9px;
+  border-radius: 3px;
+}
+.account-dot.scb {
+  background: var(--account-scb);
+}
+.account-dot.dime {
+  background: var(--account-dime);
+}
+.account-allocation > small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.account-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.account-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-width: 0;
+  border-radius: 21px;
+  padding: 22px 28px;
+  box-shadow:
+    0 9px 20px rgb(20 10 25 / 8%),
+    inset 0 0 0 1px rgb(255 255 255 / 24%);
+}
+.account-card::after {
+  content: "";
+  z-index: -1;
+  pointer-events: none;
+  position: absolute;
+  width: 135%;
+  height: 115%;
+  border-radius: 50%;
+  top: -53%;
+  left: -23%;
+  transform: rotate(-21deg);
+  border-bottom: 1px solid rgb(255 255 255 / 25%);
+  background: linear-gradient(185deg, transparent 55%, rgb(255 255 255 / 9%));
+  box-shadow: 0 12px 35px rgb(255 255 255 / 4%);
+}
+.account-card-scb {
+  color: #faf3e9;
+  background:
+    radial-gradient(ellipse at 95% 0%, #967aa2 0, transparent 56%),
+    linear-gradient(125deg, #524158, #302435 62%, #231c28);
+}
+.account-card-dime {
+  color: #242a1e;
+  background:
+    radial-gradient(ellipse at 0% 0%, #edf0de 0, transparent 67%),
+    linear-gradient(125deg, #dce3c7, #bdc9a7 70%, #aebd98);
+}
+.account-card-top,
+.account-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.account-card-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 11px;
+}
+.account-chip {
+  width: 25px;
+  height: 20px;
+  border: 1px solid #9d855b;
+  border-radius: 5px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 30%,
+      #ab936866 31%,
+      transparent 35%,
+      transparent 64%,
+      #ab936866 65%,
+      transparent 69%
+    ),
+    linear-gradient(0deg, transparent 45%, #ab936888 46%, transparent 51%),
+    linear-gradient(135deg, #ead8b8, #bda376 65%, #e6d2b0);
+}
+.account-card-edit {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -12px -8px 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+.account-card-edit:hover {
+  background: rgb(255 255 255 / 16%);
+}
+.account-card-edit:focus-visible {
+  outline-color: currentColor;
+}
+.account-card-name {
+  font-family: Georgia, "Times New Roman", var(--font-sans);
+  font-size: 35px;
+  font-weight: 400;
+  margin-top: 13px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.account-card-number {
+  font-size: 12px;
+  letter-spacing: 0.7px;
+  margin-top: 4px;
+  opacity: 0.87;
+}
+.account-card-balance {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 3.1vw, 47px);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -1px;
+  margin: 23px 0 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.account-card-empty {
+  font-family: var(--font-sans);
+  font-size: 24px;
+}
+.account-card-bottom {
+  flex-wrap: wrap;
+  font-size: 9px;
+  opacity: 0.86;
+  gap: 5px 12px;
+}
+.account-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.account-detail-grid > .panel {
+  padding: 25px 28px;
+}
+.account-detail-grid .panel-heading {
+  margin-bottom: 20px;
+}
+.account-import-steps {
+  list-style: none;
+  display: flex;
+  padding: 0;
+  margin: 26px 0;
+}
+.account-import-steps li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+}
+.account-import-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 17px);
+  width: calc(100% - 34px);
+  border-top: 1px solid var(--line);
+}
+.account-import-steps li > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+}
+.account-source-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.account-source-status strong {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text);
+}
+.account-source-status p {
+  font-size: 10px;
+  margin-top: 2px;
+}
+.account-inline-note {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 12px;
+}
+.account-breakdown {
+  margin: 5px 0 24px;
+}
+.account-breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.account-breakdown dt {
+  color: var(--muted);
+}
+.account-breakdown dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.account-breakdown-total dd {
+  font-weight: 600;
+}
+.account-explainer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 2px;
+}
+.account-explainer > svg {
+  color: var(--muted);
+}
+.account-explainer > div {
+  flex: 1;
+}
+.account-explainer strong {
+  font-weight: 500;
+  font-size: 12px;
+}
+.account-explainer p,
+.account-date-note {
+  font-size: 10px;
+  color: var(--muted);
+}
+.account-explainer p {
+  margin-top: 5px;
+}
+.account-explainer .text-button {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.account-date-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.account-checkbox {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px;
+}
+.account-breakdown-fields {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0;
+  padding: 16px;
+  min-width: 0;
+}
+.account-breakdown-fields legend {
+  font-size: 12px;
+  padding: 0 6px;
+}
+.account-breakdown-fields .form-grid {
+  padding: 0;
+}
+.account-breakdown-fields > small {
+  display: block;
+  margin-top: 10px;
+  font-size: 10px;
+}
+.account-form-note {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+@media (max-width: 1050px) {
+  .account-summary {
+    padding: 25px;
+    gap: 22px;
+  }
+  .account-allocation {
+    padding-left: 22px;
+  }
+  .account-card {
+    padding: 20px;
+  }
+  .account-card-balance {
+    font-size: clamp(27px, 3.2vw, 36px);
+  }
+  .account-detail-grid > .panel {
+    padding: 22px;
+  }
+}
+@media (max-width: 800px) {
+  .account-summary {
+    grid-template-columns: 1fr;
+    gap: 23px;
+  }
+  .account-allocation {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 22px 0 0;
+  }
+  .account-cards,
+  .account-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .account-card-balance {
+    font-size: 42px;
+  }
+}
+@media (max-width: 700px) {
+  .accounts-workspace {
+    gap: 20px;
+  }
+  .account-summary {
+    padding: 22px;
+    border-radius: 16px;
+  }
+  .account-summary-total h2 {
+    font-size: 14px;
+  }
+  .account-total {
+    font-size: clamp(33px, 10vw, 46px);
+    letter-spacing: -1.4px;
+  }
+  .account-summary-note {
+    font-size: 10px;
+  }
+  .account-allocation-row {
+    font-size: 11px;
+  }
+  .account-allocation-bar {
+    height: 10px;
+    margin-bottom: 17px;
+  }
+  .account-cards {
+    gap: 16px;
+  }
+  .account-card {
+    border-radius: 18px;
+    padding: 22px 25px;
+  }
+  .account-card-name {
+    font-size: 33px;
+  }
+  .account-card-balance {
+    font-size: clamp(30px, 9vw, 43px);
+  }
+  .account-card-bottom {
+    font-size: 9px;
+  }
+  .account-detail-grid {
+    gap: 20px;
+  }
+  .account-detail-grid > .panel {
+    padding: 22px;
+  }
+  .account-explainer {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .account-explainer > div {
+    flex-basis: calc(100% - 40px);
+  }
+  .account-explainer .text-button {
+    margin-left: 34px;
+  }
+  .account-form input {
+    font-size: 16px;
+  }
+}
