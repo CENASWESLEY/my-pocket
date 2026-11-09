@@ -8,13 +8,13 @@ import { CategoryChart, HistoryChart } from "@/features/dashboard/components/cha
 export function AnalyticsWorkspace({
   transactions,
   allTransactions,
-  month,
   hidden,
+  coverageDates,
 }: {
   transactions: Transaction[];
   allTransactions: Transaction[];
-  month: string;
   hidden: boolean;
+  coverageDates?: string[];
 }) {
   const categories = categoryTotals(transactions),
     summary = summarize(transactions);
@@ -30,12 +30,14 @@ export function AnalyticsWorkspace({
       <div className="metrics three">
         <div className="metric">
           <span>{bankMode ? "ค่าใช้จ่ายตามหมวดที่เสนอ" : "รายจ่ายในช่วงที่เลือก"}</span>
-          <strong>{money(summary.expenses, hidden)}</strong>
+          <strong className="negative">{money(summary.expenses, hidden)}</strong>
           <small>ไม่นับโอนภายในและเงินลงทุน</small>
         </div>
         <div className="metric">
           <span>{bankMode ? "จำแนกวัตถุประสงค์เงินออก" : "เหลือหลังการใช้ชีวิต"}</span>
-          <strong>{(bankMode ? classifiedRate : remainingRate).toFixed(1)}%</strong>
+          <strong className={bankMode ? "" : "remaining"}>
+            {(bankMode ? classifiedRate : remainingRate).toFixed(1)}%
+          </strong>
           <small>
             {bankMode
               ? "ยังไม่ใช่อัตราออม รายการโอนต้องตรวจเพิ่ม"
@@ -54,21 +56,25 @@ export function AnalyticsWorkspace({
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>เงินเข้าและรายจ่าย</h2>
-              <p>ย้อนหลัง 6 เดือน ถึงเดือนที่เลือก</p>
+              <h2>เงินเข้าและเงินออกทุกเดือน</h2>
+              <p>ตลอดช่วงข้อมูลที่มี · เลื่อนกราฟเพื่อดูเดือนเพิ่มเติม</p>
             </div>
             <div className="chart-legend">
               <span>
-                <i style={{ background: "#50c0b4" }} />
+                <i style={{ background: "var(--green)" }} />
                 เงินเข้า
               </span>
               <span>
-                <i style={{ background: "#ac8ae9" }} />
-                ใช้จ่าย
+                <i style={{ background: "var(--red)" }} />
+                เงินออก
               </span>
             </div>
           </div>
-          <HistoryChart transactions={allTransactions} month={month} hidden={hidden} />
+          <HistoryChart
+            transactions={allTransactions}
+            hidden={hidden}
+            coverageDates={coverageDates}
+          />
           <p className="footnote">ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย</p>
         </section>
         <section className="panel">

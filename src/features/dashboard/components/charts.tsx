@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { money } from "@/lib/format";
+import { money, monthLabel } from "@/lib/format";
 import { categoryTotals, monthlyHistory } from "@/features/finance/services/calculations";
 import type { DailyBalance, Transaction } from "@/features/finance/types";
 
@@ -79,67 +79,108 @@ export function CashflowChart({ data, hidden }: { data: DailyBalance[]; hidden: 
   );
 }
 
-/** Compare actual income and consumption for six months, including empty periods. */
+/** Compare all monthly cash movements; horizontal scrolling keeps every month readable. */
 export function HistoryChart({
   transactions,
-  month,
   hidden,
+  coverageDates = [],
 }: {
   transactions: Transaction[];
-  month: string;
   hidden: boolean;
+  coverageDates?: string[];
 }) {
-  const data = monthlyHistory(transactions, month);
+  const data = monthlyHistory(transactions, coverageDates);
   return (
-    <div
-      className="history-chart"
-      role="img"
-      aria-label="เปรียบเทียบเงินเข้าและรายจ่ายย้อนหลังหกเดือน"
-    >
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <BarChart data={data} barGap={5} margin={{ top: 10, left: 0, right: 10, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 5" />
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            tick={{ fill: "var(--muted)", fontSize: 12 }}
-          />
-          <YAxis
-            width={48}
-            tickLine={false}
-            axisLine={false}
-            tick={{ fill: "var(--muted)", fontSize: 11 }}
-            tickFormatter={(value: number) => (hidden ? "••" : `${value / 100000}k`)}
-          />
-          <Tooltip
-            contentStyle={{
-              background: "var(--surface)",
-              border: "1px solid var(--line)",
-              borderRadius: 12,
-            }}
-            formatter={(value, name) => [
-              money(Number(value), hidden),
-              name === "income" ? "เงินเข้า" : "ค่าใช้จ่าย",
-            ]}
-          />
-          <Bar
-            dataKey="income"
-            fill="#50c0b4"
-            radius={[5, 5, 0, 0]}
-            maxBarSize={30}
-            isAnimationActive={false}
-          />
-          <Bar
-            dataKey="expenses"
-            fill="#ac8ae9"
-            radius={[5, 5, 0, 0]}
-            maxBarSize={30}
-            isAnimationActive={false}
-          />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+    <>
+      <div
+        className="history-scroll"
+        tabIndex={0}
+        aria-label="กราฟทุกเดือน เลื่อนแนวนอนเพื่อดูเดือนเพิ่มเติม"
+      >
+        <div
+          className="history-chart"
+          style={{ minWidth: Math.max(420, data.length * 92) }}
+          role="img"
+          aria-label={`เปรียบเทียบเงินเข้าและเงินออกทุกเดือน รวม ${data.length} เดือน`}
+        >
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <BarChart data={data} barGap={5} margin={{ top: 10, left: 0, right: 10, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 5" />
+              <XAxis
+                dataKey="label"
+                interval={0}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: "var(--muted)", fontSize: 12 }}
+              />
+              <YAxis
+                width={48}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: "var(--muted)", fontSize: 11 }}
+                tickFormatter={(value: number) => (hidden ? "••" : `${value / 100000}k`)}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "var(--surface)",
+                  border: "1px solid var(--line)",
+                  borderRadius: 12,
+                }}
+                formatter={(value, name) => [
+                  money(Number(value), hidden),
+                  name === "bankIn" ? "เงินเข้า" : "เงินออก",
+                ]}
+                labelFormatter={(_, payload) =>
+                  payload?.[0]?.payload?.month ? monthLabel(payload[0].payload.month) : ""
+                }
+              />
+              <Bar
+                dataKey="bankIn"
+                fill="var(--green)"
+                radius={[5, 5, 0, 0]}
+                maxBarSize={30}
+                isAnimationActive={false}
+              />
+              <Bar
+                dataKey="bankOut"
+                fill="var(--red)"
+                radius={[5, 5, 0, 0]}
+                maxBarSize={30}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+      <details className="history-numbers">
+        <summary>ดูตัวเลขทุกเดือน ({data.length} เดือน)</summary>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>เดือน</th>
+                <th>เงินเข้า</th>
+                <th>เงินออก</th>
+                <th>เงินเหลือสุทธิ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((row) => (
+                <tr key={row.month}>
+                  <th>
+                    {monthLabel(row.month)}
+                    {!row.hasData && <small>ไม่มีรายการในระบบ</small>}
+                  </th>
+                  <td className="positive">{money(row.bankIn, hidden, true)}</td>
+                  <td className="negative">{money(row.bankOut, hidden, true)}</td>
+                  <td className="remaining">{money(row.netCashflow, hidden, true)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </>
   );
 }
 

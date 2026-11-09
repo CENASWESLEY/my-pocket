@@ -140,7 +140,7 @@ export function TransactionList({
                     {category.label}
                   </td>
                   <td
-                    className={`transaction-amount align-right ${item.direction === "in" || item.kind === "income" ? "positive" : item.kind === "expense" ? "" : "muted"}`}
+                    className={`transaction-amount align-right ${item.direction === "in" || (!item.direction && item.kind === "income") ? "positive" : !item.direction && item.kind === "transfer" ? "muted" : "negative"}`}
                   >
                     {item.direction === "in" || (!item.direction && item.kind === "income")
                       ? "+"

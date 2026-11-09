@@ -10,7 +10,8 @@
   --strong: #1c1d23;
   --on-strong: #ffffff;
   --green: #198873;
-  --red: #ce5765;
+  --red: #bd4454;
+  --yellow: #946000;
   --purple: #8664c9;
   --purple-soft: #f1ebfc;
   --shadow: 0 3px 16px rgb(23 28 48 / 2%);
@@ -31,6 +32,7 @@
   --on-strong: #19191d;
   --green: #6dceaf;
   --red: #f197a5;
+  --yellow: #f5cc62;
   --purple: #b998f6;
   --purple-soft: #30253f;
   --shadow: none;

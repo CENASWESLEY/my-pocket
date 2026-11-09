@@ -27,6 +27,7 @@ import { AnalyticsWorkspace } from "@/features/analytics/components/analytics-wo
 import { AccountsWorkspace } from "@/features/accounts/components/accounts-workspace";
 import { CashflowChart } from "./charts";
 import { StatementReport } from "@/features/import/components/statement-report";
+import { PeriodSelector } from "./period-selector";
 
 const SECTION_TITLES: Record<Section, { title: string; description: string }> = {
   overview: {
@@ -354,43 +355,15 @@ export function FinanceApp() {
             )}
           </div>
           {showPeriod && (
-            <div className="period-toolbar">
-              <div className="segmented" aria-label="ช่วงเวลาวิเคราะห์">
-                {(
-                  [
-                    ["month", "เดือน"],
-                    ["year", "ปี"],
-                    ["all", "ทั้งหมด"],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    className={period.mode === mode ? "active" : ""}
-                    aria-pressed={period.mode === mode}
-                    onClick={() => setPeriod({ ...period, mode })}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <label className="month-picker">
-                <Icon name="file" size={16} />
-                <span>{monthLabel(period.month)}</span>
-                <input
-                  type="month"
-                  aria-label="เลือกเดือน"
-                  min={state.statements?.[0]?.periodStart.slice(0, 7) ?? "2000-01"}
-                  max={state.statements?.at(-1)?.periodEnd.slice(0, 7) ?? "2100-12"}
-                  value={period.month}
-                  onChange={(event) => {
-                    if (/^\d{4}-\d{2}$/.test(event.target.value))
-                      setPeriod({ ...period, month: event.target.value });
-                  }}
-                />
-                <Icon name="down" size={14} />
-              </label>
-              <span className="period-scope">{transactions.length} รายการในช่วงที่เลือก</span>
-            </div>
+            <PeriodSelector
+              period={period}
+              count={transactions.length}
+              dates={[
+                ...state.transactions.map((item) => item.date),
+                ...(state.statements ?? []).flatMap((item) => [item.periodStart, item.periodEnd]),
+              ]}
+              onChange={setPeriod}
+            />
           )}
           {storageError && (
             <div className="error-message" role="alert">
@@ -423,6 +396,7 @@ export function FinanceApp() {
                       value={state.statements?.length ? summary.bankOut : summary.expenses}
                       hidden={hidden}
                       icon="outgoing"
+                      tone="negative"
                       note={
                         state.statements?.length
                           ? "รวมโอนและ Wallet ต้องแยกวัตถุประสงค์"
@@ -438,6 +412,7 @@ export function FinanceApp() {
                       }
                       hidden={hidden}
                       icon="trending"
+                      tone={state.statements?.length ? "remaining" : "negative"}
                       note={
                         state.statements?.length
                           ? "ตรวจเทียบยอดคงเหลือกับธนาคารแล้ว"
@@ -449,6 +424,7 @@ export function FinanceApp() {
                       value={summary.netCashflow}
                       hidden={hidden}
                       icon="wallet"
+                      tone="remaining"
                       note={
                         state.statements?.length
                           ? "เงินเข้าบัญชี − เงินออกบัญชี"
@@ -468,6 +444,18 @@ export function FinanceApp() {
                       </p>
                     </div>
                   )}
+                  {!!state.statements?.length && (
+                    <StatementReport
+                      cards
+                      statements={state.statements}
+                      transactions={state.transactions}
+                      hidden={hidden}
+                      onSelect={(month) => {
+                        setPeriod({ mode: "month", month });
+                        navigate("transactions");
+                      }}
+                    />
+                  )}
                   <div className="overview-grid">
                     <section className="panel cashflow-panel">
                       <div className="panel-heading">
@@ -482,7 +470,7 @@ export function FinanceApp() {
                         </span>
                       </div>
                       <div className="chart-total">
-                        <strong>
+                        <strong className="remaining">
                           {money(chart.at(-1)?.balance ?? state.openingBalance, hidden, true)}
                         </strong>
                         <span>ยอดเงินสดท้ายช่วงตามข้อมูลที่มี</span>
@@ -516,24 +504,6 @@ export function FinanceApp() {
                         ตรวจรายการ <Icon name="right" size={16} />
                       </span>
                     </button>
-                  )}
-                  <TransactionList
-                    transactions={transactions}
-                    hidden={hidden}
-                    onEdit={setEditing}
-                    compact
-                    onViewAll={() => navigate("transactions")}
-                  />
-                  {!!state.statements?.length && (
-                    <StatementReport
-                      statements={state.statements}
-                      transactions={state.transactions}
-                      hidden={hidden}
-                      onSelect={(month) => {
-                        setPeriod({ mode: "month", month });
-                        navigate("transactions");
-                      }}
-                    />
                   )}
                   <GoalsWorkspace
                     goals={state.goals}
@@ -587,7 +557,10 @@ export function FinanceApp() {
                 <AnalyticsWorkspace
                   transactions={transactions}
                   allTransactions={state.transactions}
-                  month={period.month}
+                  coverageDates={(state.statements ?? []).flatMap((item) => [
+                    item.periodStart,
+                    item.periodEnd,
+                  ])}
                   hidden={hidden}
                 />
               )}
@@ -781,6 +754,7 @@ function Metric({
   icon,
   note,
   positive = false,
+  tone,
 }: {
   label: string;
   value: number;
@@ -788,6 +762,7 @@ function Metric({
   icon: string;
   note: string;
   positive?: boolean;
+  tone?: "positive" | "negative" | "remaining";
 }) {
   return (
     <div className="metric">
@@ -795,7 +770,9 @@ function Metric({
         {label}
         <Icon name={icon} size={16} />
       </span>
-      <strong className={value < 0 ? "negative" : ""}>{money(value, hidden, true)}</strong>
+      <strong className={tone ?? (value < 0 ? "negative" : "")}>
+        {money(value, hidden, true)}
+      </strong>
       <small>
         <i className={positive ? "metric-dot positive-dot" : "metric-dot"} />
         {note}

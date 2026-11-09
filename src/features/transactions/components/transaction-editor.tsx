@@ -59,10 +59,11 @@ export function TransactionEditor({
       <form onSubmit={handleSubmit} className="form-grid" onChange={() => setError("")}>
         <label className="full">
           รายละเอียด
-          <input
+          <textarea
             autoFocus
+            rows={3}
             value={draft.description}
-            maxLength={200}
+            maxLength={2000}
             required
             onChange={(event) => setDraft({ ...draft, description: event.target.value })}
           />

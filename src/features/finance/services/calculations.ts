@@ -105,16 +105,32 @@ export function categoryTotals(transactions: Transaction[]) {
     .sort((a, b) => b.amount - a.amount);
 }
 
-/** Return six calendar-month summaries anchored to the selected month. */
-export function monthlyHistory(transactions: Transaction[], month: string) {
-  return Array.from({ length: 6 }, (_, index) => {
+/** Include every calendar month in the available history, including gaps and year boundaries. */
+export function monthlyHistory(transactions: Transaction[], coverageDates: string[] = []) {
+  const months = [...transactions.map((item) => item.date), ...coverageDates]
+    .map((date) => date.slice(0, 7))
+    .sort();
+  if (!months.length) return [];
+  const first = months[0],
+    last = months.at(-1)!;
+  const count =
+    (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12 +
+    Number(last.slice(5)) -
+    Number(first.slice(5)) +
+    1;
+  return Array.from({ length: count }, (_, index) => {
     const date = new Date(
-      Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 6 + index, 1),
+      Date.UTC(Number(first.slice(0, 4)), Number(first.slice(5)) - 1 + index, 1),
     );
     const key = date.toISOString().slice(0, 7);
     return {
       month: key,
-      label: new Intl.DateTimeFormat("th-TH", { month: "short", timeZone: "UTC" }).format(date),
+      label: new Intl.DateTimeFormat("th-TH", {
+        month: "short",
+        year: "2-digit",
+        timeZone: "UTC",
+      }).format(date),
+      hasData: transactions.some((item) => item.date.startsWith(key)),
       ...summarize(selectPeriod(transactions, { mode: "month", month: key })),
     };
   });

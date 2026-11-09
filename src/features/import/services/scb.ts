@@ -1,5 +1,5 @@
 import { parseBaht } from "@/lib/format";
-import type { StatementRecord, Transaction } from "@/features/finance/types";
+import type { FinanceState, StatementRecord, Transaction } from "@/features/finance/types";
 
 const MONEY = "[-+]?[\\d,]+\\.\\d{2}";
 const ROW = new RegExp(
@@ -28,6 +28,7 @@ export function suggestScbCategory(
   description: string,
   note: string,
   incoming: boolean,
+  amount?: number,
 ): Pick<Transaction, "kind" | "categoryId" | "classificationReason"> {
   const text = `${description} ${note}`.toLowerCase();
   if (incoming) {
@@ -48,6 +49,20 @@ export function suggestScbCategory(
       categoryId: "uncategorized",
       classificationReason: "เงินเข้าที่ต้องยืนยันว่าเป็นรายได้ เงินคืน เงินกู้ หรือโอนภายใน",
     };
+  }
+  if (/จ่ายบิล|bill\s*payment/i.test(description) && amount !== undefined) {
+    if (amount > 0 && amount < 10000)
+      return {
+        kind: "expense",
+        categoryId: "food",
+        classificationReason: "กฎของคุณ: จ่ายบิลต่ำกว่า 100 บาท จัดเป็นอาหาร",
+      };
+    if (amount > 100000)
+      return {
+        kind: "expense",
+        categoryId: "shopping",
+        classificationReason: "กฎของคุณ: จ่ายบิลเกิน 1,000 บาท จัดเป็นของใช้และช้อปปิ้ง",
+      };
   }
   const rules: [RegExp, Transaction["kind"], string, string][] = [
     [
@@ -129,14 +144,19 @@ export function parseScbPages(
       throw new Error(`${fileName} หน้า ${pageIndex + 1}: ยอดยกมาข้ามหน้าไม่ตรง`);
     let active = false,
       row = 0,
-      current: Transaction | undefined;
+      current: Transaction | undefined,
+      textField: "description" | "note" = "description";
     for (const line of page.split(/\r?\n/)) {
       if (line.includes("BALANCE BROUGHT FORWARD")) {
         active = true;
         continue;
       }
       if (!active) continue;
-      if (/TOTAL AMOUNTS|TOTAL ITEMS|เอกสารฉบับนี้|This document|หมายเหตุ|คำอธิบาย/.test(line)) {
+      if (
+        /TOTAL AMOUNTS|TOTAL ITEMS|BALANCE CARRIED FORWARD|ยอดเงินคงเหลือยกไป|เอกสารฉบับนี้|This document|หมายเหตุ|คำอธิบาย/.test(
+          line,
+        )
+      ) {
         active = false;
         continue;
       }
@@ -179,6 +199,7 @@ export function parseScbPages(
           },
         };
         transactions.push(current);
+        textField = "description";
         balance = closing;
       } else if (/^\s*\d{2}\/\d{2}\/\d{2}\b/.test(line))
         throw new Error(`${fileName} หน้า ${pageIndex + 1}: มีรายการที่อ่านไม่สำเร็จ`);
@@ -189,6 +210,12 @@ export function parseScbPages(
           .join(":")
           .trim();
         current.note = note === "-" ? "" : note;
+        textField = "note";
+      } else if (current && line.trim()) {
+        if (textField === "description") {
+          current.description += ` ${line.trim()}`;
+          if (current.original) current.original.description = current.description;
+        } else current.note = [current.note, line.trim()].filter(Boolean).join(" ");
       }
     }
   }
@@ -207,7 +234,10 @@ export function parseScbPages(
   if (!Object.values(checks).every(Boolean))
     throw new Error(`${fileName}: จำนวนรายการหรือยอดรวมไม่ตรงต้นฉบับ จึงยังไม่ให้นำเข้า`);
   for (const item of transactions)
-    Object.assign(item, suggestScbCategory(item.description, item.note, item.direction === "in"));
+    Object.assign(
+      item,
+      suggestScbCategory(item.description, item.note, item.direction === "in", item.amount),
+    );
   return {
     transactions,
     statement: {
@@ -227,6 +257,30 @@ export function parseScbPages(
       checks,
     },
   };
+}
+
+/** Reclassify unreviewed SCB records only; manual decisions and source evidence stay intact. */
+export function applyScbCategories(state: FinanceState): FinanceState {
+  let changed = false;
+  const transactions = state.transactions.map((item) => {
+    if (item.source !== "scb" || item.reviewed || item.updatedAt) return item;
+    const rule = state.rules.find(
+      (rule) => rule.description.toLowerCase() === item.description.toLowerCase(),
+    );
+    const proposed = rule
+      ? {
+          kind: rule.kind,
+          categoryId: rule.categoryId,
+          classificationReason: "ใช้กฎที่คุณยืนยันไว้",
+          reviewed: true,
+        }
+      : suggestScbCategory(item.description, item.note, item.direction === "in", item.amount);
+    if (Object.entries(proposed).every(([key, value]) => item[key as keyof Transaction] === value))
+      return item;
+    changed = true;
+    return { ...item, ...proposed };
+  });
+  return changed ? { ...state, transactions } : state;
 }
 
 /** Merge text items by visual baseline; coordinates avoid relying on PDF object order. */

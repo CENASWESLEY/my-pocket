@@ -4,6 +4,7 @@
 @import "../features/import/statement.css";
 @import "../features/accounts/accounts.css";
 @import "../features/investments/investments.css";
+@import "../features/dashboard/refinements.css";
 
 * {
   box-sizing: border-box;
@@ -260,6 +261,9 @@ small {
 }
 .negative {
   color: var(--red) !important;
+}
+.remaining {
+  color: var(--yellow) !important;
 }
 .align-right {
   text-align: right;
