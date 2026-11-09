@@ -2,7 +2,7 @@
 export interface InvestmentEntry {
   id: string;
   symbol: string;
-  side: "Buy" | "Sell" | "Dividend" | "Deposit" | "Withdrawal";
+  side: "Buy" | "Sell" | "Opening" | "Dividend" | "Deposit" | "Withdrawal";
   quantity: number;
   price: number;
   commission: number;
@@ -22,6 +22,8 @@ export interface InvestmentAsset {
 }
 
 export interface InvestmentLedger {
+  positionMode?: "signed" | "long-only";
+  openingCash?: Record<string, number>;
   entries: InvestmentEntry[];
   assets: InvestmentAsset[];
 }

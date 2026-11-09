@@ -7,6 +7,8 @@ import {
   exportInvestmentCsv,
   isInvestmentLedger,
   entryKey,
+  portfolioSummary,
+  portfolioTimeline,
 } from "@/features/investments/services/ledger";
 import { isFinanceState } from "../services/repository";
 import { createEmptyState } from "../data/demo";
@@ -57,15 +59,145 @@ test("weighted average includes purchase and sale fees without rounding fraction
   assert.equal(p.marketValue, 82.5);
   assert.equal(p.unrealized, 39.875);
 });
-test("an incomplete opening inventory has no fabricated portfolio valuation", () => {
+test("long-only mode excludes unknown-cost cycles and recovers later known inventory", () => {
   const result = parse([
     "X,Sell,10,200,0,2026-01-01 00:00:00",
     "X,Buy,12,100,0,2026-01-02 00:00:00",
   ]);
-  const p = positions({ entries: result.entries, assets: [] })[0];
+  const p = positions({ entries: result.entries, assets: [], positionMode: "long-only" })[0];
   assert.equal(p.incomplete, true);
-  assert.equal(p.marketValue, undefined);
-  assert.equal(p.unrealized, undefined);
+  assert.equal(p.marketValue, 1200);
+  assert.equal(p.unrealized, 0);
+  assert.equal(p.realized, 0);
+  assert.equal(p.unknownCostProceeds, 2000);
+});
+
+test("short sales, covers and a crossing buy retain fees and reconcile cash plus securities", () => {
+  const entries = parse([
+    "X,Sell,3,20,3,2026-01-01 00:00:00",
+    "X,Buy,1,15,1,2026-01-02 00:00:00",
+    "X,Buy,3,10,3,2026-01-03 00:00:00",
+  ]).entries;
+  const partial = portfolioSummary(
+    { entries: entries.filter((e) => e.time < "2026-01-03"), assets: [] },
+    "USD",
+  );
+  assert.equal(partial.realized, 3);
+  assert.equal(partial.unrealized, 8);
+  assert.equal(partial.cash, 41);
+  assert.equal(partial.securities, -30);
+  assert.equal(partial.profit, 11);
+  const ledger = { entries, assets: [] },
+    p = positions(ledger)[0],
+    s = portfolioSummary(ledger, "USD");
+  assert.equal(p.quantity, 1);
+  assert.equal(p.cost, 11);
+  assert.equal(p.realized, 19);
+  assert.equal(p.shortEntries.length, 1);
+  assert.equal(s.profit, 18);
+  assert.equal(s.value, 18);
+  assert.equal(s.returnFromFlows, s.profit);
+});
+test("a sell can close a long and open a short with commissions split between both sides", () => {
+  const entries = parse([
+    "X,Buy,2,10,2,2026-01-01 00:00:00",
+    "X,Sell,3,20,3,2026-01-02 00:00:00",
+    "X,Buy,1,15,1,2026-01-03 00:00:00",
+  ]).entries;
+  const p = positions({ entries, assets: [] })[0];
+  assert.equal(p.quantity, 0);
+  assert.equal(p.cost, 0);
+  assert.equal(p.realized, 19);
+});
+
+test("small fractional shares are retained and round trips do not leave floating-point ghost positions", () => {
+  const tiny = parse(["X,Buy,0.0000000001,100,0,2026-01-01 00:00:00"]).entries;
+  const p = positions({ entries: tiny, assets: [] })[0];
+  assert.equal(p.quantity, 1e-10);
+  assert.equal(p.average, 100);
+  const closed = parse([
+    "X,Buy,0.1,100,0,2026-01-01 00:00:00",
+    "X,Buy,0.2,100,0,2026-01-02 00:00:00",
+    "X,Sell,0.3,110,0,2026-01-03 00:00:00",
+  ]).entries;
+  assert.equal(positions({ entries: closed, assets: [] })[0].quantity, 0);
+});
+
+test("mixed long/short sequences reconcile total P&L with cash plus marked positions less contributed capital", () => {
+  const rows = ["$CASH,Deposit,10000,,1,2025-12-31 00:00:00"];
+  for (let i = 0; i < 90; i++) {
+    const day = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10);
+    rows.push(
+      `${i % 2 ? "X" : "Y"},${i % 3 ? "Buy" : "Sell"},${((i % 7) + 1) / 10},${20 + ((i * 13) % 51)},0.03,${day} 00:00:00`,
+    );
+  }
+  const entries = parse(rows).entries,
+    s = portfolioSummary({ entries, assets: [] }, "USD");
+  assert.ok(Math.abs(s.value - s.capital - s.profit) < 1e-7);
+});
+
+test("initial cash changes portfolio value and contributed capital equally without changing profit", () => {
+  const entries = parse([
+    "X,Buy,2,10,0,2026-01-02 00:00:00",
+    "X,Sell,2,15,0,2026-01-03 00:00:00",
+  ]).entries;
+  const empty = portfolioSummary({ entries, assets: [] }, "USD"),
+    funded = portfolioSummary({ entries, assets: [], openingCash: { USD: 1000 } }, "USD");
+  assert.equal(funded.profit, empty.profit);
+  assert.equal(funded.value, 1010);
+  assert.equal(funded.capital, 1000);
+  assert.equal(funded.returnFromFlows, funded.profit);
+  assert.equal(isInvestmentLedger({ entries, assets: [], openingCash: { USD: "1000" } }), false);
+  assert.equal(isInvestmentLedger({ entries, assets: [], openingCash: { INVALID: 1000 } }), false);
+  assert.equal(isInvestmentLedger({ entries, assets: [], positionMode: "wrong" }), false);
+  assert.ok(
+    parse(["X,Buy,2,10,0,2026-01-01 00:00:00", "X,Opening,1,10,0,2026-01-02 00:00:00"]).errors
+      .length,
+  );
+});
+test("deposits and withdrawals affect capital, dividends and fees affect profit, not each other", () => {
+  const entries = parse([
+    "$CASH,Deposit,1000,,2,2026-01-01 00:00:00",
+    "X,Buy,2,100,2,2026-01-02 00:00:00",
+    "X,Sell,2,120,2,2026-01-03 00:00:00",
+    "X,Dividend,-1,,0,2026-01-04 00:00:00",
+    "$CASH,Withdrawal,100,,1,2026-01-05 00:00:00",
+  ]).entries;
+  const s = portfolioSummary({ entries, assets: [] }, "USD");
+  assert.equal(s.capital, 900);
+  assert.equal(s.realized, 36);
+  assert.equal(s.dividends, -1);
+  assert.equal(s.profit, 32);
+  assert.equal(s.value, 932);
+  assert.equal(s.returnFromFlows, s.profit);
+  assert.equal(portfolioSummary({ entries, assets: [] }, "THB").value, 0);
+});
+test("opening shares establish non-cash capital and historical charts do not use future manual prices", () => {
+  const entries = parse([
+    "X,Opening,2,100,0,2026-01-01 00:00:00",
+    "X,Sell,1,120,0,2026-01-02 00:00:00",
+  ]).entries;
+  assert.equal(entries.length, 2);
+  const ledger = {
+    entries,
+    assets: [
+      { symbol: "X", currency: "USD", name: "X", note: "", price: 150, priceDate: "2026-01-03" },
+    ],
+  };
+  const history = portfolioTimeline(ledger, "USD");
+  assert.equal(history[0].cash, 0);
+  assert.equal(history[0].securities, 200);
+  assert.equal(history[1].securities, 120);
+  assert.equal(history[2].securities, 150);
+  const s = portfolioSummary(ledger, "USD");
+  assert.equal(s.capital, 200);
+  assert.equal(s.realized, 20);
+  assert.equal(s.unrealized, 50);
+  assert.equal(s.value, 270);
+  assert.equal(s.profit, 70);
+  const back = parseInvestmentCsv(exportInvestmentCsv(entries), "USD");
+  assert.equal(back.errors.length, 0);
+  assert.ok(back.entries.some((e) => e.side === "Opening"));
 });
 test("duplicate import counts occurrences, and the original key survives an edited fill", () => {
   const row = "X,Buy,0.1,25,0,2026-01-01 00:00:00";

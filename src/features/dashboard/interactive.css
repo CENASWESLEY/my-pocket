@@ -1,0 +1,393 @@
+:root .button.primary {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+.nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.period-controls .segmented button.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.metric-highlight {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    120deg,
+    var(--surface),
+    var(--accent-soft),
+    var(--surface),
+    var(--accent-soft)
+  );
+  background-size: 250% 250%;
+  animation: moneta-glow 12s ease-in-out infinite;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)) !important;
+  border-radius: 14px;
+  padding: 20px !important;
+}
+.metric-highlight:hover,
+.metric-highlight:focus-within {
+  animation-play-state: paused;
+}
+@keyframes moneta-glow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+.overview-chart-panel {
+  margin: 0 0 24px;
+}
+.overview-chart-panel .panel-heading {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.overview-chart-canvas {
+  height: 330px;
+}
+.overview-plan {
+  margin-bottom: 24px;
+}
+.chart-view-options {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.chart-view-options button,
+.chart-month-picker button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 12px;
+  padding: 9px 13px;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    border-color 0.18s;
+}
+.chart-view-options button[aria-pressed="true"],
+.chart-month-picker button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chart-month-picker {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 0 6px;
+}
+.chart-month-picker button {
+  flex-shrink: 0;
+}
+.analytics-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.analytics-stack .history-chart {
+  height: 340px;
+}
+.category-detail {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.category-detail summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 66px;
+  padding: 15px 18px;
+  background: var(--surface-soft);
+}
+.category-detail summary::-webkit-details-marker {
+  display: none;
+}
+.category-detail summary > span {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+}
+.category-detail summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.category-detail summary > strong {
+  font-variant-numeric: tabular-nums;
+}
+.category-detail[open] summary > svg {
+  transform: rotate(180deg);
+}
+.analytics-records {
+  padding: 0 18px;
+}
+.analytics-records > button {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 22px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 18px 0;
+  text-align: left;
+}
+.analytics-records > button:last-child {
+  border-bottom: 0;
+}
+.analytics-records > button > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.analytics-records strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  display: block;
+}
+.analytics-records small {
+  font-size: 11px;
+  color: var(--muted);
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.analytics-records > button > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.transaction-month-heading th {
+  padding: 20px 0 12px !important;
+  text-align: left;
+}
+.transaction-month-heading th > div {
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  flex-wrap: wrap;
+  background: var(--surface-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  padding: 14px 16px;
+}
+.transaction-month-heading strong {
+  font-size: 14px;
+  color: var(--text);
+}
+.transaction-month-heading span {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pdf-notice > .footnote {
+  margin-top: 24px;
+  padding-top: 8px;
+}
+.portfolio-chart-canvas {
+  height: 320px;
+}
+.portfolio-chart-panel .panel-heading {
+  flex-wrap: wrap;
+}
+.invest-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.invest-metrics .invest-featured {
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+}
+.invest-metrics .metric-highlight {
+  background: linear-gradient(120deg, var(--surface), var(--accent-soft), var(--surface));
+  background-size: 250% 250%;
+}
+.invest-audit {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.invest-audit summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--accent);
+}
+.invest-audit p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 12px 0;
+}
+.invest-audit > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 12px;
+}
+.invest-side {
+  max-width: 95px;
+  overflow-wrap: anywhere;
+}
+.invest-currency > label:last-child select {
+  min-width: 0;
+  max-width: 100%;
+}
+.invest-metrics .metric.positive,
+.invest-metrics .positive {
+  color: var(--text) !important;
+}
+@media (max-width: 1000px) {
+  .invest-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .invest-featured {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .overview-chart-canvas,
+  .portfolio-chart-canvas {
+    height: 280px;
+  }
+  .overview-chart-panel .panel-heading {
+    gap: 16px;
+  }
+  .chart-view-options {
+    width: 100%;
+    gap: 6px;
+  }
+  .chart-view-options button {
+    flex: 1;
+    padding: 9px 7px;
+    font-size: 11px;
+  }
+  .category-detail summary {
+    gap: 9px;
+    padding: 14px 12px;
+    flex-wrap: wrap;
+  }
+  .category-detail summary > span {
+    font-size: 13px;
+    min-width: 120px;
+  }
+  .category-detail summary > strong {
+    font-size: 13px;
+  }
+  .category-detail summary > small {
+    display: none;
+  }
+  .analytics-records {
+    padding: 0 12px;
+  }
+  .analytics-records > button {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .analytics-records > button > span:first-child {
+    flex-basis: 100%;
+  }
+  .analytics-records > button > span:last-child {
+    margin-left: auto;
+  }
+  .transaction-table .transaction-month-heading {
+    display: block !important;
+    padding: 8px 0 !important;
+  }
+  .transaction-table .transaction-month-heading th {
+    display: block !important;
+    padding: 12px 0 !important;
+  }
+  .transaction-month-heading th > div {
+    gap: 7px 12px;
+  }
+  .transaction-month-heading strong {
+    width: 100%;
+  }
+  .invest-metrics .metric:last-child {
+    grid-column: auto;
+  }
+  .invest-currency > label:last-child {
+    width: 100%;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .invest-currency > label:last-child select {
+    width: 100%;
+  }
+  .invest-metrics .metric strong {
+    font-size: 20px;
+  }
+  .portfolio-chart-panel .chart-total {
+    flex-wrap: wrap;
+  }
+  .metric-highlight {
+    padding: 16px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .metric-highlight {
+    animation: none !important;
+    background-position: 50% 50%;
+  }
+  .chart-view-options button,
+  .chart-month-picker button {
+    transition: none;
+  }
+}
+[data-theme="dark"] .positive {
+  color: var(--text) !important;
+}
+[data-theme="dark"] .status.confirmed {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.opening-cash-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+}
+.opening-cash-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  flex: 1;
+  min-width: 180px;
+  max-width: 360px;
+}
+.opening-cash-form input {
+  width: 100%;
+}
+.brand {
+  white-space: nowrap;
+  gap: 7px;
+  padding-inline: 8px;
+  font-size: clamp(22px, 1.9vw, 27px);
+}
+.brand > span {
+  flex-shrink: 0;
+}

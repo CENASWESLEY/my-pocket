@@ -25,7 +25,7 @@ import { ImportWorkspace } from "@/features/import/components/import-workspace";
 import { SettingsWorkspace } from "@/features/settings/components/settings-workspace";
 import { AnalyticsWorkspace } from "@/features/analytics/components/analytics-workspace";
 import { AccountsWorkspace } from "@/features/accounts/components/accounts-workspace";
-import { CashflowChart } from "./charts";
+import { OverviewChart } from "./overview-chart";
 import { StatementReport } from "@/features/import/components/statement-report";
 import { PeriodSelector } from "./period-selector";
 
@@ -432,6 +432,7 @@ export function FinanceApp() {
                       }
                     />
                   </div>
+                  <OverviewChart data={chart} transactions={transactions} hidden={hidden} />
                   {!!state.statements?.length && (
                     <div className="info-note">
                       <Icon name="help" />
@@ -444,46 +445,7 @@ export function FinanceApp() {
                       </p>
                     </div>
                   )}
-                  {!!state.statements?.length && (
-                    <StatementReport
-                      cards
-                      statements={state.statements}
-                      transactions={state.transactions}
-                      hidden={hidden}
-                      onSelect={(month) => {
-                        setPeriod({ mode: "month", month });
-                        navigate("transactions");
-                      }}
-                    />
-                  )}
-                  <div className="overview-grid">
-                    <section className="panel cashflow-panel">
-                      <div className="panel-heading">
-                        <div>
-                          <h2>
-                            เส้นทางเงินสดของคุณ <span className="live-dot" />
-                          </h2>
-                          <p>ยอดตั้งต้น + รายการสุทธิสะสม · ไม่ใช่มูลค่าพอร์ต</p>
-                        </div>
-                        <span className="chart-period-label">
-                          {period.mode === "month" ? monthLabel(period.month) : "ตามช่วงที่เลือก"}
-                        </span>
-                      </div>
-                      <div className="chart-total">
-                        <strong className="remaining">
-                          {money(chart.at(-1)?.balance ?? state.openingBalance, hidden, true)}
-                        </strong>
-                        <span>ยอดเงินสดท้ายช่วงตามข้อมูลที่มี</span>
-                      </div>
-                      <CashflowChart data={chart} hidden={hidden} />
-                      <div className="chart-caption">
-                        <span>
-                          <i className="gradient-dot" />
-                          ยอดเงินสดสะสม
-                        </span>
-                        <span>รวมยอดจากช่วงก่อนหน้า</span>
-                      </div>
-                    </section>
+                  <div className="overview-plan">
                     <AllocationPanel
                       state={state}
                       transactions={monthlyTransactions}
@@ -511,6 +473,18 @@ export function FinanceApp() {
                     compact
                     onSave={(goals) => commit({ ...state, goals })}
                   />
+                  {!!state.statements?.length && (
+                    <StatementReport
+                      cards
+                      statements={state.statements}
+                      transactions={state.transactions}
+                      hidden={hidden}
+                      onSelect={(month) => {
+                        setPeriod({ mode: "month", month });
+                        navigate("transactions");
+                      }}
+                    />
+                  )}
                 </>
               )}
               {section === "accounts" && (
@@ -547,6 +521,7 @@ export function FinanceApp() {
                     </button>
                   </div>
                   <TransactionList
+                    groupByMonth={period.mode !== "month"}
                     transactions={transactions}
                     hidden={hidden}
                     onEdit={setEditing}
@@ -555,6 +530,9 @@ export function FinanceApp() {
               )}
               {section === "analytics" && (
                 <AnalyticsWorkspace
+                  period={period}
+                  onMonthSelect={(month) => setPeriod({ mode: "month", month })}
+                  onEdit={setEditing}
                   transactions={transactions}
                   allTransactions={state.transactions}
                   coverageDates={(state.statements ?? []).flatMap((item) => [
@@ -765,7 +743,7 @@ function Metric({
   tone?: "positive" | "negative" | "remaining";
 }) {
   return (
-    <div className="metric">
+    <div className={`metric ${tone === "remaining" ? "metric-highlight" : ""}`}>
       <span>
         {label}
         <Icon name={icon} size={16} />

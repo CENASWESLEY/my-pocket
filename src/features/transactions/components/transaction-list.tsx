@@ -1,9 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { CATEGORIES, getCategory, KIND_LABELS } from "@/features/finance/config";
 import type { Transaction } from "@/features/finance/types";
-import { money, shortDate } from "@/lib/format";
+import { money, shortDate, monthLabel } from "@/lib/format";
+import { cashDelta } from "@/features/finance/services/calculations";
 
 /** Search and filter transactions without mutating their underlying source records. */
 export function TransactionList({
@@ -12,12 +13,14 @@ export function TransactionList({
   onEdit,
   compact = false,
   onViewAll,
+  groupByMonth = false,
 }: {
   transactions: Transaction[];
   hidden: boolean;
   onEdit: (transaction: Transaction) => void;
   compact?: boolean;
   onViewAll?: () => void;
+  groupByMonth?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
@@ -45,6 +48,16 @@ export function TransactionList({
     [transactions, query, category, review, direction],
   );
   const visible = compact ? items.slice(0, 5) : items;
+  const monthTotals = new Map<string, { count: number; incoming: number; outgoing: number }>();
+  for (const t of visible) {
+    const key = t.date.slice(0, 7),
+      group = monthTotals.get(key) || { count: 0, incoming: 0, outgoing: 0 };
+    group.count++;
+    const delta = cashDelta(t);
+    if (delta > 0) group.incoming += delta;
+    else group.outgoing -= delta;
+    monthTotals.set(key, group);
+  }
   return (
     <section className={`panel transactions-panel ${compact ? "compact" : ""}`}>
       <div className="panel-heading">
@@ -116,54 +129,73 @@ export function TransactionList({
             </tr>
           </thead>
           <tbody>
-            {visible.map((item) => {
+            {visible.map((item, index) => {
               const category = getCategory(item.categoryId);
+              const month = item.date.slice(0, 7),
+                group = monthTotals.get(month)!;
               return (
-                <tr key={item.id}>
-                  <td className="transaction-date">{shortDate(item.date)}</td>
-                  <td>
-                    <div className="transaction-description">
-                      <span
-                        className="category-icon"
-                        style={{ background: `${category.color}1a`, color: category.color }}
-                      >
-                        <Icon name={category.icon} size={17} />
-                      </span>
-                      <div>
-                        <strong>{item.description}</strong>
-                        <small>{item.note || KIND_LABELS[item.kind]}</small>
+                <Fragment key={item.id}>
+                  {groupByMonth &&
+                    (index === 0 || visible[index - 1].date.slice(0, 7) !== month) && (
+                      <tr className="transaction-month-heading">
+                        <th colSpan={6}>
+                          <div>
+                            <strong>{monthLabel(month)}</strong>
+                            <span>{group.count} รายการ</span>
+                            <span>เงินเข้า {money(group.incoming, hidden, true)}</span>
+                            <span className="negative">
+                              เงินออก {money(group.outgoing, hidden, true)}
+                            </span>
+                          </div>
+                        </th>
+                      </tr>
+                    )}
+                  <tr>
+                    <td className="transaction-date">{shortDate(item.date)}</td>
+                    <td>
+                      <div className="transaction-description">
+                        <span
+                          className="category-icon"
+                          style={{ background: `${category.color}1a`, color: category.color }}
+                        >
+                          <Icon name={category.icon} size={17} />
+                        </span>
+                        <div>
+                          <strong>{item.description}</strong>
+                          <small>{item.note || KIND_LABELS[item.kind]}</small>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="transaction-category">
-                    <span className="color-dot" style={{ background: category.color }} />
-                    {category.label}
-                  </td>
-                  <td
-                    className={`transaction-amount align-right ${item.direction === "in" || (!item.direction && item.kind === "income") ? "positive" : !item.direction && item.kind === "transfer" ? "muted" : "negative"}`}
-                  >
-                    {item.direction === "in" || (!item.direction && item.kind === "income")
-                      ? "+"
-                      : !item.bank && item.kind === "transfer"
-                        ? "↔ "
-                        : "−"}
-                    {money(item.amount, hidden, true)}
-                  </td>
-                  <td className="transaction-status">
-                    <span className={`status ${item.reviewed ? "confirmed" : "pending"}`}>
-                      {item.reviewed ? "ตรวจแล้ว" : "รอตรวจ"}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      className="icon-button small"
-                      aria-label={`แก้ไข ${item.description}`}
-                      onClick={() => onEdit(item)}
+                    </td>
+                    <td className="transaction-category">
+                      <span className="color-dot" style={{ background: category.color }} />
+                      {category.label}
+                    </td>
+                    <td
+                      className={`transaction-amount align-right ${item.direction === "in" || (!item.direction && item.kind === "income") ? "positive" : !item.direction && item.kind === "transfer" ? "muted" : "negative"}`}
                     >
-                      <Icon name="edit" size={16} />
-                    </button>
-                  </td>
-                </tr>
+                      {item.direction === "in" || (!item.direction && item.kind === "income")
+                        ? "+"
+                        : !item.bank && item.kind === "transfer"
+                          ? "↔ "
+                          : "−"}
+                      {money(item.amount, hidden, true)}
+                    </td>
+                    <td className="transaction-status">
+                      <span className={`status ${item.reviewed ? "confirmed" : "pending"}`}>
+                        {item.reviewed ? "ตรวจแล้ว" : "รอตรวจ"}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        className="icon-button small"
+                        aria-label={`แก้ไข ${item.description}`}
+                        onClick={() => onEdit(item)}
+                      >
+                        <Icon name="edit" size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                </Fragment>
               );
             })}
           </tbody>

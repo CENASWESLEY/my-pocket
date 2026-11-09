@@ -1,8 +1,9 @@
 import { Icon } from "@/components/ui/icon";
 import { categoryTotals, summarize } from "@/features/finance/services/calculations";
-import type { Transaction } from "@/features/finance/types";
-import { money } from "@/lib/format";
-import { CategoryChart, HistoryChart } from "@/features/dashboard/components/charts";
+import type { Period, Transaction } from "@/features/finance/types";
+import { money, shortDate, monthLabel } from "@/lib/format";
+import { HistoryChart } from "@/features/dashboard/components/charts";
+import { cashDelta } from "@/features/finance/services/calculations";
 
 /** Explain actual expense patterns with traceable category totals and explicit scope. */
 export function AnalyticsWorkspace({
@@ -10,11 +11,17 @@ export function AnalyticsWorkspace({
   allTransactions,
   hidden,
   coverageDates,
+  period,
+  onMonthSelect,
+  onEdit,
 }: {
   transactions: Transaction[];
   allTransactions: Transaction[];
   hidden: boolean;
   coverageDates?: string[];
+  period: Period;
+  onMonthSelect: (month: string) => void;
+  onEdit: (transaction: Transaction) => void;
 }) {
   const categories = categoryTotals(transactions),
     summary = summarize(transactions);
@@ -52,20 +59,20 @@ export function AnalyticsWorkspace({
           </small>
         </div>
       </div>
-      <div className="analytics-grid">
+      <div className="analytics-stack">
         <section className="panel">
           <div className="panel-heading">
             <div>
               <h2>เงินเข้าและเงินออกทุกเดือน</h2>
-              <p>ตลอดช่วงข้อมูลที่มี · เลื่อนกราฟเพื่อดูเดือนเพิ่มเติม</p>
+              <p>กดแท่งกราฟหรือปุ่มเดือน เพื่อดูรายละเอียดและปรับตัวเลือกช่วงเวลาด้านบน</p>
             </div>
             <div className="chart-legend">
               <span>
-                <i style={{ background: "var(--green)" }} />
+                <i style={{ background: "var(--plot-income)" }} />
                 เงินเข้า
               </span>
               <span>
-                <i style={{ background: "var(--red)" }} />
+                <i style={{ background: "var(--accent)" }} />
                 เงินออก
               </span>
             </div>
@@ -74,35 +81,54 @@ export function AnalyticsWorkspace({
             transactions={allTransactions}
             hidden={hidden}
             coverageDates={coverageDates}
+            selectedMonth={period.mode === "month" ? period.month : undefined}
+            onMonthSelect={onMonthSelect}
           />
           <p className="footnote">ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย</p>
         </section>
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>ใช้เงินกับอะไรบ้าง</h2>
-              <p>สัดส่วนตามช่วงที่เลือก</p>
+              <h2>รายการและ Statement ตามหมวด</h2>
+              <p>
+                {period.mode === "month"
+                  ? monthLabel(period.month)
+                  : period.mode === "year"
+                    ? `ปี ${Number(period.month.slice(0, 4)) + 543}`
+                    : "ทุกเดือน"}{" "}
+                · กดหมวดเพื่อเปิด / ปิดรายการ
+              </p>
             </div>
           </div>
           {categories.length ? (
             <>
-              <div className="donut-wrap">
-                <CategoryChart transactions={transactions} />
-                <div className="donut-center">
-                  <small>รายจ่ายรวม</small>
-                  <strong>{money(summary.expenses, hidden)}</strong>
-                </div>
-              </div>
-              <div className="category-breakdown">
+              <div className="category-detail-list">
                 {categories.map((item) => (
-                  <div key={item.id}>
-                    <span>
-                      <i className="color-dot" style={{ background: item.color }} />
-                      {item.label}
-                    </span>
-                    <strong>{money(item.amount, hidden)}</strong>
-                    <small>{((item.amount / summary.expenses) * 100).toFixed(1)}%</small>
-                  </div>
+                  <details key={item.id} className="category-detail">
+                    <summary>
+                      <span>
+                        {item.label}
+                        <small>
+                          {
+                            transactions.filter(
+                              (t) => t.kind === "expense" && t.categoryId === item.id,
+                            ).length
+                          }{" "}
+                          รายการ
+                        </small>
+                      </span>
+                      <strong className="negative">{money(item.amount, hidden, true)}</strong>
+                      <small>{((item.amount / summary.expenses) * 100).toFixed(1)}%</small>
+                      <Icon name="down" size={18} />
+                    </summary>
+                    <AnalyticsRecords
+                      transactions={transactions.filter(
+                        (t) => t.kind === "expense" && t.categoryId === item.id,
+                      )}
+                      hidden={hidden}
+                      onEdit={onEdit}
+                    />
+                  </details>
                 ))}
               </div>
             </>
@@ -112,6 +138,37 @@ export function AnalyticsWorkspace({
               <p>ยังไม่มีรายจ่ายในช่วงนี้</p>
             </div>
           )}
+          <details className="category-detail">
+            <summary>
+              <span>
+                เงินเข้า<small>{transactions.filter((t) => cashDelta(t) > 0).length} รายการ</small>
+              </span>
+              <strong>{money(summary.bankIn, hidden, true)}</strong>
+              <Icon name="down" size={18} />
+            </summary>
+            <AnalyticsRecords
+              transactions={transactions.filter((t) => cashDelta(t) > 0)}
+              hidden={hidden}
+              onEdit={onEdit}
+            />
+          </details>
+          <details className="category-detail">
+            <summary>
+              <span>
+                เงินออกประเภทอื่น / รอตรวจ
+                <small>เงินโอน เงินลงทุน และรายการที่ยังไม่จัดเป็นค่าใช้จ่าย</small>
+              </span>
+              <strong className="negative">
+                {money(summary.bankOut - summary.expenses, hidden, true)}
+              </strong>
+              <Icon name="down" size={18} />
+            </summary>
+            <AnalyticsRecords
+              transactions={transactions.filter((t) => cashDelta(t) < 0 && t.kind !== "expense")}
+              hidden={hidden}
+              onEdit={onEdit}
+            />
+          </details>
         </section>
       </div>
       <div className="info-note">
@@ -122,5 +179,44 @@ export function AnalyticsWorkspace({
         </p>
       </div>
     </>
+  );
+}
+
+/** Trace a category total to its original statement lines and editable records. */
+function AnalyticsRecords({
+  transactions,
+  hidden,
+  onEdit,
+}: {
+  transactions: Transaction[];
+  hidden: boolean;
+  onEdit: (t: Transaction) => void;
+}) {
+  return (
+    <div className="analytics-records">
+      {[...transactions]
+        .sort(
+          (a, b) =>
+            b.date.localeCompare(a.date) || (b.bank?.time || "").localeCompare(a.bank?.time || ""),
+        )
+        .map((t) => (
+          <button key={t.id} onClick={() => onEdit(t)}>
+            <span>
+              <strong>{t.description}</strong>
+              <small>
+                {shortDate(t.date)} {Number(t.date.slice(0, 4)) + 543} {t.bank?.time || ""}
+              </small>
+              {t.note && <small>{t.note}</small>}
+              <small>{t.bank ? `${t.bank.fileName} · หน้า ${t.bank.page}` : "บันทึกในระบบ"}</small>
+            </span>
+            <span className={cashDelta(t) < 0 ? "negative" : ""}>
+              {cashDelta(t) < 0 ? "−" : "+"}
+              {money(t.amount, hidden, true)}
+              <Icon name="edit" size={15} />
+            </span>
+          </button>
+        ))}
+      {!transactions.length && <p className="source-note">ไม่มีรายการในช่วงที่เลือก</p>}
+    </div>
   );
 }

@@ -15,11 +15,13 @@ import {
   mergeInvestmentEntries,
   parseInvestmentCsv,
   positions,
+  portfolioSummary,
   SIDES,
 } from "../services/ledger";
 import { ManualHoldingsWorkspace } from "./investment-workspace";
+import { PortfolioChart } from "./portfolio-chart";
 
-const num = (n: number, hidden = false, digits = 8) =>
+const num = (n: number, hidden = false, digits = 12) =>
   hidden ? "••••" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n);
 const amount = (n: number | undefined, currency: string, hidden: boolean) =>
   n === undefined
@@ -49,7 +51,7 @@ export function InvestmentWorkspace({
   onSaveHoldings: (holdings: Holding[]) => void;
 }) {
   const [currency, setCurrency] = useState(
-      ledger.entries[0]?.currency || ledger.assets[0]?.currency || "USD",
+      ledger.entries[0]?.currency || ledger.assets[0]?.currency || "THB",
     ),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
@@ -61,26 +63,22 @@ export function InvestmentWorkspace({
     [notice, setNotice] = useState(""),
     [removed, setRemoved] = useState<InvestmentEntry | null>(null);
   const all = useMemo(() => positions(ledger), [ledger]);
+  const stats = useMemo(() => portfolioSummary(ledger, currency), [ledger, currency]);
   const currencies = [
     ...new Set([
       currency,
       ...ledger.entries.map((e) => e.currency),
       ...ledger.assets.map((a) => a.currency),
+      ...Object.keys(ledger.openingCash ?? {}),
     ]),
   ].sort();
   const group = all.filter((p) => p.currency === currency),
     incomplete = group.filter((p) => p.incomplete);
-  const valued = group.filter((p) => !p.incomplete && p.marketValue !== undefined);
-  const total = valued.reduce((s, p) => s + p.marketValue!, 0),
-    cost = valued.reduce((s, p) => s + p.cost, 0);
-  const hasUnpriced = group.some(
-    (p) => !p.incomplete && p.quantity > 0 && p.marketValue === undefined,
-  );
   const visible = group.filter(
     (p) =>
       (filter === "all" ||
         (filter === "open"
-          ? p.quantity > 1e-8
+          ? p.quantity !== 0
           : filter === "closed"
             ? p.quantity === 0 && p.entries.length > 0
             : p.incomplete)) &&
@@ -95,8 +93,7 @@ export function InvestmentWorkspace({
     )
     .sort((a, b) => b.time.localeCompare(a.time));
   const detail = all.find((p) => assetKey(p) === selected);
-  const dividends = group.reduce((s, p) => s + p.dividends, 0);
-  const realized = incomplete.length ? undefined : group.reduce((s, p) => s + p.realized, 0);
+  const realized = stats.realized;
 
   function newEntry(symbol = "", side: InvestmentEntry["side"] = "Buy", curr = currency) {
     setEditing({
@@ -112,6 +109,19 @@ export function InvestmentWorkspace({
     });
   }
   function saveEntry(entry: InvestmentEntry): boolean {
+    if (
+      entry.side === "Opening" &&
+      ledger.entries.some(
+        (e) =>
+          e.id !== entry.id &&
+          assetKey(e) === assetKey(entry) &&
+          (e.side === "Buy" || e.side === "Sell") &&
+          e.time <= entry.time,
+      )
+    ) {
+      setNotice("ยอดหุ้นยกมาต้องลงวันที่ก่อนรายการซื้อขายแรกของหุ้นนี้");
+      return false;
+    }
     const next = {
       ...ledger,
       entries: ledger.entries.some((e) => e.id === entry.id)
@@ -192,50 +202,89 @@ export function InvestmentWorkspace({
           </select>
         </label>
         <p>แสดงแยกสกุลเงิน · ไม่มีการแปลงอัตราแลกเปลี่ยน</p>
+        <label>
+          วิธีคำนวณ
+          <select
+            aria-label="วิธีคำนวณพอร์ต"
+            value={ledger.positionMode ?? "signed"}
+            onChange={(e) =>
+              onSave({ ...ledger, positionMode: e.target.value as "signed" | "long-only" })
+            }
+          >
+            <option value="signed">Long / Short ตามจำนวนหุ้นในไฟล์</option>
+            <option value="long-only">ถือหุ้นอย่างเดียว · ตรวจยอดขายเกิน</option>
+          </select>
+        </label>
       </div>
       <div className="invest-metrics">
         <div className="invest-featured">
-          <span>มูลค่าหุ้นตามราคาที่มี ({currency})</span>
+          <span>มูลค่าพอร์ตตามรายการ ({currency})</span>
           <strong>
             {amount(
-              ledger.entries.length || ledger.assets.length ? total : undefined,
+              ledger.entries.length ||
+                ledger.assets.length ||
+                ledger.openingCash?.[currency] !== undefined
+                ? stats.value
+                : undefined,
               currency,
               hidden,
             )}
           </strong>
-          <small>ราคาซื้อขายล่าสุดในไฟล์ หรือราคาที่กรอกเอง</small>
+          <small>เงินสดสะสม + มูลค่าหุ้นตามราคาที่มี</small>
           <div className="invest-summary">
-            <span>
-              {group.filter((p) => !p.incomplete && p.quantity > 1e-8).length}{" "}
-              รายการที่ยังถือและคำนวณได้
-            </span>
-            <span>
-              {incomplete.length || hasUnpriced ? "รวมเฉพาะรายการที่คำนวณได้" : "ไม่ใช่ราคาตลาดสด"}
-            </span>
+            <span>เงินทุนสุทธิ {amount(stats.capital, currency, hidden)}</span>
+            <span>{stats.partial ? "รวมเฉพาะส่วนที่คำนวณได้" : "ราคาซื้อขาย / ราคาที่บันทึก"}</span>
           </div>
         </div>
         <div className="metric">
-          <span>ต้นทุนคงเหลือ ({currency})</span>
-          <strong>{amount(cost, currency, hidden)}</strong>
-          <small>ต้นทุนเฉลี่ยถ่วงน้ำหนัก รวมค่าธรรมเนียม</small>
-        </div>
-        <div className="metric">
-          <span>กำไร / ขาดทุนที่ขายแล้ว</span>
-          <strong className={realized !== undefined && realized < 0 ? "negative" : "positive"}>
+          <span>กำไรที่รับรู้จากซื้อขาย</span>
+          <strong className={realized < 0 ? "negative" : ""}>
             {amount(realized, currency, hidden)}
           </strong>
           <small>
-            {incomplete.length
-              ? "รอประวัติซื้อให้ครบก่อนคำนวณ"
-              : "คำนวณจากรายการซื้อขายในสมุดบันทึก"}
+            รวมสถานะที่ปิดแล้วและค่าธรรมเนียม{stats.partial ? " · เฉพาะต้นทุนที่ครบ" : ""}
           </small>
         </div>
+        <div className="metric metric-highlight">
+          <span>{stats.partial ? "กำไรรวมที่คำนวณได้" : "กำไรทั้งหมด"}</span>
+          <strong className={stats.profit < 0 ? "negative" : "remaining"}>
+            {amount(stats.profit, currency, hidden)}
+          </strong>
+          <small>รับรู้ + ยังไม่ขาย + ปันผลสุทธิ {amount(stats.dividends, currency, hidden)}</small>
+        </div>
         <div className="metric">
-          <span>ปันผลสุทธิ ({currency})</span>
-          <strong>{amount(dividends, currency, hidden)}</strong>
-          <small>รวมรายการปรับปันผลที่ติดลบ</small>
+          <span>เงินสดจากรายการ ({currency})</span>
+          <strong>{amount(stats.cash, currency, hidden)}</strong>
+          <small>ยอดตั้งต้น + ฝาก + ขาย + ปันผล − ซื้อ − ถอน − ค่าธรรมเนียม</small>
+        </div>
+        <div className="metric">
+          <span>มูลค่าหุ้นคงเหลือ</span>
+          <strong>{amount(stats.securities, currency, hidden)}</strong>
+          <small>ต้นทุนคงเหลือ {amount(stats.cost, currency, hidden)}</small>
+        </div>
+        <div className="metric">
+          <span>กำไร / ขาดทุนที่ยังไม่ขาย</span>
+          <strong className={stats.unrealized < 0 ? "negative" : ""}>
+            {amount(stats.unrealized, currency, hidden)}
+          </strong>
+          <small>มูลค่าหุ้น − ต้นทุนคงเหลือ</small>
         </div>
       </div>
+      <details className="invest-audit">
+        <summary>เงินสดเริ่มต้นและการคำนวณมูลค่าพอร์ต</summary>
+        <p>
+          CSV ไม่ระบุยอดเงินสดก่อนรายการแรก ระบบใช้ 0 จนกว่าคุณจะตั้งค่า ·
+          ยอดตั้งต้นเพิ่มมูลค่าพอร์ตและเงินทุนเท่ากัน ไม่เพิ่มกำไร
+        </p>
+        <OpeningCashForm
+          key={currency}
+          currency={currency}
+          value={ledger.openingCash?.[currency] ?? 0}
+          onSave={(value) =>
+            onSave({ ...ledger, openingCash: { ...ledger.openingCash, [currency]: value } })
+          }
+        />
+      </details>
       {!!incomplete.length && (
         <div className="invest-warning">
           <Icon name="help" size={18} />
@@ -244,11 +293,38 @@ export function InvestmentWorkspace({
               ตรวจประวัติ {incomplete.map((p) => p.symbol.split(":").at(-1)).join(", ")}
             </strong>
             <br />
-            มีการขายเกินยอดซื้อที่บันทึกไว้ อาจขาดยอดยกมาหรือการปรับจำนวนหุ้น
-            จึงเว้นต้นทุนและกำไรของหุ้นเหล่านี้
+            โหมดถือหุ้นอย่างเดียว: บางรอบขายเกินยอดที่มี กำไรจึงรวมเฉพาะรอบที่มีต้นทุนครบ
+            ยอดขายสุทธิที่รอตรวจ {amount(stats.unknownCostProceeds, currency, hidden)} · เปลี่ยนเป็น
+            Long / Short หากประวัตินี้รวมสถานะขายชอร์ต
           </p>
         </div>
       )}
+      {ledger.positionMode !== "long-only" &&
+        all.some((p) => p.currency === currency && p.shortEntries.length > 0) && (
+          <details className="invest-audit">
+            <summary>ตรวจช่วงที่จำนวนหุ้นติดลบ (คำนวณเป็น Short ตามไฟล์)</summary>
+            <p>
+              ใช้จำนวนหุ้นตามประวัติและต้นทุนเฉลี่ยถ่วงน้ำหนัก สถานะติดลบเป็นหนี้หุ้น
+              และซื้อกลับจะรับรู้กำไร / ขาดทุน ไม่เติมรายการซื้อขึ้นเอง
+            </p>
+            {group
+              .filter((p) => p.shortEntries.length)
+              .map((p) => (
+                <div key={assetKey(p)}>
+                  <strong>{p.symbol}</strong>
+                  <span>
+                    {p.shortEntries.length} ช่วงเปิด Short · กำไรรับรู้{" "}
+                    {amount(p.realized, currency, hidden)}
+                  </span>
+                </div>
+              ))}
+            <p>
+              กำไรรวมจากรายการ {amount(stats.profit, currency, hidden)} · ตรวจกลับด้วยมูลค่าพอร์ต −
+              เงินทุนสุทธิ {amount(stats.returnFromFlows, currency, hidden)}
+            </p>
+          </details>
+        )}
+      <PortfolioChart ledger={ledger} currency={currency} hidden={hidden} />
       {notice && (
         <div className="invest-notice" role="status">
           {notice}
@@ -440,19 +516,18 @@ export function InvestmentWorkspace({
           <div className="invest-detail-grid">
             <div>
               <small>จำนวนคงเหลือ</small>
-              <strong>{detail.incomplete ? "รอตรวจประวัติ" : num(detail.quantity, hidden)}</strong>
+              <strong>
+                {num(detail.quantity, hidden)}
+                {detail.quantity < 0 ? " (Short)" : ""}
+              </strong>
             </div>
             <div>
               <small>ต้นทุนเฉลี่ยต่อหน่วย</small>
-              <strong>
-                {amount(detail.incomplete ? undefined : detail.average, detail.currency, hidden)}
-              </strong>
+              <strong>{amount(detail.average, detail.currency, hidden)}</strong>
             </div>
             <div>
               <small>กำไร / ขาดทุนที่ขายแล้ว</small>
-              <strong>
-                {amount(detail.incomplete ? undefined : detail.realized, detail.currency, hidden)}
-              </strong>
+              <strong>{amount(detail.realized, detail.currency, hidden)}</strong>
             </div>
             <div>
               <small>ปันผลสุทธิ</small>
@@ -517,6 +592,41 @@ export function InvestmentWorkspace({
   );
 }
 
+/** Record explicit initial cash without counting it as earned profit. */
+function OpeningCashForm({
+  currency,
+  value,
+  onSave,
+}: {
+  currency: string;
+  value: number;
+  onSave: (value: number) => boolean;
+}) {
+  const [draft, setDraft] = useState(String(value)),
+    [message, setMessage] = useState("");
+  return (
+    <form
+      className="opening-cash-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const parsed = Number(draft);
+        if (!draft.trim() || !Number.isFinite(parsed) || Math.abs(parsed) > 1e12) {
+          setMessage("กรอกจำนวนเงินให้ถูกต้อง");
+          return;
+        }
+        if (onSave(parsed)) setMessage("บันทึกเงินสดเริ่มต้นแล้ว");
+      }}
+    >
+      <label>
+        เงินสดก่อนรายการแรก ({currency})
+        <input inputMode="decimal" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </label>
+      <button className="button secondary">บันทึกยอดตั้งต้น</button>
+      {message && <p role="status">{message}</p>}
+    </form>
+  );
+}
+
 /** Compact, responsive history shared by portfolio and stock detail views. */
 function EntryList({
   entries,
@@ -541,12 +651,12 @@ function EntryList({
             </span>
             <span className="invest-entry-number">
               <strong>
-                {e.side === "Buy" || e.side === "Sell"
+                {e.side === "Buy" || e.side === "Sell" || e.side === "Opening"
                   ? num(e.quantity, hidden) + " × " + amount(e.price, e.currency, hidden)
                   : amount(e.quantity, e.currency, hidden)}
               </strong>
               <small>
-                {e.side === "Buy" || e.side === "Sell"
+                {e.side === "Buy" || e.side === "Sell" || e.side === "Opening"
                   ? `ค่าธรรมเนียม ${amount(e.commission, e.currency, hidden)}`
                   : e.currency}
               </small>
@@ -579,7 +689,7 @@ function ImportDialog({
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(""),
     [fileName, setFileName] = useState(""),
-    [currency, setCurrency] = useState("USD"),
+    [currency, setCurrency] = useState(ledger.entries[0]?.currency || "THB"),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const preview = useMemo(() => {
@@ -729,7 +839,7 @@ function EntryEditor({
     [fee, setFee] = useState(String(entry.commission)),
     [error, setError] = useState(""),
     [deleting, setDeleting] = useState(false);
-  const trade = draft.side === "Buy" || draft.side === "Sell",
+  const trade = draft.side === "Buy" || draft.side === "Sell" || draft.side === "Opening",
     cash = draft.side === "Deposit" || draft.side === "Withdrawal";
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -877,7 +987,11 @@ function EntryEditor({
             )}
           </div>
         )}
-        <p className="footnote full">เป็นสมุดบันทึก ไม่มีการส่งคำสั่งซื้อขายจริง</p>
+        <p className="footnote full">
+          {draft.side === "Opening"
+            ? "หุ้นยกมาลงวันที่ก่อนรายการซื้อขายแรก ใช้ราคาต้นทุนต่อหน่วย และไม่หักเงินสดซ้ำ"
+            : "เป็นสมุดบันทึก ไม่มีการส่งคำสั่งซื้อขายจริง"}
+        </p>
         <div className="modal-actions full">
           <button type="button" className="button secondary" onClick={onClose}>
             ยกเลิก

@@ -1,0 +1,120 @@
+"use client";
+import { useMemo, useState } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type { InvestmentLedger } from "../types";
+import { portfolioTimeline } from "../services/ledger";
+
+/** Plot cash and portfolio accounting at transaction dates using only then-known execution prices. */
+export function PortfolioChart({
+  ledger,
+  currency,
+  hidden,
+}: {
+  ledger: InvestmentLedger;
+  currency: string;
+  hidden: boolean;
+}) {
+  const [view, setView] = useState<"value" | "cash" | "profit" | "capital">("value");
+  const data = useMemo(() => portfolioTimeline(ledger, currency), [ledger, currency]);
+  const labels = {
+    value: "มูลค่าพอร์ตตามรายการ",
+    cash: "เงินสดสะสม",
+    profit: "กำไรสะสม",
+    capital: "เงินเติมพอร์ตสุทธิ",
+  };
+  const format = (v: number) =>
+    hidden
+      ? "••••"
+      : new Intl.NumberFormat("th-TH", {
+          style: "currency",
+          currency,
+          maximumFractionDigits: 2,
+        }).format(v);
+  return (
+    <section className="panel portfolio-chart-panel">
+      <div className="panel-heading">
+        <div>
+          <h2>กระแสเงินสดและมูลค่าพอร์ต</h2>
+          <p>แสดงตามวันที่มีรายการ · {currency}</p>
+        </div>
+        <div className="chart-view-options" aria-label="มุมมองกราฟพอร์ต">
+          {(Object.keys(labels) as Array<keyof typeof labels>).map((id) => (
+            <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
+              {labels[id]}
+            </button>
+          ))}
+        </div>
+      </div>
+      {data.length ? (
+        <>
+          <div className="chart-total">
+            <strong className="remaining">{format(data.at(-1)![view])}</strong>
+            <span>{labels[view]}</span>
+          </div>
+          <div className="portfolio-chart-canvas" role="img" aria-label={`กราฟ${labels[view]}`}>
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <AreaChart data={data} margin={{ top: 16, right: 12, left: 0, bottom: 8 }}>
+                <defs>
+                  <linearGradient id="portfolioOrange" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.01} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 6" />
+                <XAxis
+                  dataKey="day"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "var(--muted)", fontSize: 10 }}
+                  minTickGap={45}
+                />
+                <YAxis
+                  width={70}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "var(--muted)", fontSize: 11 }}
+                  tickFormatter={(v) =>
+                    hidden
+                      ? "••"
+                      : new Intl.NumberFormat("en-US", { notation: "compact" }).format(Number(v))
+                  }
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--surface)",
+                    border: "1px solid var(--line)",
+                    color: "var(--text)",
+                    borderRadius: 12,
+                  }}
+                  formatter={(v) => [format(Number(v)), labels[view]]}
+                />
+                <Area
+                  type="linear"
+                  dataKey={view}
+                  stroke="var(--accent)"
+                  fill="url(#portfolioOrange)"
+                  strokeWidth={2.5}
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="footnote">
+            อิงราคาซื้อขายและราคาที่บันทึกไว้ ณ วันนั้น ไม่มีราคาตลาดย้อนหลังรายวันหรือ FX ·
+            เงินฝากและถอนเป็นเงินทุน ไม่ใช่กำไร
+          </p>
+        </>
+      ) : (
+        <div className="empty-state">นำเข้าหรือบันทึกการลงทุนเพื่อเริ่มดูกราฟ</div>
+      )}
+    </section>
+  );
+}

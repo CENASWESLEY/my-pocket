@@ -84,12 +84,21 @@ export function HistoryChart({
   transactions,
   hidden,
   coverageDates = [],
+  selectedMonth,
+  onMonthSelect,
 }: {
   transactions: Transaction[];
   hidden: boolean;
   coverageDates?: string[];
+  selectedMonth?: string;
+  onMonthSelect?: (month: string) => void;
 }) {
   const data = monthlyHistory(transactions, coverageDates);
+  const selectBar = (item: unknown) => {
+    const raw = item as { month?: string; payload?: { month?: string } };
+    const month = raw?.month ?? raw?.payload?.month;
+    if (month && /^\d{4}-\d{2}$/.test(month)) onMonthSelect?.(month);
+  };
   return (
     <>
       <div
@@ -136,22 +145,53 @@ export function HistoryChart({
               />
               <Bar
                 dataKey="bankIn"
-                fill="var(--green)"
+                fill="var(--plot-income)"
+                onClick={selectBar}
+                cursor={onMonthSelect ? "pointer" : undefined}
                 radius={[5, 5, 0, 0]}
                 maxBarSize={30}
                 isAnimationActive={false}
-              />
+              >
+                {data.map((row) => (
+                  <Cell
+                    key={row.month}
+                    fillOpacity={!selectedMonth || selectedMonth === row.month ? 1 : 0.3}
+                  />
+                ))}
+              </Bar>
               <Bar
                 dataKey="bankOut"
-                fill="var(--red)"
+                fill="var(--accent)"
+                onClick={selectBar}
+                cursor={onMonthSelect ? "pointer" : undefined}
                 radius={[5, 5, 0, 0]}
                 maxBarSize={30}
                 isAnimationActive={false}
-              />
+              >
+                {data.map((row) => (
+                  <Cell
+                    key={row.month}
+                    fillOpacity={!selectedMonth || selectedMonth === row.month ? 1 : 0.3}
+                  />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
+      {onMonthSelect && (
+        <div className="chart-month-picker" aria-label="เลือกเดือนจากกราฟ">
+          {data.map((row) => (
+            <button
+              key={row.month}
+              aria-pressed={selectedMonth === row.month}
+              onClick={() => onMonthSelect(row.month)}
+            >
+              {row.label}
+            </button>
+          ))}
+        </div>
+      )}
       <details className="history-numbers">
         <summary>ดูตัวเลขทุกเดือน ({data.length} เดือน)</summary>
         <div className="table-wrap">

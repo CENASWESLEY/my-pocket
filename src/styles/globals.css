@@ -5,6 +5,7 @@
 @import "../features/accounts/accounts.css";
 @import "../features/investments/investments.css";
 @import "../features/dashboard/refinements.css";
+@import "../features/dashboard/interactive.css";
 
 * {
   box-sizing: border-box;
