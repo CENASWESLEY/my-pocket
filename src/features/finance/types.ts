@@ -99,6 +99,7 @@ export interface FinanceState {
   allocations: Allocation[];
   goals: Goal[];
   holdings: Holding[];
+  investmentLedger?: import("@/features/investments/types").InvestmentLedger;
   rules: CategoryRule[];
   statements?: StatementRecord[];
   accounts?: FinancialAccount[];

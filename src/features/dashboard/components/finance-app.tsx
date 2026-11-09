@@ -20,7 +20,7 @@ import { TransactionEditor } from "@/features/transactions/components/transactio
 import { AllocationPanel } from "@/features/budget/components/allocation-panel";
 import { BudgetEditor } from "@/features/budget/components/budget-editor";
 import { GoalsWorkspace } from "@/features/goals/components/goals-workspace";
-import { InvestmentWorkspace } from "@/features/investments/components/investment-workspace";
+import { InvestmentWorkspace } from "@/features/investments/components/stock-workspace";
 import { ImportWorkspace } from "@/features/import/components/import-workspace";
 import { SettingsWorkspace } from "@/features/settings/components/settings-workspace";
 import { AnalyticsWorkspace } from "@/features/analytics/components/analytics-workspace";
@@ -178,7 +178,10 @@ export function FinanceApp() {
   }
   /** Import into personal data only; demonstration transactions and assets never mix in. */
   function importTransactions(items: Transaction[]) {
-    const base = state.mode === "demo" ? createEmptyState() : state;
+    const base =
+      state.mode === "demo"
+        ? { ...createEmptyState(), investmentLedger: state.investmentLedger }
+        : state;
     if (
       commit(
         { ...base, transactions: [...base.transactions, ...items] },
@@ -201,7 +204,10 @@ export function FinanceApp() {
 
   /** Commit fully reconciled SCB files into a clean personal workspace. */
   function importStatements(items: Transaction[], statements: StatementRecord[]) {
-    const base = state.mode === "demo" ? createEmptyState() : state;
+    const base =
+      state.mode === "demo"
+        ? { ...createEmptyState(), investmentLedger: state.investmentLedger }
+        : state;
     const combined = [...(base.statements ?? []), ...statements].sort((a, b) =>
       a.periodStart.localeCompare(b.periodStart),
     );
@@ -296,7 +302,11 @@ export function FinanceApp() {
           <div className="header-actions">
             <span className={`data-badge ${state.mode === "personal" ? "personal" : ""}`}>
               <span />
-              {state.mode === "demo" ? "ข้อมูลตัวอย่าง" : "ข้อมูลของฉัน"}
+              {state.mode === "demo"
+                ? state.investmentLedger?.entries.length
+                  ? "พอร์ตจริง · เงินสดตัวอย่าง"
+                  : "ข้อมูลตัวอย่าง"
+                : "ข้อมูลของฉัน"}
             </span>
             <span className="header-divider" />
             <button
@@ -332,14 +342,16 @@ export function FinanceApp() {
               <h1>{title.title}</h1>
               <p>{title.description}</p>
             </div>
-            <button
-              className="button primary import-action"
-              aria-label="นำเข้า Statement"
-              onClick={() => navigate("import")}
-            >
-              <Icon name="upload" size={17} />
-              <span>นำเข้า Statement</span>
-            </button>
+            {section !== "investments" && (
+              <button
+                className="button primary import-action"
+                aria-label="นำเข้า Statement"
+                onClick={() => navigate("import")}
+              >
+                <Icon name="upload" size={17} />
+                <span>นำเข้า Statement</span>
+              </button>
+            )}
           </div>
           {showPeriod && (
             <div className="period-toolbar">
@@ -628,9 +640,15 @@ export function FinanceApp() {
               )}
               {section === "investments" && (
                 <InvestmentWorkspace
+                  ledger={state.investmentLedger}
                   holdings={state.holdings}
                   hidden={hidden}
-                  onSave={(holdings) => commit({ ...state, holdings }, "บันทึกสินทรัพย์แล้ว")}
+                  onSave={(investmentLedger) =>
+                    commit({ ...state, investmentLedger }, "บันทึกพอร์ตลงทุนแล้ว")
+                  }
+                  onSaveHoldings={(holdings) =>
+                    commit({ ...state, holdings }, "บันทึกสินทรัพย์แล้ว")
+                  }
                 />
               )}
               {section === "import" && (
@@ -647,7 +665,9 @@ export function FinanceApp() {
             <span>
               <Icon name="shield" size={14} />
               {state.mode === "demo"
-                ? "ชุดข้อมูลตัวอย่าง · ไม่เชื่อมบัญชีธนาคาร"
+                ? state.investmentLedger?.entries.length
+                  ? "กระแสเงินสดตัวอย่าง · พอร์ตลงทุนบันทึกในเบราว์เซอร์นี้"
+                  : "ชุดข้อมูลตัวอย่าง · ไม่เชื่อมบัญชีธนาคาร"
                 : "ข้อมูลในเบราว์เซอร์นี้ · ไม่ซิงก์ข้ามอุปกรณ์"}
             </span>
             <span>

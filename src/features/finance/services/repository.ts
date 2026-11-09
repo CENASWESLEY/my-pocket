@@ -2,6 +2,7 @@ import { STORAGE_KEY } from "../config";
 import type { FinanceState } from "../types";
 import { validIsoDate } from "./csv";
 import { isFinancialAccount } from "@/features/accounts/services/accounts";
+import { isInvestmentLedger } from "@/features/investments/services/ledger";
 
 /** Reject corrupted or incompatible backups before replacing personal records. */
 export function isFinanceState(value: unknown): value is FinanceState {
@@ -17,6 +18,7 @@ export function isFinanceState(value: unknown): value is FinanceState {
     ["demo", "personal"].includes(state.mode) &&
     safeMoney(state.salary) &&
     safeMoney(state.openingBalance) &&
+    (state.investmentLedger === undefined || isInvestmentLedger(state.investmentLedger)) &&
     (state.accounts === undefined ||
       (Array.isArray(state.accounts) &&
         state.accounts.length <= 2 &&

@@ -61,7 +61,7 @@ src/
     budget/                  # Salary allocation and validated plan editor
     analytics/               # Expense breakdown and monthly comparisons
     goals/                   # Goal balances, deadlines, monthly contribution math
-    investments/             # Manual portfolio snapshots and asset editor
+    investments/             # Currency-aware trade ledger, CSV import, stock notes and manual snapshots
     import/                  # Upload staging, duplicate review, explicit commit
     settings/                # Backup, restore, opening balance, data replacement
 ```
@@ -100,7 +100,19 @@ Reusable content, labels, and limits live in `finance/config.ts`; theme tokens a
 
 ## Accounting rules
 
-1. Monetary values are integer **satang**, never floating-point baht.
+### สมุดลงทุน (`#investments`)
+
+- นำเข้า Watchlist CSV โดยใช้หัว `Symbol,Side,Qty,Fill Price,Commission,Closing Time` ได้โดยตรง พร้อมตรวจแถวผิดและข้ามรายการซ้ำตามจำนวนครั้งที่เกิด
+- รองรับ Buy/Sell เป็นหน่วยหุ้น ส่วน Dividend/Deposit/Withdrawal ใช้ Qty เป็นจำนวนเงิน ปันผลติดลบยังคงเป็นรายการปรับปันผล ไม่กระทบจำนวนหุ้น
+- ถ้าไฟล์ไม่มี Currency ให้เลือกสกุลเงินก่อนนำเข้า ค่าเริ่มต้น USD เป็นสมมติฐานที่แสดงชัดเจน ไม่แปลง FX และไม่รวมต่างสกุลเงิน
+- รายชื่อหุ้นแยกตามตลาดและสกุลเงิน ค้นหา กรองสถานะ เปิดประวัติ แก้รายการ บันทึกซื้อขาย ฝากถอน ปันผล และลบพร้อมกู้คืนล่าสุดได้
+- ต้นทุนใช้ค่าเฉลี่ยถ่วงน้ำหนักรวมค่าธรรมเนียม หากขายเกินยอดซื้อในประวัติ จะงดแสดงต้นทุน/กำไรและมูลค่าของหุ้นนั้นจนกว่าจะเพิ่มประวัติให้ครบ ไม่มีการเดายอดยกมาหรือ stock split
+- ราคาอ้างอิงใช้ราคาซื้อขายล่าสุดในไฟล์ หรือราคาที่กรอกเองพร้อมวันที่ ไม่ใช่ราคาตลาดสด เวลาใน CSV คงตามต้นฉบับโดยไม่สมมติเขตเวลา
+- บันทึกส่วนตัวและชื่อแสดงแยกรายหุ้น ส่งออก CSV ทั้งหมดหรือหุ้นเดียวได้ JSON สำรองรวมโน้ตหุ้นและราคาที่ตั้งเอง ส่วน CSV เก็บโน้ตระดับรายการ
+- ข้อมูลจริงอยู่ใน localStorage และไฟล์สำรองส่วนตัวเท่านั้น ไม่ฝัง CSV ส่วนตัวในซอร์ส Git หรือแพ็กเกจเว็บ บัญชีเงินสด/สินทรัพย์แบบกรอกยอดรวม (บาท) ยังคงแยกจากสมุดลงทุน
+- การนำเข้า SCB หรือ CSV เงินสดครั้งแรกจากโหมดตัวอย่างจะรักษาสมุดลงทุนส่วนตัวไว้ สำรองรุ่นเก่าที่ยังไม่มีสมุดลงทุนยังใช้ได้
+
+1. Bank and manual THB snapshot values are integer **satang**. Investment ledger quantities and amounts retain fractional precision in each record's explicit native currency and are never mixed into bank totals.
 2. Consumption, investment contributions, and internal transfers have distinct meanings.
 3. Legacy aggregate records exclude internal transfers. SCB records use actual in/out direction for the account cash balance, independently of income/expense classification; an unknown incoming transfer never becomes earned income implicitly.
 4. The running balance adds opening cash and all prior-period net movements.

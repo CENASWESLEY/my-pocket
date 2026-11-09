@@ -3,6 +3,7 @@
 @import "../features/dashboard/dashboard.css";
 @import "../features/import/statement.css";
 @import "../features/accounts/accounts.css";
+@import "../features/investments/investments.css";
 
 * {
   box-sizing: border-box;

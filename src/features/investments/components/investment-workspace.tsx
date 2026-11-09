@@ -7,7 +7,7 @@ import { money, parseBaht } from "@/lib/format";
 import { validIsoDate } from "@/features/finance/services/csv";
 
 /** Show declared portfolio valuations separately from cash contributions and income. */
-export function InvestmentWorkspace({
+export function ManualHoldingsWorkspace({
   holdings,
   hidden,
   onSave,
