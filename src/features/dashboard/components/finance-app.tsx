@@ -62,6 +62,20 @@ const SECTION_TITLES: Record<Section, { title: string; description: string }> = 
   },
 };
 
+function Brand() {
+  return (
+    <span className="markpocket-wordmark" aria-label="MarkPocket · เงินของมาร์ค">
+      <span>Mark</span>
+      <span>
+        Pocket
+        <svg viewBox="0 0 34 12" aria-hidden="true">
+          <path d="M2 1v3c0 9 30 9 30 0V1" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
 /** Compose feature modules; presentation state stays separate from finance records. */
 export function FinanceApp() {
   const { state, ready, update, storageError } = useFinance();
@@ -250,14 +264,9 @@ export function FinanceApp() {
           className="brand"
           href="#overview"
           onClick={() => navigate("overview")}
-          aria-label="MONETA ภาพรวม"
+          aria-label="MarkPocket ภาพรวม · เงินของมาร์ค"
         >
-          <span className="brand-mark">
-            m<span />
-          </span>
-          <span>
-            moneta<span className="brand-period">.</span>
-          </span>
+          <Brand />
         </a>
         <div className="workspace-label">พื้นที่การเงินของคุณ</div>
         <nav className="desktop-nav" aria-label="เมนูหลัก">
@@ -312,7 +321,7 @@ export function FinanceApp() {
             <strong>{NAVIGATION.find((item) => item.id === section)?.label ?? "ตั้งค่า"}</strong>
           </div>
           <a className="mobile-brand" href="#overview" onClick={() => navigate("overview")}>
-            moneta.
+            <Brand />
           </a>
           <div className="header-actions">
             <span className={`data-badge ${state.mode === "personal" ? "personal" : ""}`}>
@@ -436,7 +445,7 @@ export function FinanceApp() {
                       }
                       hidden={hidden}
                       icon="trending"
-                      tone={state.statements?.length ? "remaining" : "negative"}
+                      tone={state.statements?.length ? "closing-balance" : "negative"}
                       note={
                         state.statements?.length
                           ? "ตรวจเทียบยอดคงเหลือกับธนาคารแล้ว"
@@ -647,7 +656,7 @@ export function FinanceApp() {
             </span>
             <span>
               {latest ? `ข้อมูลล่าสุด ${latest}` : "ยังไม่มีรายการ"}
-              <span className="footer-separator">|</span>moneta.
+              <span className="footer-separator">|</span>MarkPocket
             </span>
           </footer>
         </main>
@@ -764,15 +773,17 @@ function Metric({
   icon: string;
   note: string;
   positive?: boolean;
-  tone?: "positive" | "negative" | "remaining";
+  tone?: "positive" | "negative" | "remaining" | "closing-balance";
 }) {
   return (
-    <div className={`metric ${tone === "remaining" ? "metric-highlight" : ""}`}>
+    <div
+      className={`metric ${tone === "remaining" || tone === "closing-balance" ? "metric-unframed" : ""}`}
+    >
       <span>
         {label}
         <Icon name={icon} size={16} />
       </span>
-      <strong className={tone ?? (value < 0 ? "negative" : "")}>
+      <strong className={tone ?? (positive ? "positive" : value < 0 ? "negative" : "")}>
         {money(value, hidden, true)}
       </strong>
       <small>

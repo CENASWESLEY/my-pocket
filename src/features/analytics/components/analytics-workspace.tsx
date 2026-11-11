@@ -68,11 +68,11 @@ export function AnalyticsWorkspace({
             </div>
             <div className="chart-legend">
               <span>
-                <i style={{ background: "var(--plot-income)" }} />
+                <i style={{ background: "var(--green)" }} />
                 เงินเข้า
               </span>
               <span>
-                <i style={{ background: "var(--accent)" }} />
+                <i style={{ background: "var(--red)" }} />
                 เงินออก
               </span>
             </div>
@@ -209,7 +209,7 @@ function AnalyticsRecords({
               {t.note && <small>{t.note}</small>}
               <small>{t.bank ? `${t.bank.fileName} · หน้า ${t.bank.page}` : "บันทึกในระบบ"}</small>
             </span>
-            <span className={cashDelta(t) < 0 ? "negative" : ""}>
+            <span className={cashDelta(t) < 0 ? "negative" : "positive"}>
               {cashDelta(t) < 0 ? "−" : "+"}
               {money(t.amount, hidden, true)}
               <Icon name="edit" size={15} />

@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
-  Line,
-  LineChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -62,6 +62,7 @@ export function OverviewChart({
         tickFormatter={(v) => (hidden ? "••" : `${Math.round(Number(v) / 100000)}k`)}
       />
       <Tooltip
+        cursor={{ fill: "var(--chart-hover)", stroke: "var(--line)" }}
         contentStyle={{
           background: "var(--surface)",
           border: "1px solid var(--line)",
@@ -109,17 +110,19 @@ export function OverviewChart({
       </div>
       {view === "balance" ? (
         <div className="chart-total">
-          <strong className="remaining">{money(data.at(-1)?.balance || 0, hidden, true)}</strong>
+          <strong className="closing-balance">
+            {money(data.at(-1)?.balance || 0, hidden, true)}
+          </strong>
           <span>เงินสดท้ายช่วงที่เลือก</span>
         </div>
       ) : (
         <div className="chart-legend">
           <span>
-            <i style={{ background: "var(--plot-income)" }} />
+            <i style={{ background: "var(--green)" }} />
             เงินเข้า
           </span>
           <span>
-            <i style={{ background: "var(--accent)" }} />
+            <i style={{ background: "var(--red)" }} />
             เงินออก
           </span>
         </div>
@@ -131,8 +134,8 @@ export function OverviewChart({
           view === "balance"
             ? "กราฟเงินสดคงเหลือ"
             : view === "flows"
-              ? "กราฟเส้นเงินเข้าออกในแต่ละวัน"
-              : "กราฟเส้นเงินเข้าออกสะสม"
+              ? "กราฟแท่งเงินเข้าออกในแต่ละวัน"
+              : "กราฟแท่งเงินเข้าออกสะสม"
         }
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -140,40 +143,38 @@ export function OverviewChart({
             <AreaChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
               <defs>
                 <linearGradient id="overviewOrange" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.25} />
-                  <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.01} />
+                  <stop offset="0%" stopColor="var(--balance)" stopOpacity={0.2} />
+                  <stop offset="100%" stopColor="var(--balance)" stopOpacity={0.01} />
                 </linearGradient>
               </defs>
               {axis}
               <Area
-                type="monotone"
+                type="bumpX"
                 dataKey="balance"
-                stroke="var(--accent)"
+                stroke="var(--balance)"
                 fill="url(#overviewOrange)"
                 strokeWidth={3}
                 isAnimationActive={false}
               />
             </AreaChart>
           ) : (
-            <LineChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+            <BarChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }} barGap={2}>
               {axis}
-              <Line
-                type="monotone"
+              <Bar
                 dataKey={view === "flows" ? "incoming" : "cumulativeIn"}
-                stroke="var(--plot-income)"
-                strokeWidth={2.4}
-                dot={false}
+                fill="var(--green)"
+                radius={[4, 4, 0, 0]}
+                maxBarSize={28}
                 isAnimationActive={false}
               />
-              <Line
-                type="monotone"
+              <Bar
                 dataKey={view === "flows" ? "outgoing" : "cumulativeOut"}
-                stroke="var(--accent)"
-                strokeWidth={2.4}
-                dot={false}
+                fill="var(--red)"
+                radius={[4, 4, 0, 0]}
+                maxBarSize={28}
                 isAnimationActive={false}
               />
-            </LineChart>
+            </BarChart>
           )}
         </ResponsiveContainer>
       </div>

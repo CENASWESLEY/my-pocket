@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "MONETA — มองเงินให้ชัด ใช้ชีวิตให้เบา",
+  title: "MarkPocket — เงินของมาร์ค",
   description: "พื้นที่ส่วนตัวสำหรับกระแสเงินสด แผนเงินเดือน และเป้าหมายการออม",
   robots: { index: false, follow: false },
 };

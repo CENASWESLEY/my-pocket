@@ -65,7 +65,7 @@ export function StatementReport({
                   </div>
                   <div className="statement-card-balance">
                     <span>ยอดคงเหลือปลายงวด</span>
-                    <strong className="remaining">
+                    <strong className="closing-balance">
                       {money(item.closingBalance, hidden, true)}
                     </strong>
                   </div>
@@ -161,7 +161,7 @@ export function StatementReport({
                     <td>{item.rows}</td>
                     <td className="positive">{money(item.credit, hidden, true)}</td>
                     <td className="negative">{money(item.debit, hidden, true)}</td>
-                    <td className="remaining">{money(item.closingBalance, hidden, true)}</td>
+                    <td className="closing-balance">{money(item.closingBalance, hidden, true)}</td>
                     <td>{money(payroll, hidden, true)}</td>
                     <td>
                       <span className="status confirmed">

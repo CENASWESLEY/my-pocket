@@ -357,7 +357,7 @@
   }
 }
 [data-theme="dark"] .positive {
-  color: var(--text) !important;
+  color: var(--green) !important;
 }
 [data-theme="dark"] .status.confirmed {
   color: var(--text);

@@ -130,6 +130,7 @@ export function HistoryChart({
                 tickFormatter={(value: number) => (hidden ? "••" : `${value / 100000}k`)}
               />
               <Tooltip
+                cursor={{ fill: "var(--chart-hover)" }}
                 contentStyle={{
                   background: "var(--surface)",
                   border: "1px solid var(--line)",
@@ -145,7 +146,7 @@ export function HistoryChart({
               />
               <Bar
                 dataKey="bankIn"
-                fill="var(--plot-income)"
+                fill="var(--green)"
                 onClick={selectBar}
                 cursor={onMonthSelect ? "pointer" : undefined}
                 radius={[5, 5, 0, 0]}
@@ -161,7 +162,7 @@ export function HistoryChart({
               </Bar>
               <Bar
                 dataKey="bankOut"
-                fill="var(--accent)"
+                fill="var(--red)"
                 onClick={selectBar}
                 cursor={onMonthSelect ? "pointer" : undefined}
                 radius={[5, 5, 0, 0]}

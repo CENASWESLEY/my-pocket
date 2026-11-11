@@ -79,8 +79,6 @@
 }
 :root[data-glass="true"]
   :is(
-    .sidebar,
-    .topbar,
     .panel,
     .period-controls,
     .goal-card,

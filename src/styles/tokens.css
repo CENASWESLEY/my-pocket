@@ -16,6 +16,8 @@
   --accent-soft: #fff0e7;
   --on-accent: #ffffff;
   --plot-income: #6b7280;
+  --balance: #2563b7;
+  --chart-hover: rgb(110 115 125 / 18%);
   --yellow: var(--accent);
   --purple: var(--accent);
   --purple-soft: var(--accent-soft);
@@ -42,6 +44,8 @@
   --accent-soft: #35251e;
   --on-accent: #201108;
   --plot-income: #e3e5e8;
+  --balance: #8fc7ff;
+  --chart-hover: rgb(145 150 160 / 24%);
   --yellow: var(--accent);
   --purple: var(--accent);
   --purple-soft: var(--accent-soft);

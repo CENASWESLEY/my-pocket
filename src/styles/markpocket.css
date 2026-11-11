@@ -1,0 +1,227 @@
+/* Mark's pocket: a stacked wordmark with a small pocket seam. */
+:root :is(.brand, .mobile-brand) {
+  letter-spacing: 0;
+}
+.markpocket-wordmark {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-family: var(--font-sans);
+  line-height: 1;
+  white-space: nowrap;
+}
+.markpocket-wordmark > span:first-child {
+  font-size: 34px;
+  font-weight: 750;
+  letter-spacing: -1.5px;
+}
+.markpocket-wordmark > span:last-child {
+  position: relative;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 1px;
+  padding: 3px 0 10px;
+}
+.markpocket-wordmark svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 34px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.closing-balance {
+  color: var(--balance);
+}
+:root[data-glass="true"] :is(.sidebar, .topbar) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root .metric.metric-unframed,
+:root[data-glass="true"] .metrics > .metric.metric-unframed {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+:root .overview-chart-panel .chart-total {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.transaction-calendar {
+  display: grid;
+  gap: 30px;
+}
+.transaction-month-summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.transaction-month-summary h3 {
+  margin: 0 auto 0 0;
+  color: var(--text);
+  font-size: 17px;
+}
+.transaction-day-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.transaction-day {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+.transaction-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.transaction-day-heading time {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.transaction-day-heading time strong {
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.transaction-day-heading time span {
+  font-size: 11px;
+}
+.transaction-day-heading > span {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: right;
+}
+.transaction-entry {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 16px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+}
+.transaction-entry:last-child {
+  border-bottom: 0;
+}
+.transaction-entry:hover {
+  background: var(--surface-hover);
+}
+.transaction-entry-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.transaction-entry-top .category-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.transaction-entry-top > strong {
+  margin-left: auto;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.transaction-entry-top > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.transaction-entry-name {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.transaction-entry-note {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.transaction-entry-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 3px;
+}
+.transaction-entry-meta .status {
+  font-size: 10px;
+}
+.transaction-day-more summary {
+  padding: 12px 16px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--accent);
+  min-height: 44px;
+}
+:root .transaction-entry .positive {
+  color: var(--green) !important;
+}
+:root[data-glass="true"] .transaction-day {
+  background: var(--glass-panel);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+@media (max-width: 1100px) {
+  .transaction-day-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .markpocket-wordmark > span:first-child {
+    font-size: 25px;
+    letter-spacing: -1px;
+  }
+  .markpocket-wordmark > span:last-child {
+    font-size: 16px;
+    padding-top: 1px;
+    padding-bottom: 7px;
+  }
+  .markpocket-wordmark svg {
+    width: 26px;
+    height: 7px;
+  }
+  .transaction-day-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .transaction-month-summary {
+    gap: 5px 14px;
+  }
+  .transaction-month-summary h3 {
+    flex-basis: 100%;
+  }
+}
