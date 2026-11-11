@@ -1,9 +1,9 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
 import type { FinanceState } from "@/features/finance/types";
 import { money, parseBaht } from "@/lib/format";
-
 /** Configure the net-salary baseline and validate an exact 100-percent allocation. */
 export function BudgetEditor({
   state,
@@ -30,7 +30,7 @@ export function BudgetEditor({
       percentages.some((value) => !/^\d+(\.\d{1,2})?$/.test(value) || Number(value) > 100) ||
       Math.abs(total - 100) > 0.001
     ) {
-      setError("ระบุเงินเดือนมากกว่า 0 และแบ่งสัดส่วนรวมให้ครบ 100%");
+      setError(tr("ระบุเงินเดือนมากกว่า 0 และแบ่งสัดส่วนรวมให้ครบ 100%"));
       return;
     }
     onSave({
@@ -43,10 +43,10 @@ export function BudgetEditor({
     });
   }
   return (
-    <Modal title="ปรับแผนเงินเดือน" onClose={onClose}>
+    <Modal title={tr("ปรับแผนเงินเดือน")} onClose={onClose}>
       <form className="form-grid" onSubmit={submit} onChange={() => setError("")}>
         <label className="full">
-          เงินเดือนสุทธิ (บาท)
+          {tr("เงินเดือนสุทธิ (บาท)")}
           <input
             autoFocus
             inputMode="decimal"
@@ -56,54 +56,65 @@ export function BudgetEditor({
           />
         </label>
         <p className="muted full form-description">
-          ใช้รายได้หลังหักภาษีและรายการหักแล้ว เปอร์เซ็นต์คำนวณจากฐานนี้ทั้งหมด
+          {tr("ใช้รายได้หลังหักภาษีและรายการหักแล้ว เปอร์เซ็นต์คำนวณจากฐานนี้ทั้งหมด")}
         </p>
-        {state.allocations.map((item, index) => (
-          <label className="allocation-input full" key={item.id}>
-            <span>
-              <span className="color-dot" style={{ background: item.color }} />
-              {item.label}
-              <small>
-                {money(
-                  Math.round(((parseBaht(salary) ?? 0) * (Number(percentages[index]) || 0)) / 100),
-                )}
-              </small>
-            </span>
-            <span className="percent-input">
-              <input
-                aria-label={`เปอร์เซ็นต์${item.label}`}
-                inputMode="decimal"
-                value={percentages[index]}
-                onChange={(event) =>
-                  setPercentages(
-                    percentages.map((value, position) =>
-                      position === index ? event.target.value : value,
+        {tr(
+          state.allocations.map((item, index) => (
+            <label className="allocation-input full" key={item.id}>
+              <span>
+                <span className="color-dot" style={{ background: item.color }} />
+                {tr(item.label)}
+                <small>
+                  {tr(
+                    money(
+                      Math.round(
+                        ((parseBaht(salary) ?? 0) * (Number(percentages[index]) || 0)) / 100,
+                      ),
                     ),
-                  )
-                }
-                required
-              />
-              %
-            </span>
-          </label>
-        ))}
+                  )}
+                </small>
+              </span>
+              <span className="percent-input">
+                <input
+                  aria-label={tr(`เปอร์เซ็นต์${item.label}`)}
+                  inputMode="decimal"
+                  value={percentages[index]}
+                  onChange={(event) =>
+                    setPercentages(
+                      percentages.map((value, position) =>
+                        position === index ? event.target.value : value,
+                      ),
+                    )
+                  }
+                  required
+                />
+                {tr("%")}
+              </span>
+            </label>
+          )),
+        )}
         <div
           className={`allocation-total full ${Math.abs(total - 100) > 0.001 ? "negative" : "positive"}`}
         >
-          <span>รวมการจัดสรร</span>
-          <strong>{total.toFixed(2).replace(/\.00$/, "")}% / 100%</strong>
+          <span>{tr("รวมการจัดสรร")}</span>
+          <strong>
+            {tr(total.toFixed(2).replace(/\.00$/, ""))}
+            {tr("% / 100%")}
+          </strong>
         </div>
-        {error && (
-          <p role="alert" className="error-message full">
-            {error}
-          </p>
+        {tr(
+          error && (
+            <p role="alert" className="error-message full">
+              {tr(error)}
+            </p>
+          ),
         )}
         <div className="modal-actions full">
           <button className="button secondary" type="button" onClick={onClose}>
-            ยกเลิก
+            {tr("ยกเลิก")}
           </button>
           <button className="button primary" type="submit">
-            บันทึกแผน
+            {tr("บันทึกแผน")}
           </button>
         </div>
       </form>

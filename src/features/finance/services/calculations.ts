@@ -1,3 +1,4 @@
+import { uiLocale } from "@/lib/i18n";
 import type { DailyBalance, FinanceState, Period, Summary, Transaction } from "../types";
 import { getCategory } from "../config";
 
@@ -156,7 +157,7 @@ export function monthlyHistory(transactions: Transaction[], coverageDates: strin
     const key = date.toISOString().slice(0, 7);
     return {
       month: key,
-      label: new Intl.DateTimeFormat("th-TH", {
+      label: new Intl.DateTimeFormat(uiLocale(), {
         month: "short",
         year: "2-digit",
         timeZone: "UTC",

@@ -1,7 +1,8 @@
+import { uiLocale } from "@/lib/i18n";
 /** Format integer satang as Thai baht, optionally hiding private figures. */
 export function money(satang: number, hidden = false, decimals = false): string {
   if (hidden) return "••,•••";
-  return new Intl.NumberFormat("th-TH", {
+  return new Intl.NumberFormat(uiLocale(), {
     style: "currency",
     currency: "THB",
     minimumFractionDigits: decimals ? 2 : 0,
@@ -11,7 +12,7 @@ export function money(satang: number, hidden = false, decimals = false): string 
 
 /** Format an ISO calendar date without browser timezone conversion. */
 export function shortDate(iso: string): string {
-  return new Intl.DateTimeFormat("th-TH", {
+  return new Intl.DateTimeFormat(uiLocale(), {
     day: "numeric",
     month: "short",
     timeZone: "Asia/Bangkok",
@@ -20,7 +21,7 @@ export function shortDate(iso: string): string {
 
 /** Label a selected calendar month using the Thai Buddhist calendar. */
 export function monthLabel(month: string): string {
-  return new Intl.DateTimeFormat("th-TH", {
+  return new Intl.DateTimeFormat(uiLocale(), {
     month: "long",
     year: "numeric",
     timeZone: "Asia/Bangkok",

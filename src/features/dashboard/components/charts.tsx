@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import {
   Area,
   AreaChart,
@@ -16,14 +17,13 @@ import {
 import { money, monthLabel } from "@/lib/format";
 import { categoryTotals, monthlyHistory } from "@/features/finance/services/calculations";
 import type { DailyBalance, Transaction } from "@/features/finance/types";
-
 /** Plot the derived running cash balance; gradients encode data, not decoration. */
 export function CashflowChart({ data, hidden }: { data: DailyBalance[]; hidden: boolean }) {
   return (
     <div
       className="cashflow-chart"
       role="img"
-      aria-label="กราฟยอดเงินสดสะสมตามวันที่ คำนวณจากยอดเริ่มต้นและรายการที่มี"
+      aria-label={tr("กราฟยอดเงินสดสะสมตามวันที่ คำนวณจากยอดเริ่มต้นและรายการที่มี")}
     >
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <AreaChart data={data} margin={{ top: 15, right: 12, left: 0, bottom: 0 }}>
@@ -61,7 +61,7 @@ export function CashflowChart({ data, hidden }: { data: DailyBalance[]; hidden: 
               border: "1px solid var(--line)",
               borderRadius: 12,
             }}
-            formatter={(value) => [money(Number(value), hidden), "ยอดเงินสด"]}
+            formatter={(value) => [money(Number(value), hidden), tr("ยอดเงินสด")]}
             labelFormatter={(_, payload) => payload?.[0]?.payload?.day ?? ""}
           />
           <Area
@@ -78,7 +78,6 @@ export function CashflowChart({ data, hidden }: { data: DailyBalance[]; hidden: 
     </div>
   );
 }
-
 /** Compare all monthly cash movements; horizontal scrolling keeps every month readable. */
 export function HistoryChart({
   transactions,
@@ -95,7 +94,12 @@ export function HistoryChart({
 }) {
   const data = monthlyHistory(transactions, coverageDates);
   const selectBar = (item: unknown) => {
-    const raw = item as { month?: string; payload?: { month?: string } };
+    const raw = item as {
+      month?: string;
+      payload?: {
+        month?: string;
+      };
+    };
     const month = raw?.month ?? raw?.payload?.month;
     if (month && /^\d{4}-\d{2}$/.test(month)) onMonthSelect?.(month);
   };
@@ -104,13 +108,13 @@ export function HistoryChart({
       <div
         className="history-scroll"
         tabIndex={0}
-        aria-label="กราฟทุกเดือน เลื่อนแนวนอนเพื่อดูเดือนเพิ่มเติม"
+        aria-label={tr("กราฟทุกเดือน เลื่อนแนวนอนเพื่อดูเดือนเพิ่มเติม")}
       >
         <div
           className="history-chart"
           style={{ minWidth: Math.max(420, data.length * 92) }}
           role="img"
-          aria-label={`เปรียบเทียบเงินเข้าและเงินออกทุกเดือน รวม ${data.length} เดือน`}
+          aria-label={tr(`เปรียบเทียบเงินเข้าและเงินออกทุกเดือน รวม ${data.length} เดือน`)}
         >
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <BarChart data={data} barGap={5} margin={{ top: 10, left: 0, right: 10, bottom: 0 }}>
@@ -138,7 +142,7 @@ export function HistoryChart({
                 }}
                 formatter={(value, name) => [
                   money(Number(value), hidden),
-                  name === "externalIn" ? "เงินเข้า" : "เงินออก",
+                  name === "externalIn" ? tr("เงินเข้า") : tr("เงินออก"),
                 ]}
                 labelFormatter={(_, payload) =>
                   payload?.[0]?.payload?.month ? monthLabel(payload[0].payload.month) : ""
@@ -153,12 +157,14 @@ export function HistoryChart({
                 maxBarSize={30}
                 isAnimationActive={false}
               >
-                {data.map((row) => (
-                  <Cell
-                    key={row.month}
-                    fillOpacity={!selectedMonth || selectedMonth === row.month ? 1 : 0.3}
-                  />
-                ))}
+                {tr(
+                  data.map((row) => (
+                    <Cell
+                      key={row.month}
+                      fillOpacity={!selectedMonth || selectedMonth === row.month ? 1 : 0.3}
+                    />
+                  )),
+                )}
               </Bar>
               <Bar
                 dataKey="externalOut"
@@ -169,54 +175,66 @@ export function HistoryChart({
                 maxBarSize={30}
                 isAnimationActive={false}
               >
-                {data.map((row) => (
-                  <Cell
-                    key={row.month}
-                    fillOpacity={!selectedMonth || selectedMonth === row.month ? 1 : 0.3}
-                  />
-                ))}
+                {tr(
+                  data.map((row) => (
+                    <Cell
+                      key={row.month}
+                      fillOpacity={!selectedMonth || selectedMonth === row.month ? 1 : 0.3}
+                    />
+                  )),
+                )}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
-      {onMonthSelect && (
-        <div className="chart-month-picker" aria-label="เลือกเดือนจากกราฟ">
-          {data.map((row) => (
-            <button
-              key={row.month}
-              aria-pressed={selectedMonth === row.month}
-              onClick={() => onMonthSelect(row.month)}
-            >
-              {row.label}
-            </button>
-          ))}
-        </div>
+      {tr(
+        onMonthSelect && (
+          <div className="chart-month-picker" aria-label={tr("เลือกเดือนจากกราฟ")}>
+            {tr(
+              data.map((row) => (
+                <button
+                  key={row.month}
+                  aria-pressed={selectedMonth === row.month}
+                  onClick={() => onMonthSelect(row.month)}
+                >
+                  {tr(row.label)}
+                </button>
+              )),
+            )}
+          </div>
+        ),
       )}
       <details className="history-numbers">
-        <summary>ดูตัวเลขทุกเดือน ({data.length} เดือน)</summary>
+        <summary>
+          {tr("ดูตัวเลขทุกเดือน (")}
+          {tr(data.length)}
+          {tr(" เดือน)")}
+        </summary>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>เดือน</th>
-                <th>เงินเข้า</th>
-                <th>เงินออก</th>
-                <th>เงินเหลือสุทธิ</th>
+                <th>{tr("เดือน")}</th>
+                <th>{tr("เงินเข้า")}</th>
+                <th>{tr("เงินออก")}</th>
+                <th>{tr("เงินเหลือสุทธิ")}</th>
               </tr>
             </thead>
             <tbody>
-              {data.map((row) => (
-                <tr key={row.month}>
-                  <th>
-                    {monthLabel(row.month)}
-                    {!row.hasData && <small>ไม่มีรายการในระบบ</small>}
-                  </th>
-                  <td className="positive">{money(row.externalIn, hidden, true)}</td>
-                  <td className="negative">{money(row.externalOut, hidden, true)}</td>
-                  <td className="remaining">{money(row.externalNet, hidden, true)}</td>
-                </tr>
-              ))}
+              {tr(
+                data.map((row) => (
+                  <tr key={row.month}>
+                    <th>
+                      {tr(monthLabel(row.month))}
+                      {tr(!row.hasData && <small>{tr("ไม่มีรายการในระบบ")}</small>)}
+                    </th>
+                    <td className="positive">{tr(money(row.externalIn, hidden, true))}</td>
+                    <td className="negative">{tr(money(row.externalOut, hidden, true))}</td>
+                    <td className="remaining">{tr(money(row.externalNet, hidden, true))}</td>
+                  </tr>
+                )),
+              )}
             </tbody>
           </table>
         </div>
@@ -224,12 +242,11 @@ export function HistoryChart({
     </>
   );
 }
-
 /** Render category proportions alongside the textual breakdown supplied by the page. */
 export function CategoryChart({ transactions }: { transactions: Transaction[] }) {
   const data = categoryTotals(transactions);
   return (
-    <div className="category-chart" role="img" aria-label="สัดส่วนรายจ่ายตามหมวด">
+    <div className="category-chart" role="img" aria-label={tr("สัดส่วนรายจ่ายตามหมวด")}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
@@ -243,9 +260,7 @@ export function CategoryChart({ transactions }: { transactions: Transaction[] })
             stroke="none"
             isAnimationActive={false}
           >
-            {data.map((item) => (
-              <Cell key={item.id} fill={item.color} />
-            ))}
+            {tr(data.map((item) => <Cell key={item.id} fill={item.color} />))}
           </Pie>
         </PieChart>
       </ResponsiveContainer>

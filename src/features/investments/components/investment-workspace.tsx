@@ -1,11 +1,11 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
 import type { Holding } from "@/features/finance/types";
 import { money, parseBaht } from "@/lib/format";
 import { validIsoDate } from "@/features/finance/services/csv";
-
 /** Show declared portfolio valuations separately from cash contributions and income. */
 export function ManualHoldingsWorkspace({
   holdings,
@@ -41,90 +41,103 @@ export function ManualHoldingsWorkspace({
     <>
       <div className="metrics three">
         <div className="metric">
-          <span>มูลค่าพอร์ตปัจจุบัน</span>
-          <strong>{money(value, hidden)}</strong>
-          <small>จากมูลค่าที่คุณอัปเดต</small>
+          <span>{tr("มูลค่าพอร์ตปัจจุบัน")}</span>
+          <strong>{tr(money(value, hidden))}</strong>
+          <small>{tr("จากมูลค่าที่คุณอัปเดต")}</small>
         </div>
         <div className="metric">
-          <span>ต้นทุนรวม</span>
-          <strong>{money(cost, hidden)}</strong>
-          <small>แยกจากเงินเติมพอร์ตในแต่ละเดือน</small>
+          <span>{tr("ต้นทุนรวม")}</span>
+          <strong>{tr(money(cost, hidden))}</strong>
+          <small>{tr("แยกจากเงินเติมพอร์ตในแต่ละเดือน")}</small>
         </div>
         <div className="metric">
-          <span>กำไร / ขาดทุนที่ยังไม่ขาย</span>
+          <span>{tr("กำไร / ขาดทุนที่ยังไม่ขาย")}</span>
           <strong className={value >= cost ? "positive" : "negative"}>
-            {value >= cost ? "+" : ""}
-            {money(value - cost, hidden)}
+            {tr(value >= cost ? "+" : "")}
+            {tr(money(value - cost, hidden))}
           </strong>
           <small>
-            {cost ? `${(((value - cost) / cost) * 100).toFixed(2)}% จากต้นทุน` : "ยังไม่มีต้นทุน"}
+            {tr(
+              cost
+                ? tr(`${(((value - cost) / cost) * 100).toFixed(2)}% จากต้นทุน`)
+                : tr("ยังไม่มีต้นทุน"),
+            )}
           </small>
         </div>
       </div>
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h2>สินทรัพย์ของคุณ</h2>
-            <p>อัปเดตด้วยตัวเอง · ไม่ใช่ราคาตลาดแบบเรียลไทม์</p>
+            <h2>{tr("สินทรัพย์ของคุณ")}</h2>
+            <p>{tr("อัปเดตด้วยตัวเอง \u00B7 ไม่ใช่ราคาตลาดแบบเรียลไทม์")}</p>
           </div>
           <button className="button secondary" onClick={addHolding}>
             <Icon name="plus" size={16} />
-            เพิ่มสินทรัพย์
+            {tr("เพิ่มสินทรัพย์")}
           </button>
         </div>
         <div className="holdings-list">
-          {holdings.map((item) => (
-            <div className="holding-row" key={item.id}>
-              <span
-                className="asset-symbol"
-                style={{ background: `${item.color}1a`, color: item.color }}
-              >
-                {item.symbol.slice(0, 2) || "—"}
-              </span>
-              <div className="holding-name">
-                <strong>{item.name}</strong>
-                <small>
-                  {item.assetClass} · อัปเดต {item.updatedAt}
-                </small>
+          {tr(
+            holdings.map((item) => (
+              <div className="holding-row" key={item.id}>
+                <span
+                  className="asset-symbol"
+                  style={{ background: `${item.color}1a`, color: item.color }}
+                >
+                  {tr(item.symbol.slice(0, 2) || "—")}
+                </span>
+                <div className="holding-name">
+                  <strong>{item.name.includes("(ตัวอย่าง)") ? tr(item.name) : item.name}</strong>
+                  <small>
+                    {tr(item.assetClass)}
+                    {tr(" \u00B7 อัปเดต ")}
+                    {tr(item.updatedAt)}
+                  </small>
+                </div>
+                <div className="holding-value">
+                  <strong>{tr(money(item.value, hidden))}</strong>
+                  <small className={item.value >= item.cost ? "positive" : "negative"}>
+                    {tr(item.value >= item.cost ? "+" : "")}
+                    {tr(money(item.value - item.cost, hidden))}
+                  </small>
+                </div>
+                <button
+                  className="icon-button"
+                  aria-label={tr(`แก้ไขสินทรัพย์ ${item.name}`)}
+                  onClick={() => setEditing(item)}
+                >
+                  <Icon name="edit" size={17} />
+                </button>
               </div>
-              <div className="holding-value">
-                <strong>{money(item.value, hidden)}</strong>
-                <small className={item.value >= item.cost ? "positive" : "negative"}>
-                  {item.value >= item.cost ? "+" : ""}
-                  {money(item.value - item.cost, hidden)}
-                </small>
-              </div>
-              <button
-                className="icon-button"
-                aria-label={`แก้ไขสินทรัพย์ ${item.name}`}
-                onClick={() => setEditing(item)}
-              >
-                <Icon name="edit" size={17} />
+            )),
+          )}
+        </div>
+        {tr(
+          !holdings.length && (
+            <div className="empty-state">
+              <Icon name="trending" size={30} />
+              <h3>{tr("รวมภาพพอร์ตของคุณไว้ที่เดียว")}</h3>
+              <p>{tr("เพิ่มสินทรัพย์ ต้นทุน และมูลค่าล่าสุด เพื่อเริ่มติดตาม")}</p>
+              <button className="button primary" onClick={addHolding}>
+                {tr("เพิ่มสินทรัพย์แรก")}
               </button>
             </div>
-          ))}
-        </div>
-        {!holdings.length && (
-          <div className="empty-state">
-            <Icon name="trending" size={30} />
-            <h3>รวมภาพพอร์ตของคุณไว้ที่เดียว</h3>
-            <p>เพิ่มสินทรัพย์ ต้นทุน และมูลค่าล่าสุด เพื่อเริ่มติดตาม</p>
-            <button className="button primary" onClick={addHolding}>
-              เพิ่มสินทรัพย์แรก
-            </button>
-          </div>
+          ),
         )}
       </section>
       <p className="footnote">
-        กำไรที่ยังไม่ขายไม่ใช่เงินสดรับเข้า ข้อมูลส่วนนี้ไม่ใช่คำแนะนำให้ซื้อหรือขายสินทรัพย์
+        {tr(
+          "กำไรที่ยังไม่ขายไม่ใช่เงินสดรับเข้า ข้อมูลส่วนนี้ไม่ใช่คำแนะนำให้ซื้อหรือขายสินทรัพย์",
+        )}
       </p>
-      {editing && (
-        <HoldingEditor holding={editing} onSave={saveHolding} onClose={() => setEditing(null)} />
+      {tr(
+        editing && (
+          <HoldingEditor holding={editing} onSave={saveHolding} onClose={() => setEditing(null)} />
+        ),
       )}
     </>
   );
 }
-
 /** Edit a manual valuation and require its actual update date. */
 function HoldingEditor({
   holding,
@@ -150,16 +163,16 @@ function HoldingEditor({
       current === null ||
       !validIsoDate(draft.updatedAt)
     ) {
-      setError("ระบุชื่อ ต้นทุน มูลค่า และวันที่ให้ถูกต้อง");
+      setError(tr("ระบุชื่อ ต้นทุน มูลค่า และวันที่ให้ถูกต้อง"));
       return;
     }
     onSave({ ...draft, name: draft.name.trim(), cost: original, value: current });
   }
   return (
-    <Modal title="ข้อมูลสินทรัพย์" onClose={onClose}>
+    <Modal title={tr("ข้อมูลสินทรัพย์")} onClose={onClose}>
       <form className="form-grid" onSubmit={submit} onChange={() => setError("")}>
         <label className="full">
-          ชื่อสินทรัพย์
+          {tr("ชื่อสินทรัพย์")}
           <input
             autoFocus
             required
@@ -169,7 +182,7 @@ function HoldingEditor({
           />
         </label>
         <label>
-          ชื่อย่อ
+          {tr("ชื่อย่อ")}
           <input
             maxLength={12}
             value={draft.symbol}
@@ -177,18 +190,22 @@ function HoldingEditor({
           />
         </label>
         <label>
-          ประเภทสินทรัพย์
+          {tr("ประเภทสินทรัพย์")}
           <select
             value={draft.assetClass}
             onChange={(event) => setDraft({ ...draft, assetClass: event.target.value })}
           >
-            {["กองทุนรวม", "หุ้น", "ตราสารหนี้", "ทองคำ", "คริปโท", "อื่น ๆ"].map((item) => (
-              <option key={item}>{item}</option>
-            ))}
+            {tr(
+              ["กองทุนรวม", "หุ้น", "ตราสารหนี้", "ทองคำ", "คริปโท", "อื่น ๆ"].map((item) => (
+                <option key={item} value={item}>
+                  {tr(item)}
+                </option>
+              )),
+            )}
           </select>
         </label>
         <label>
-          ต้นทุน (บาท)
+          {tr("ต้นทุน (บาท)")}
           <input
             inputMode="decimal"
             required
@@ -197,7 +214,7 @@ function HoldingEditor({
           />
         </label>
         <label>
-          มูลค่าปัจจุบัน (บาท)
+          {tr("มูลค่าปัจจุบัน (บาท)")}
           <input
             inputMode="decimal"
             required
@@ -206,7 +223,7 @@ function HoldingEditor({
           />
         </label>
         <label className="full">
-          วันที่ของมูลค่านี้
+          {tr("วันที่ของมูลค่านี้")}
           <input
             type="date"
             required
@@ -214,16 +231,18 @@ function HoldingEditor({
             onChange={(event) => setDraft({ ...draft, updatedAt: event.target.value })}
           />
         </label>
-        {error && (
-          <p role="alert" className="error-message full">
-            {error}
-          </p>
+        {tr(
+          error && (
+            <p role="alert" className="error-message full">
+              {tr(error)}
+            </p>
+          ),
         )}
         <div className="modal-actions full">
           <button type="button" className="button secondary" onClick={onClose}>
-            ยกเลิก
+            {tr("ยกเลิก")}
           </button>
-          <button className="button primary">บันทึกสินทรัพย์</button>
+          <button className="button primary">{tr("บันทึกสินทรัพย์")}</button>
         </div>
       </form>
     </Modal>

@@ -1,7 +1,7 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Icon } from "./icon";
-
 /** Accessible native dialog with focus containment, Escape, and focus restoration. */
 export function Modal({
   title,
@@ -35,12 +35,12 @@ export function Modal({
       }}
     >
       <div className="modal-header">
-        <h2 id="dialog-title">{title}</h2>
-        <button className="icon-button" aria-label="ปิดหน้าต่าง" onClick={onClose}>
+        <h2 id="dialog-title">{tr(title)}</h2>
+        <button className="icon-button" aria-label={tr("ปิดหน้าต่าง")} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
-      {children}
+      {tr(children)}
     </dialog>
   );
 }

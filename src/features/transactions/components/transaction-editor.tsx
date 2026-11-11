@@ -1,11 +1,11 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
 import { CATEGORIES, KIND_LABELS } from "@/features/finance/config";
 import type { Transaction, TransactionKind } from "@/features/finance/types";
 import { money, parseBaht } from "@/lib/format";
 import { validIsoDate } from "@/features/finance/services/csv";
-
 /** Edit a transaction with exact money validation, original-source visibility, and rule opt-in. */
 export function TransactionEditor({
   transaction,
@@ -20,13 +20,12 @@ export function TransactionEditor({
   const [amount, setAmount] = useState((transaction.amount / 100).toFixed(2));
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
-
   /** Validate user changes while retaining the first imported date, amount, and description. */
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const satang = parseBaht(amount);
     if (!draft.description.trim() || !validIsoDate(draft.date) || satang === null || satang <= 0) {
-      setError("กรุณากรอกรายละเอียด วันที่ และยอดเงินมากกว่า 0 (ทศนิยมไม่เกิน 2 ตำแหน่ง)");
+      setError(tr("กรุณากรอกรายละเอียด วันที่ และยอดเงินมากกว่า 0 (ทศนิยมไม่เกิน 2 ตำแหน่ง)"));
       return;
     }
     onSave(
@@ -45,20 +44,26 @@ export function TransactionEditor({
       remember,
     );
   }
-
   return (
-    <Modal title="แก้ไขรายการ" onClose={onClose}>
-      {transaction.bank && (
-        <p className="source-note">
-          {transaction.bank.fileName} · หน้า {transaction.bank.page} · {transaction.bank.time} ·
-          ยอดคงเหลือตามธนาคาร {money(transaction.bank.balance, false, true)}
-          <br />
-          {transaction.classificationReason}
-        </p>
+    <Modal title={tr("แก้ไขรายการ")} onClose={onClose}>
+      {tr(
+        transaction.bank && (
+          <p className="source-note">
+            {tr(transaction.bank.fileName)}
+            {tr(" \u00B7 หน้า ")}
+            {tr(transaction.bank.page)}
+            {tr(" \u00B7 ")}
+            {tr(transaction.bank.time)}
+            {tr(" \u00B7 ยอดคงเหลือตามธนาคาร ")}
+            {tr(money(transaction.bank.balance, false, true))}
+            <br />
+            {tr(transaction.classificationReason)}
+          </p>
+        ),
       )}
       <form onSubmit={handleSubmit} className="form-grid" onChange={() => setError("")}>
         <label className="full">
-          รายละเอียด
+          {tr("รายละเอียด")}
           <textarea
             autoFocus
             rows={3}
@@ -69,7 +74,7 @@ export function TransactionEditor({
           />
         </label>
         <label>
-          วันที่
+          {tr("วันที่")}
           <input
             type="date"
             required
@@ -78,7 +83,7 @@ export function TransactionEditor({
           />
         </label>
         <label>
-          จำนวนเงิน (บาท)
+          {tr("จำนวนเงิน (บาท)")}
           <input
             inputMode="decimal"
             required
@@ -88,40 +93,44 @@ export function TransactionEditor({
           />
         </label>
         <label>
-          ประเภท
+          {tr("ประเภท")}
           <select
             value={draft.kind}
             onChange={(event) =>
               setDraft({ ...draft, kind: event.target.value as TransactionKind })
             }
           >
-            {Object.entries(KIND_LABELS).map(([key, value]) => (
-              <option key={key} value={key}>
-                {value}
-              </option>
-            ))}
+            {tr(
+              Object.entries(KIND_LABELS).map(([key, value]) => (
+                <option key={key} value={key}>
+                  {tr(value)}
+                </option>
+              )),
+            )}
           </select>
         </label>
         <label>
-          หมวดหมู่
+          {tr("หมวดหมู่")}
           <select
             value={draft.categoryId}
             onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}
           >
-            {CATEGORIES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
+            {tr(
+              CATEGORIES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {tr(item.label)}
+                </option>
+              )),
+            )}
           </select>
         </label>
         <label className="full">
-          โน้ตเพิ่มเติม
+          {tr("โน้ตเพิ่มเติม")}
           <textarea
             rows={3}
             value={draft.note}
             maxLength={2000}
-            placeholder="อยากจดอะไรเพิ่มเติม…"
+            placeholder={tr("อยากจดอะไรเพิ่มเติม\u2026")}
             onChange={(event) => setDraft({ ...draft, note: event.target.value })}
           />
         </label>
@@ -132,26 +141,33 @@ export function TransactionEditor({
             onChange={(event) => setRemember(event.target.checked)}
           />
           <span>
-            จำหมวดและประเภทสำหรับชื่อรายการนี้ในครั้งต่อไป
-            <small>ใช้กับการนำเข้าใหม่ ไม่เปลี่ยนรายการย้อนหลัง</small>
+            {tr("จำหมวดและประเภทสำหรับชื่อรายการนี้ในครั้งต่อไป")}
+            <small>{tr("ใช้กับการนำเข้าใหม่ ไม่เปลี่ยนรายการย้อนหลัง")}</small>
           </span>
         </label>
         <div className="source-note full">
-          ต้นฉบับ: {(transaction.original ?? transaction).description} ·{" "}
-          {money((transaction.original ?? transaction).amount, false, true)} ·{" "}
+          {tr("ต้นฉบับ: ")}
+          {(transaction.original ?? transaction).description}
+          {tr(" \u00B7")}
+          {tr(" ")}
+          {money((transaction.original ?? transaction).amount, false, true)}
+          {tr(" \u00B7")}
+          {tr(" ")}
           {(transaction.original ?? transaction).date}
         </div>
-        {error && (
-          <p role="alert" className="error-message full">
-            {error}
-          </p>
+        {tr(
+          error && (
+            <p role="alert" className="error-message full">
+              {tr(error)}
+            </p>
+          ),
         )}
         <div className="modal-actions full">
           <button type="button" className="button secondary" onClick={onClose}>
-            ยกเลิก
+            {tr("ยกเลิก")}
           </button>
           <button className="button primary" type="submit">
-            บันทึกการแก้ไข
+            {tr("บันทึกการแก้ไข")}
           </button>
         </div>
       </form>

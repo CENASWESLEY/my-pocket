@@ -1,11 +1,11 @@
 "use client";
+import { tr, uiLocale, yearOffset, getLanguage } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { CATEGORIES, getCategory, KIND_LABELS } from "@/features/finance/config";
 import type { Transaction } from "@/features/finance/types";
 import { money, shortDate, monthLabel } from "@/lib/format";
 import { cashDelta } from "@/features/finance/services/calculations";
-
 /** Search and filter transactions without mutating their underlying source records. */
 export function TransactionList({
   transactions,
@@ -56,7 +56,9 @@ export function TransactionList({
       transactions
         .filter(
           (item) =>
-            `${item.description} ${item.note}`.toLowerCase().includes(query.toLowerCase()) &&
+            `${item.description} ${item.source === "demo" ? tr(item.description) : ""} ${item.note} ${getCategory(item.categoryId).label} ${tr(getCategory(item.categoryId).label)}`
+              .toLowerCase()
+              .includes(query.toLowerCase()) &&
             (category === "all" || item.categoryId === category) &&
             (direction === "all" ||
               (direction === "in"
@@ -70,7 +72,7 @@ export function TransactionList({
             (b.bank?.time ?? "").localeCompare(a.bank?.time ?? "") ||
             (b.bank?.row ?? 0) - (a.bank?.row ?? 0),
         ),
-    [transactions, query, category, review, direction],
+    [transactions, query, category, review, direction, getLanguage()],
   );
   const visible = compact ? items.slice(0, 5) : items;
   const months = new Map<string, Map<string, Transaction[]>>();
@@ -82,7 +84,6 @@ export function TransactionList({
     days.set(item.date, entries);
     months.set(month, days);
   }
-
   function entryCard(item: Transaction) {
     const category = getCategory(item.categoryId);
     const incoming = item.direction === "in" || (!item.direction && item.kind === "income");
@@ -92,7 +93,7 @@ export function TransactionList({
         className="transaction-entry"
         key={item.id}
         onClick={() => onEdit(item)}
-        aria-label={`แก้ไข ${item.description}`}
+        aria-label={tr(`แก้ไข ${item.description}`)}
       >
         <span className="transaction-entry-top">
           <span
@@ -102,22 +103,28 @@ export function TransactionList({
             <Icon name={category.icon} size={16} />
           </span>
           <strong className={transfer ? "muted" : incoming ? "positive" : "negative"}>
-            {transfer ? "↔ " : incoming ? "+" : "−"}
-            {money(item.amount, hidden, true)}
+            {tr(transfer ? "↔ " : incoming ? "+" : "−")}
+            {tr(money(item.amount, hidden, true))}
           </strong>
           <Icon name="edit" size={13} />
         </span>
-        <strong className="transaction-entry-name">{item.description}</strong>
+        <strong className="transaction-entry-name">
+          {item.source === "demo" ? tr(item.description) : item.description}
+        </strong>
         <span className="transaction-entry-note">
-          {transfer ? "โอนภายใน · ไม่นับเป็นรายจ่าย" : item.note || KIND_LABELS[item.kind]}
+          {tr(
+            transfer
+              ? tr("โอนภายใน \u00B7 ไม่นับเป็นรายจ่าย")
+              : item.note || KIND_LABELS[item.kind],
+          )}
         </span>
         <span className="transaction-entry-meta">
           <span>
-            {category.label}
-            {item.bank?.time ? ` · ${item.bank.time}` : ""}
+            {tr(category.label)}
+            {tr(item.bank?.time ? ` · ${item.bank.time}` : "")}
           </span>
           <span className={`status ${item.reviewed ? "confirmed" : "pending"}`}>
-            {item.reviewed ? "ตรวจแล้ว" : "รอตรวจ"}
+            {tr(item.reviewed ? tr("ตรวจแล้ว") : tr("รอตรวจ"))}
           </span>
         </span>
       </button>
@@ -127,169 +134,229 @@ export function TransactionList({
     <section className={`panel transactions-panel ${compact ? "compact" : ""}`}>
       <div className="panel-heading">
         <div>
-          <h2>{compact ? "รายการล่าสุด" : "รายการทั้งหมด"}</h2>
-          {!compact && <p>{items.length} รายการในช่วงที่เลือก</p>}
+          <h2>{tr(compact ? tr("รายการล่าสุด") : tr("รายการทั้งหมด"))}</h2>
+          {tr(
+            !compact && (
+              <p>
+                {tr(items.length)}
+                {tr(" รายการในช่วงที่เลือก")}
+              </p>
+            ),
+          )}
         </div>
-        {compact ? (
-          <button className="text-button" onClick={onViewAll}>
-            ดูรายการทั้งหมด <Icon name="right" size={16} />
-          </button>
-        ) : (
-          <span className="subtle-badge">แก้ไขได้ทุกรายการ</span>
+        {tr(
+          compact ? (
+            <button className="text-button" onClick={onViewAll}>
+              {tr("ดูรายการทั้งหมด ")}
+              <Icon name="right" size={16} />
+            </button>
+          ) : (
+            <span className="subtle-badge">{tr("แก้ไขได้ทุกรายการ")}</span>
+          ),
         )}
       </div>
-      {!compact && (
-        <div className="transaction-view-switch segmented" aria-label="รูปแบบรายการ">
-          <button
-            className={view === "calendar" ? "active" : ""}
-            aria-pressed={view === "calendar"}
-            onClick={() => setView("calendar")}
-          >
-            <Icon name="layers" size={16} /> Calendar
-          </button>
-          <button
-            className={view === "row" ? "active" : ""}
-            aria-pressed={view === "row"}
-            onClick={() => setView("row")}
-          >
-            <Icon name="list" size={16} /> รายการแบบแถว
-          </button>
-        </div>
+      {tr(
+        !compact && (
+          <div className="transaction-view-switch segmented" aria-label={tr("รูปแบบรายการ")}>
+            <button
+              className={view === "calendar" ? "active" : ""}
+              aria-pressed={view === "calendar"}
+              onClick={() => setView("calendar")}
+            >
+              <Icon name="layers" size={16} />
+              {tr(" Calendar")}
+            </button>
+            <button
+              className={view === "row" ? "active" : ""}
+              aria-pressed={view === "row"}
+              onClick={() => setView("row")}
+            >
+              <Icon name="list" size={16} />
+              {tr(" รายการแบบแถว")}
+            </button>
+          </div>
+        ),
       )}
-      {!compact && (
-        <div className="filter-toolbar">
-          <label className="search-field">
-            <Icon name="search" size={18} />
-            <input
-              aria-label="ค้นหารายการ"
-              placeholder="ค้นหารายการ หรือโน้ต…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <select
-            aria-label="กรองหมวดหมู่"
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="all">ทุกหมวดหมู่</option>
-            {CATEGORIES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          <button
-            className={`button secondary ${review ? "selected" : ""}`}
-            aria-pressed={review}
-            onClick={() => setReview(!review)}
-          >
-            รอตรวจทาน
-          </button>
-          <select
-            aria-label="กรองเงินเข้าออก"
-            value={direction}
-            onChange={(event) => setDirection(event.target.value)}
-          >
-            <option value="all">เงินเข้าและออก</option>
-            <option value="in">เงินเข้า</option>
-            <option value="out">เงินออก</option>
-          </select>
-        </div>
+      {tr(
+        !compact && (
+          <div className="filter-toolbar">
+            <label className="search-field">
+              <Icon name="search" size={18} />
+              <input
+                aria-label={tr("ค้นหารายการ")}
+                placeholder={tr("ค้นหารายการ หรือโน้ต\u2026")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <select
+              aria-label={tr("กรองหมวดหมู่")}
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+            >
+              <option value="all">{tr("ทุกหมวดหมู่")}</option>
+              {tr(
+                CATEGORIES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {tr(item.label)}
+                  </option>
+                )),
+              )}
+            </select>
+            <button
+              className={`button secondary ${review ? "selected" : ""}`}
+              aria-pressed={review}
+              onClick={() => setReview(!review)}
+            >
+              {tr("รอตรวจทาน")}
+            </button>
+            <select
+              aria-label={tr("กรองเงินเข้าออก")}
+              value={direction}
+              onChange={(event) => setDirection(event.target.value)}
+            >
+              <option value="all">{tr("เงินเข้าและออก")}</option>
+              <option value="in">{tr("เงินเข้า")}</option>
+              <option value="out">{tr("เงินออก")}</option>
+            </select>
+          </div>
+        ),
       )}
-      {view === "calendar" ? (
-        <div className="transaction-calendar" aria-label="รายการแบบการ์ดรายวัน">
-          {[...months].map(([month, days]) => {
-            const records = [...days.values()].flat();
-            const incoming = records.reduce((sum, item) => sum + Math.max(0, cashDelta(item)), 0);
-            const outgoing = records.reduce((sum, item) => sum - Math.min(0, cashDelta(item)), 0);
-            return (
-              <section className="transaction-calendar-month" key={month}>
-                {(!compact || groupByMonth) && (
-                  <header className="transaction-month-summary">
-                    <h3>{monthLabel(month)}</h3>
-                    <span>{records.length} รายการ</span>
-                    <span className="positive">เข้า {money(incoming, hidden, true)}</span>
-                    <span className="negative">ออก {money(outgoing, hidden, true)}</span>
-                  </header>
-                )}
-                <div className="transaction-day-grid">
-                  {[...days].map(([date, entries]) => (
-                    <article className="transaction-day" key={date}>
-                      <header className="transaction-day-heading">
-                        <time dateTime={date}>
-                          <strong>{Number(date.slice(-2))}</strong>
+      {tr(
+        view === "calendar" ? (
+          <div className="transaction-calendar" aria-label={tr("รายการแบบการ์ดรายวัน")}>
+            {tr(
+              [...months].map(([month, days]) => {
+                const records = [...days.values()].flat();
+                const incoming = records.reduce(
+                  (sum, item) => sum + Math.max(0, cashDelta(item)),
+                  0,
+                );
+                const outgoing = records.reduce(
+                  (sum, item) => sum - Math.min(0, cashDelta(item)),
+                  0,
+                );
+                return (
+                  <section className="transaction-calendar-month" key={month}>
+                    {tr(
+                      (!compact || groupByMonth) && (
+                        <header className="transaction-month-summary">
+                          <h3>{tr(monthLabel(month))}</h3>
                           <span>
-                            {new Intl.DateTimeFormat("th-TH", {
-                              weekday: "long",
-                              timeZone: "Asia/Bangkok",
-                            }).format(new Date(`${date}T12:00:00+07:00`))}
+                            {tr(records.length)}
+                            {tr(" รายการ")}
                           </span>
-                        </time>
-                        <span>
-                          {shortDate(date)} · {entries.length} รายการ
-                        </span>
-                      </header>
-                      {entries.slice(0, 3).map(entryCard)}
-                      {entries.length > 3 && (
-                        <details className="transaction-day-more">
-                          <summary>ดูอีก {entries.length - 3} รายการของวันนี้</summary>
-                          {entries.slice(3).map(entryCard)}
-                        </details>
+                          <span className="positive">
+                            {tr("เข้า ")}
+                            {tr(money(incoming, hidden, true))}
+                          </span>
+                          <span className="negative">
+                            {tr("ออก ")}
+                            {tr(money(outgoing, hidden, true))}
+                          </span>
+                        </header>
+                      ),
+                    )}
+                    <div className="transaction-day-grid">
+                      {tr(
+                        [...days].map(([date, entries]) => (
+                          <article className="transaction-day" key={date}>
+                            <header className="transaction-day-heading">
+                              <time dateTime={date}>
+                                <strong>{tr(Number(date.slice(-2)))}</strong>
+                                <span>
+                                  {tr(
+                                    new Intl.DateTimeFormat(uiLocale(), {
+                                      weekday: "long",
+                                      timeZone: "Asia/Bangkok",
+                                    }).format(new Date(`${date}T12:00:00+07:00`)),
+                                  )}
+                                </span>
+                              </time>
+                              <span>
+                                {tr(shortDate(date))}
+                                {tr(" \u00B7 ")}
+                                {tr(entries.length)}
+                                {tr(" รายการ")}
+                              </span>
+                            </header>
+                            {tr(entries.slice(0, 3).map(entryCard))}
+                            {tr(
+                              entries.length > 3 && (
+                                <details className="transaction-day-more">
+                                  <summary>
+                                    {tr("ดูอีก ")}
+                                    {tr(entries.length - 3)}
+                                    {tr(" รายการของวันนี้")}
+                                  </summary>
+                                  {tr(entries.slice(3).map(entryCard))}
+                                </details>
+                              ),
+                            )}
+                          </article>
+                        )),
                       )}
-                    </article>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="transaction-rows table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>เวลา</th>
-                <th>รายการ / หมวดหมู่</th>
-                <th>ประเภท</th>
-                <th className="align-right">จำนวนเงิน</th>
-                {statement && <th className="align-right">คงเหลือตามต้นฉบับ</th>}
-                <th>สถานะ</th>
-              </tr>
-            </thead>
-            {[...months].map(([month, days]) => (
-              <tbody key={month}>
-                {[...days].map(([date, entries]) => (
-                  <TransactionDayRows
-                    key={date}
-                    date={date}
-                    entries={entries}
-                    hidden={hidden}
-                    statement={statement}
-                    onEdit={onEdit}
-                  />
-                ))}
-              </tbody>
-            ))}
-          </table>
-        </div>
+                    </div>
+                  </section>
+                );
+              }),
+            )}
+          </div>
+        ) : (
+          <div className="transaction-rows table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{tr("เวลา")}</th>
+                  <th>{tr("รายการ / หมวดหมู่")}</th>
+                  <th>{tr("ประเภท")}</th>
+                  <th className="align-right">{tr("จำนวนเงิน")}</th>
+                  {tr(statement && <th className="align-right">{tr("คงเหลือตามต้นฉบับ")}</th>)}
+                  <th>{tr("สถานะ")}</th>
+                </tr>
+              </thead>
+              {tr(
+                [...months].map(([month, days]) => (
+                  <tbody key={month}>
+                    {tr(
+                      [...days].map(([date, entries]) => (
+                        <TransactionDayRows
+                          key={date}
+                          date={date}
+                          entries={entries}
+                          hidden={hidden}
+                          statement={statement}
+                          onEdit={onEdit}
+                        />
+                      )),
+                    )}
+                  </tbody>
+                )),
+              )}
+            </table>
+          </div>
+        ),
       )}
-      {!visible.length && (
-        <div className="empty-state">
-          <Icon name="search" size={30} />
-          <h3>ยังไม่มีรายการที่ตรงกัน</h3>
-          <p>ลองเปลี่ยนช่วงเวลา ตัวกรอง หรือนำเข้าข้อมูลของคุณ</p>
-        </div>
+      {tr(
+        !visible.length && (
+          <div className="empty-state">
+            <Icon name="search" size={30} />
+            <h3>{tr("ยังไม่มีรายการที่ตรงกัน")}</h3>
+            <p>{tr("ลองเปลี่ยนช่วงเวลา ตัวกรอง หรือนำเข้าข้อมูลของคุณ")}</p>
+          </div>
+        ),
       )}
-      {!compact && !!visible.length && (
-        <div className="table-footnote">
-          <Icon name="shield" size={15} /> ค่าที่แก้ไขเก็บแยกจากข้อมูลต้นฉบับของไฟล์
-        </div>
+      {tr(
+        !compact && !!visible.length && (
+          <div className="table-footnote">
+            <Icon name="shield" size={15} />
+            {tr(" ค่าที่แก้ไขเก็บแยกจากข้อมูลต้นฉบับของไฟล์")}
+          </div>
+        ),
       )}
     </section>
   );
 }
-
 function TransactionDayRows({
   date,
   entries,
@@ -308,60 +375,75 @@ function TransactionDayRows({
       <tr className="transaction-date-group">
         <th colSpan={statement ? 6 : 5}>
           <time dateTime={date}>
-            {shortDate(date)} {Number(date.slice(0, 4)) + 543}
+            {tr(shortDate(date))} {tr(Number(date.slice(0, 4)) + yearOffset())}
           </time>
-          <span>{entries.length} รายการ</span>
+          <span>
+            {tr(entries.length)}
+            {tr(" รายการ")}
+          </span>
         </th>
       </tr>
-      {entries.map((item) => {
-        const transfer = item.kind === "transfer";
-        const incoming = cashDelta(item) > 0;
-        return (
-          <tr key={item.id}>
-            <td>{item.bank?.time || "—"}</td>
-            <td>
-              <button
-                className="row-edit"
-                onClick={() => onEdit(item)}
-                aria-label={`แก้ไข ${item.description}`}
-              >
-                <strong>{item.description}</strong>
-                <small>
-                  {getCategory(item.categoryId).label}
-                  {item.note ? ` · ${item.note}` : ""}
-                </small>
-                {statement && (
+      {tr(
+        entries.map((item) => {
+          const transfer = item.kind === "transfer";
+          const incoming = cashDelta(item) > 0;
+          return (
+            <tr key={item.id}>
+              <td>{tr(item.bank?.time || "—")}</td>
+              <td>
+                <button
+                  className="row-edit"
+                  onClick={() => onEdit(item)}
+                  aria-label={tr(`แก้ไข ${item.description}`)}
+                >
+                  <strong>
+                    {item.source === "demo" ? tr(item.description) : item.description}
+                  </strong>
                   <small>
-                    {item.bank ? `${item.bank.fileName} · หน้า ${item.bank.page}` : "บันทึกในระบบ"}
+                    {tr(getCategory(item.categoryId).label)}
+                    {tr(item.note ? ` · ${item.note}` : "")}
                   </small>
-                )}
-              </button>
-            </td>
-            <td>
-              <span className={transfer ? "internal-transfer-label" : ""}>
-                {transfer ? "โอนภายใน" : incoming ? "เงินเข้า" : "เงินออก"}
-              </span>
-              {transfer && <small className="row-transfer-note">ไม่นับรายจ่าย</small>}
-            </td>
-            <td
-              className={`align-right row-money ${transfer ? "muted" : incoming ? "positive" : "negative"}`}
-            >
-              {transfer && !item.direction && !item.bank ? "↔ " : incoming ? "+" : "−"}
-              {money(item.amount, hidden, true)}
-            </td>
-            {statement && (
-              <td className="align-right row-money">
-                {item.bank ? money(item.bank.balance, hidden, true) : "—"}
+                  {tr(
+                    statement && (
+                      <small>
+                        {tr(
+                          item.bank
+                            ? tr(`${item.bank.fileName} · หน้า ${item.bank.page}`)
+                            : tr("บันทึกในระบบ"),
+                        )}
+                      </small>
+                    ),
+                  )}
+                </button>
               </td>
-            )}
-            <td>
-              <span className={`status ${item.reviewed ? "confirmed" : "pending"}`}>
-                {item.reviewed ? "ตรวจแล้ว" : "รอตรวจ"}
-              </span>
-            </td>
-          </tr>
-        );
-      })}
+              <td>
+                <span className={transfer ? "internal-transfer-label" : ""}>
+                  {tr(transfer ? tr("โอนภายใน") : incoming ? tr("เงินเข้า") : tr("เงินออก"))}
+                </span>
+                {tr(transfer && <small className="row-transfer-note">{tr("ไม่นับรายจ่าย")}</small>)}
+              </td>
+              <td
+                className={`align-right row-money ${transfer ? "muted" : incoming ? "positive" : "negative"}`}
+              >
+                {tr(transfer && !item.direction && !item.bank ? "↔ " : incoming ? "+" : "−")}
+                {tr(money(item.amount, hidden, true))}
+              </td>
+              {tr(
+                statement && (
+                  <td className="align-right row-money">
+                    {tr(item.bank ? money(item.bank.balance, hidden, true) : "—")}
+                  </td>
+                ),
+              )}
+              <td>
+                <span className={`status ${item.reviewed ? "confirmed" : "pending"}`}>
+                  {tr(item.reviewed ? tr("ตรวจแล้ว") : tr("รอตรวจ"))}
+                </span>
+              </td>
+            </tr>
+          );
+        }),
+      )}
     </>
   );
 }

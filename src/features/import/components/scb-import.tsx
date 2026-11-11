@@ -1,10 +1,10 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { readScbPdf } from "../services/scb";
 import type { FinanceState, StatementRecord, Transaction } from "@/features/finance/types";
 import { StatementReport } from "./statement-report";
-
 /** Stage multiple local PDF statements; require exact totals and continuous account balances. */
 export function ScbImport({
   state,
@@ -31,14 +31,14 @@ export function ScbImport({
     setStaged(null);
     try {
       if (files.length > 36 || files.some((file) => file.size > 10 * 1024 * 1024))
-        throw new Error("เลือกได้ไม่เกิน 36 ไฟล์ และแต่ละไฟล์ไม่เกิน 10 MB");
+        throw new Error(tr("เลือกได้ไม่เกิน 36 ไฟล์ และแต่ละไฟล์ไม่เกิน 10 MB"));
       const records: Transaction[] = [],
         statements: StatementRecord[] = [];
       const known = new Set(
         state.mode === "personal" ? (state.statements?.map((item) => item.fileHash) ?? []) : [],
       );
       for (const [index, file] of files.entries()) {
-        setProgress(`กำลังอ่าน ${index + 1}/${files.length}: ${file.name}`);
+        setProgress(tr(`กำลังอ่าน ${index + 1}/${files.length}: ${file.name}`));
         const parsed = await readScbPdf(file, password);
         if (known.has(parsed.statement.fileHash)) continue;
         known.add(parsed.statement.fileHash);
@@ -57,7 +57,7 @@ export function ScbImport({
                   categoryId: rule.categoryId,
                   kind: rule.kind,
                   reviewed: true,
-                  classificationReason: "ใช้กฎที่คุณยืนยันไว้",
+                  classificationReason: tr("ใช้กฎที่คุณยืนยันไว้"),
                 }
               : item;
           }),
@@ -72,23 +72,23 @@ export function ScbImport({
         const previous = ordered[index - 1],
           current = ordered[index];
         if (current.periodStart <= previous.periodEnd)
-          throw new Error("ไฟล์มีช่วงวันที่ทับกัน ต้องตรวจไฟล์ก่อนนำเข้า");
+          throw new Error(tr("ไฟล์มีช่วงวันที่ทับกัน ต้องตรวจไฟล์ก่อนนำเข้า"));
         const nextDay = new Date(`${previous.periodEnd}T12:00:00Z`);
         nextDay.setUTCDate(nextDay.getUTCDate() + 1);
         if (nextDay.toISOString().slice(0, 10) !== current.periodStart)
-          throw new Error("ช่วงข้อมูลระหว่างไฟล์ไม่ต่อเนื่อง กรุณาเลือกเดือนที่ขาดให้ครบ");
+          throw new Error(tr("ช่วงข้อมูลระหว่างไฟล์ไม่ต่อเนื่อง กรุณาเลือกเดือนที่ขาดให้ครบ"));
         if (previous.closingBalance !== current.openingBalance)
-          throw new Error("ยอดปลายเดือนกับต้นเดือนถัดไปไม่ตรง อาจเป็นคนละบัญชี");
+          throw new Error(tr("ยอดปลายเดือนกับต้นเดือนถัดไปไม่ตรง อาจเป็นคนละบัญชี"));
       }
-      if (!records.length) throw new Error("ไฟล์เหล่านี้มีในระบบแล้ว จึงไม่ได้เพิ่มรายการซ้ำ");
+      if (!records.length) throw new Error(tr("ไฟล์เหล่านี้มีในระบบแล้ว จึงไม่ได้เพิ่มรายการซ้ำ"));
       setStaged({ records, statements });
     } catch (reason) {
       setError(
         reason instanceof Error && reason.name === "PasswordException"
-          ? "รหัสเปิด PDF ไม่ถูกต้อง กรุณากรอกใหม่แล้วเลือกไฟล์อีกครั้ง"
+          ? tr("รหัสเปิด PDF ไม่ถูกต้อง กรุณากรอกใหม่แล้วเลือกไฟล์อีกครั้ง")
           : reason instanceof Error
             ? reason.message
-            : "อ่าน PDF ไม่ได้ กรุณาตรวจรหัสผ่านและรูปแบบไฟล์",
+            : tr("อ่าน PDF ไม่ได้ กรุณาตรวจรหัสผ่านและรูปแบบไฟล์"),
       );
     } finally {
       setBusy(false);
@@ -103,21 +103,25 @@ export function ScbImport({
         <span className="large-icon">
           <Icon name="file" size={28} />
         </span>
-        <h3>นำเข้า Statement SCB หลายเดือนได้พร้อมกัน</h3>
-        <p>อ่านไฟล์ในเครื่อง ตรวจทุกรายการ ยอดรวม จำนวนรายการ และยอดยกมาข้ามหน้า ก่อนให้ยืนยัน</p>
+        <h3>{tr("นำเข้า Statement SCB หลายเดือนได้พร้อมกัน")}</h3>
+        <p>
+          {tr(
+            "อ่านไฟล์ในเครื่อง ตรวจทุกรายการ ยอดรวม จำนวนรายการ และยอดยกมาข้ามหน้า ก่อนให้ยืนยัน",
+          )}
+        </p>
         <label className="password-field">
-          รหัสเปิด PDF
+          {tr("รหัสเปิด PDF")}
           <input
             type="password"
             value={password}
             autoComplete="off"
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="ใช้เปิดไฟล์ครั้งนี้เท่านั้น"
+            placeholder={tr("ใช้เปิดไฟล์ครั้งนี้เท่านั้น")}
           />
         </label>
         <button className="button primary" disabled={busy} onClick={() => input.current?.click()}>
           <Icon name="upload" size={17} />
-          {busy ? "กำลังตรวจไฟล์…" : "เลือกไฟล์ PDF ของ SCB"}
+          {tr(busy ? tr("กำลังตรวจไฟล์\u2026") : tr("เลือกไฟล์ PDF ของ SCB"))}
         </button>
         <input
           ref={input}
@@ -126,39 +130,47 @@ export function ScbImport({
           accept=".pdf,application/pdf"
           onChange={selectFiles}
           className="sr-only"
-          aria-label="เลือก Statement SCB PDF"
+          aria-label={tr("เลือก Statement SCB PDF")}
         />
-        <p className="footnote">ไม่เก็บรหัสผ่าน ไม่ส่ง PDF หรือธุรกรรมไปยังเซิร์ฟเวอร์</p>
+        <p className="footnote">{tr("ไม่เก็บรหัสผ่าน ไม่ส่ง PDF หรือธุรกรรมไปยังเซิร์ฟเวอร์")}</p>
       </div>
-      {progress && <p role="status">{progress}</p>}
-      {error && (
-        <p role="alert" className="error-message">
-          {error}
-        </p>
+      {tr(progress && <p role="status">{tr(progress)}</p>)}
+      {tr(
+        error && (
+          <p role="alert" className="error-message">
+            {tr(error)}
+          </p>
+        ),
       )}
-      {staged && (
-        <>
-          <StatementReport
-            statements={staged.statements}
-            transactions={staged.records}
-            hidden={false}
-            onSelect={() => {}}
-          />
-          <div className="modal-actions">
-            <button className="button secondary" onClick={() => setStaged(null)}>
-              ยกเลิก
-            </button>
-            <button
-              className="button primary"
-              onClick={() => {
-                onCommit(staged.records, staged.statements);
-                setStaged(null);
-              }}
-            >
-              ยืนยัน {staged.statements.length} ไฟล์ · {staged.records.length} รายการ
-            </button>
-          </div>
-        </>
+      {tr(
+        staged && (
+          <>
+            <StatementReport
+              statements={staged.statements}
+              transactions={staged.records}
+              hidden={false}
+              onSelect={() => {}}
+            />
+            <div className="modal-actions">
+              <button className="button secondary" onClick={() => setStaged(null)}>
+                {tr("ยกเลิก")}
+              </button>
+              <button
+                className="button primary"
+                onClick={() => {
+                  onCommit(staged.records, staged.statements);
+                  setStaged(null);
+                }}
+              >
+                {tr("ยืนยัน ")}
+                {tr(staged.statements.length)}
+                {tr(" ไฟล์ \u00B7 ")}
+                {tr(staged.records.length)}
+                {tr(" รายการ")}
+              </button>
+            </div>
+          </>
+        ),
       )}
     </div>
   );

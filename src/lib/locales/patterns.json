@@ -1,0 +1,166 @@
+[
+  {
+    "parts": [" · ", " ถึง ", ""],
+    "en": " · {0} to {1}"
+  },
+  {
+    "parts": [" · ", " รายการยังไม่ระบุทิศทางเข้า–ออก จึงยังไม่รวมในยอดโอนเข้า–ออกข้างต้น"],
+    "en": " · {0} transfers have no recorded direction and are excluded from the transfer-in/out totals above"
+  },
+  {
+    "parts": ["", "% จากต้นทุน"],
+    "en": "{0}% on cost"
+  },
+  {
+    "parts": ["", " หน้า ", ": มีรายการที่อ่านไม่สำเร็จ"],
+    "en": "{0} page {1}: some transactions could not be read"
+  },
+  {
+    "parts": ["", " หน้า ", ": ยอดยกมาข้ามหน้าไม่ตรง"],
+    "en": "{0} page {1}: opening balance does not match the previous page"
+  },
+  {
+    "parts": ["", " หน้า ", ": ยอดรายการไม่สัมพันธ์กับยอดคงเหลือ"],
+    "en": "{0} page {1}: transaction amount does not reconcile with the balance"
+  },
+  {
+    "parts": ["", " หน้า ", ": ไม่พบยอดยกมา"],
+    "en": "{0} page {1}: opening balance not found"
+  },
+  {
+    "parts": ["", ": จำนวนรายการหรือยอดรวมไม่ตรงต้นฉบับ จึงยังไม่ให้นำเข้า"],
+    "en": "{0}: totals or transaction counts do not match the original. Import blocked."
+  },
+  {
+    "parts": ["", ": รายการอยู่นอกช่วงวันที่เอกสาร"],
+    "en": "{0}: transaction dates are outside the statement period"
+  },
+  {
+    "parts": ["", ": ไม่พบช่วงวันที่ statement SCB"],
+    "en": "{0}: SCB statement period not found"
+  },
+  {
+    "parts": ["", ": ไม่พบยอดรวมและจำนวนรายการท้ายเอกสาร"],
+    "en": "{0}: closing totals and transaction counts not found"
+  },
+  {
+    "parts": ["", " · หน้า ", ""],
+    "en": "{0} · Page {1}"
+  },
+  {
+    "parts": ["", " หน่วย"],
+    "en": "{0} units"
+  },
+  {
+    "parts": ["", " · หน้า ", ""],
+    "en": "{0} · Page {1}"
+  },
+  {
+    "parts": ["กราฟ", ""],
+    "en": "Chart: {0}"
+  },
+  {
+    "parts": ["กำลังอ่าน ", "/", ": ", ""],
+    "en": "Reading {0}/{1}: {2}"
+  },
+  {
+    "parts": ["กู้คืนข้อมูล ", " รายการ"],
+    "en": "Restore {0} transactions"
+  },
+  {
+    "parts": ["ข้อมูลล่าสุด ", ""],
+    "en": "Latest data: {0}"
+  },
+  {
+    "parts": ["ค่าธรรมเนียม ", ""],
+    "en": "Fee {0}"
+  },
+  {
+    "parts": ["ดูรายการ ", " จาก ", ""],
+    "en": "View {0} transactions from {1}"
+  },
+  {
+    "parts": ["ตรวจสอบแล้ว ", " ไฟล์"],
+    "en": "{0} files verified"
+  },
+  {
+    "parts": ["นำเข้า ", " รายการแล้ว"],
+    "en": "Imported {0} transactions"
+  },
+  {
+    "parts": ["นำเข้า SCB ", " ไฟล์ ", " รายการแล้ว"],
+    "en": "Imported {0} SCB files and {1} transactions"
+  },
+  {
+    "parts": ["บัญชี ", ""],
+    "en": "Account {0}"
+  },
+  {
+    "parts": ["ปี ", ""],
+    "en": "Year {0}"
+  },
+  {
+    "parts": ["ปี ", ""],
+    "en": "Year {0}"
+  },
+  {
+    "parts": ["ยอด SCB ณ ", ""],
+    "en": "SCB balance as of {0}"
+  },
+  {
+    "parts": ["รวมเฉพาะ ", " บัญชีที่มียอด อีกบัญชียังไม่มีข้อมูล"],
+    "en": "Includes {0} accounts with balances; another account has no data"
+  },
+  {
+    "parts": ["ราคาเอง ", ""],
+    "en": "Manual price {0}"
+  },
+  {
+    "parts": ["ราคาในไฟล์ ", ""],
+    "en": "File price {0}"
+  },
+  {
+    "parts": ["เปรียบเทียบเงินเข้าและเงินออกทุกเดือน รวม ", " เดือน"],
+    "en": "Monthly inflow and outflow comparison across {0} months"
+  },
+  {
+    "parts": ["เปอร์เซ็นต์", ""],
+    "en": "Percentage: {0}"
+  },
+  {
+    "parts": ["แก้ไข ", ""],
+    "en": "Edit {0}"
+  },
+  {
+    "parts": ["แก้ไขบัญชี ", ""],
+    "en": "Edit account {0}"
+  },
+  {
+    "parts": ["แก้ไขบัญชี ", ""],
+    "en": "Edit account {0}"
+  },
+  {
+    "parts": ["แก้ไขสินทรัพย์ ", ""],
+    "en": "Edit asset {0}"
+  },
+  {
+    "parts": ["แก้ไขเป้าหมาย ", ""],
+    "en": "Edit goal {0}"
+  },
+  {
+    "parts": ["แถว ", ": ตรวจ Symbol, Side, Qty, ราคา, สกุลเงิน และวันที่"],
+    "en": "Row {0}: check symbol, side, quantity, price, currency and date"
+  },
+  {
+    "parts": ["แถว ", ": วันที่ รายละเอียด ยอดเงิน หรือประเภทไม่ถูกต้อง"],
+    "en": "Row {0}: invalid date, description, amount or type"
+  },
+  {
+    "parts": ["ไม่พบคอลัมน์ ", ""],
+    "en": "Column {0} not found"
+  },
+  {
+    "parts": ["ไม่พบคอลัมน์ ", " กรุณาใช้ไฟล์ตัวอย่าง"],
+    "en": "Column {0} not found. Use the sample template."
+  }
+]

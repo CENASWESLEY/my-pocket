@@ -1,3 +1,4 @@
+import { uiLocale } from "@/lib/i18n";
 import type { AccountSnapshot, FinancialAccount, FinanceState } from "@/features/finance/types";
 import { validIsoDate } from "@/features/finance/services/csv";
 
@@ -94,7 +95,7 @@ export function isFinancialAccount(value: unknown): value is FinancialAccount {
 
 /** Format a valuation date in the Thai calendar without shifting its calendar day. */
 export function accountDate(iso: string): string {
-  return new Intl.DateTimeFormat("th-TH", {
+  return new Intl.DateTimeFormat(uiLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",

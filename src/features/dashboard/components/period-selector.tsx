@@ -1,8 +1,8 @@
 "use client";
+import { tr, uiLocale, yearOffset } from "@/lib/i18n";
 import { Icon } from "@/components/ui/icon";
 import type { Period } from "@/features/finance/types";
 import { monthLabel } from "@/lib/format";
-
 /** Explicit month/year fields; all-history mode hides controls that do not apply. */
 export function PeriodSelector({
   period,
@@ -25,7 +25,7 @@ export function PeriodSelector({
   );
   const months = Array.from({ length: 12 }, (_, i) => ({
     value: String(i + 1).padStart(2, "0"),
-    label: new Intl.DateTimeFormat("th-TH", { month: "long", timeZone: "UTC" }).format(
+    label: new Intl.DateTimeFormat(uiLocale(), { month: "long", timeZone: "UTC" }).format(
       new Date(Date.UTC(2026, i, 1)),
     ),
   }));
@@ -33,9 +33,9 @@ export function PeriodSelector({
     month = period.month.slice(5, 7);
   const title =
     period.mode === "all"
-      ? "ทุกเดือนที่มีข้อมูล"
+      ? tr("ทุกเดือนที่มีข้อมูล")
       : period.mode === "year"
-        ? `ปี ${Number(year) + 543}`
+        ? tr(`ปี ${Number(year) + yearOffset()}`)
         : monthLabel(period.month);
   function step(direction: number) {
     const d = new Date(
@@ -50,90 +50,107 @@ export function PeriodSelector({
   return (
     <div className="period-controls">
       <div className="period-control-top">
-        <div className="segmented" aria-label="ช่วงเวลาที่แสดง">
-          {(
-            [
-              ["month", "รายเดือน"],
-              ["year", "รายปี"],
-              ["all", "ทั้งหมด"],
-            ] as const
-          ).map(([mode, label]) => (
-            <button
-              key={mode}
-              aria-pressed={period.mode === mode}
-              className={period.mode === mode ? "active" : ""}
-              onClick={() => onChange({ ...period, mode })}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="segmented" aria-label={tr("ช่วงเวลาที่แสดง")}>
+          {tr(
+            (
+              [
+                ["month", tr("รายเดือน")],
+                ["year", tr("รายปี")],
+                ["all", tr("ทั้งหมด")],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                aria-pressed={period.mode === mode}
+                className={period.mode === mode ? "active" : ""}
+                onClick={() => onChange({ ...period, mode })}
+              >
+                {tr(label)}
+              </button>
+            )),
+          )}
         </div>
-        {period.mode !== "all" && (
-          <div className="period-fields">
-            <button
-              className="icon-button"
-              aria-label={period.mode === "month" ? "เดือนก่อนหน้า" : "ปีก่อนหน้า"}
-              disabled={period.mode === "month" ? period.month <= first : year <= first.slice(0, 4)}
-              onClick={() => step(-1)}
-            >
-              <Icon name="left" size={18} />
-            </button>
-            {period.mode === "month" && (
-              <label>
-                เดือน
-                <select
-                  aria-label="เดือนที่แสดง"
-                  value={month}
-                  onChange={(e) => onChange({ ...period, month: `${year}-${e.target.value}` })}
-                >
-                  {months.map((m) => (
-                    <option
-                      key={m.value}
-                      value={m.value}
-                      disabled={`${year}-${m.value}` < first || `${year}-${m.value}` > last}
+        {tr(
+          period.mode !== "all" && (
+            <div className="period-fields">
+              <button
+                className="icon-button"
+                aria-label={tr(period.mode === "month" ? tr("เดือนก่อนหน้า") : tr("ปีก่อนหน้า"))}
+                disabled={
+                  period.mode === "month" ? period.month <= first : year <= first.slice(0, 4)
+                }
+                onClick={() => step(-1)}
+              >
+                <Icon name="left" size={18} />
+              </button>
+              {tr(
+                period.mode === "month" && (
+                  <label>
+                    {tr("Month")}
+                    <select
+                      aria-label={tr("เดือนที่แสดง")}
+                      value={month}
+                      onChange={(e) => onChange({ ...period, month: `${year}-${e.target.value}` })}
                     >
-                      {m.label}
-                    </option>
-                  ))}
+                      {tr(
+                        months.map((m) => (
+                          <option
+                            key={m.value}
+                            value={m.value}
+                            disabled={`${year}-${m.value}` < first || `${year}-${m.value}` > last}
+                          >
+                            {tr(m.label)}
+                          </option>
+                        )),
+                      )}
+                    </select>
+                  </label>
+                ),
+              )}
+              <label>
+                {tr("ปี (พ.ศ.)")}
+                <select
+                  aria-label={tr("ปีที่แสดง")}
+                  value={year}
+                  onChange={(e) => {
+                    const target = `${e.target.value}-${month}`;
+                    onChange({
+                      ...period,
+                      month: target < first ? first : target > last ? last : target,
+                    });
+                  }}
+                >
+                  {tr(
+                    years.map((y) => (
+                      <option key={y} value={y}>
+                        {tr(Number(y) + yearOffset())}
+                      </option>
+                    )),
+                  )}
                 </select>
               </label>
-            )}
-            <label>
-              ปี (พ.ศ.)
-              <select
-                aria-label="ปีที่แสดง"
-                value={year}
-                onChange={(e) => {
-                  const target = `${e.target.value}-${month}`;
-                  onChange({
-                    ...period,
-                    month: target < first ? first : target > last ? last : target,
-                  });
-                }}
+              <button
+                className="icon-button"
+                aria-label={tr(period.mode === "month" ? tr("เดือนถัดไป") : tr("ปีถัดไป"))}
+                disabled={period.mode === "month" ? period.month >= last : year >= last.slice(0, 4)}
+                onClick={() => step(1)}
               >
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {Number(y) + 543}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="icon-button"
-              aria-label={period.mode === "month" ? "เดือนถัดไป" : "ปีถัดไป"}
-              disabled={period.mode === "month" ? period.month >= last : year >= last.slice(0, 4)}
-              onClick={() => step(1)}
-            >
-              <Icon name="right" size={18} />
-            </button>
-          </div>
+                <Icon name="right" size={18} />
+              </button>
+            </div>
+          ),
         )}
       </div>
       <div className="period-selection" role="status">
-        <strong>{title}</strong>
+        <strong>{tr(title)}</strong>
         <span>
-          {count.toLocaleString("th-TH")} รายการ
-          {period.mode === "all" && sorted.length ? ` · ${sorted[0]} ถึง ${sorted.at(-1)}` : ""}
+          {tr(count.toLocaleString(uiLocale()))}
+          {tr(" รายการ")}
+          {tr(
+            period.mode === "all" && sorted.length
+              ? tr(` · ${sorted[0]} ถึง ${sorted.at(-1)}`)
+              : "",
+          )}
         </span>
       </div>
     </div>

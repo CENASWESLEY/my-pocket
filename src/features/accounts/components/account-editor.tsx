@@ -1,11 +1,10 @@
 "use client";
-
+import { tr } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
 import type { AccountSnapshot, FinancialAccount } from "@/features/finance/types";
 import { isFinancialAccount, todayInBangkok } from "../services/accounts";
 import { parseBaht } from "@/lib/format";
-
 /** Edit private metadata and dated valuations without creating bank transactions. */
 export function AccountEditor({
   account,
@@ -32,7 +31,6 @@ export function AccountEditor({
     account.snapshot?.assets !== undefined ? String(account.snapshot.assets / 100) : "",
   );
   const [error, setError] = useState("");
-
   /** Require an exact breakdown when supplied, preserving the dialog on storage failure. */
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -40,7 +38,7 @@ export function AccountEditor({
     if (!statementManaged) {
       const amount = parseBaht(balance);
       if (amount === null) {
-        setError("ระบุยอดตั้งแต่ 0 บาท และทศนิยมไม่เกิน 2 ตำแหน่ง");
+        setError(tr("ระบุยอดตั้งแต่ 0 บาท และทศนิยมไม่เกิน 2 ตำแหน่ง"));
         return;
       }
       snapshot = { balance: amount, asOf, estimated };
@@ -48,7 +46,7 @@ export function AccountEditor({
         const cashAmount = parseBaht(cash),
           assetAmount = parseBaht(assets);
         if (cashAmount === null || assetAmount === null || cashAmount + assetAmount !== amount) {
-          setError("กรอกเงินสดและสินทรัพย์ให้ครบ โดยผลรวมต้องเท่ากับมูลค่ารวมบัญชี");
+          setError(tr("กรอกเงินสดและสินทรัพย์ให้ครบ โดยผลรวมต้องเท่ากับมูลค่ารวมบัญชี"));
           return;
         }
         snapshot.cash = cashAmount;
@@ -57,18 +55,20 @@ export function AccountEditor({
     }
     const next = { ...account, name: name.trim(), number: number.trim(), snapshot };
     if (!isFinancialAccount(next)) {
-      setError("ตรวจชื่อ เลขบัญชี และวันที่ให้ถูกต้อง เลขบัญชีใช้ตัวเลข เว้นวรรค หรือขีดได้");
+      setError(tr("ตรวจชื่อ เลขบัญชี และวันที่ให้ถูกต้อง เลขบัญชีใช้ตัวเลข เว้นวรรค หรือขีดได้"));
       return;
     }
     if (onSave(next)) onClose();
-    else setError("บันทึกไม่ได้ กรุณาตรวจพื้นที่จัดเก็บหรือสำรองข้อมูลก่อนลองใหม่");
+    else setError(tr("บันทึกไม่ได้ กรุณาตรวจพื้นที่จัดเก็บหรือสำรองข้อมูลก่อนลองใหม่"));
   }
-
   return (
-    <Modal title={`แก้ไขบัญชี ${account.provider === "scb" ? "SCB" : "Dime"}`} onClose={onClose}>
+    <Modal
+      title={tr(`แก้ไขบัญชี ${account.provider === "scb" ? "SCB" : "Dime"}`)}
+      onClose={onClose}
+    >
       <form className="form-grid account-form" onSubmit={submit} onChange={() => setError("")}>
         <label className="full">
-          ชื่อบัญชี
+          {tr("ชื่อบัญชี")}
           <input
             autoFocus
             required
@@ -78,94 +78,101 @@ export function AccountEditor({
           />
         </label>
         <label className="full">
-          เลขบัญชี
+          {tr("เลขบัญชี")}
           <input
             inputMode="numeric"
             maxLength={32}
             autoComplete="off"
             value={number}
             onChange={(event) => setNumber(event.target.value)}
-            placeholder="ไม่บังคับ"
+            placeholder={tr("ไม่บังคับ")}
           />
-          <small className="muted">หน้าบัตรจะปิดเลขบัญชีบางส่วนเสมอ</small>
+          <small className="muted">{tr("หน้าบัตรจะปิดเลขบัญชีบางส่วนเสมอ")}</small>
         </label>
-        {statementManaged ? (
-          <p className="account-form-note full">
-            ยอด SCB ใช้ยอดปิดจาก statement ล่าสุด หากต้องการอัปเดตยอด ให้นำเข้าไฟล์ใหม่
-            ชื่อและเลขบัญชีแก้ได้ที่นี่
-          </p>
-        ) : (
-          <>
-            <label>
-              มูลค่ารวมบัญชี (บาท)
-              <input
-                required
-                inputMode="decimal"
-                value={balance}
-                onChange={(event) => setBalance(event.target.value)}
-                placeholder="0.00"
-              />
-            </label>
-            <label>
-              ยอด ณ วันที่
-              <input
-                required
-                type="date"
-                value={asOf}
-                onChange={(event) => setAsOf(event.target.value)}
-              />
-            </label>
-            <label className="account-checkbox full">
-              <input
-                type="checkbox"
-                checked={estimated}
-                onChange={(event) => setEstimated(event.target.checked)}
-              />
-              ยอดนี้เป็นค่าประมาณ
-            </label>
-            {account.provider === "dime" && (
-              <fieldset className="account-breakdown-fields full">
-                <legend>แยกเงินสดและสินทรัพย์ (ไม่บังคับ)</legend>
-                <div className="form-grid">
-                  <label>
-                    เงินสดใน Dime (บาท)
-                    <input
-                      inputMode="decimal"
-                      value={cash}
-                      onChange={(event) => setCash(event.target.value)}
-                      placeholder="ยังไม่ทราบ"
-                    />
-                  </label>
-                  <label>
-                    มูลค่าสินทรัพย์ (บาท)
-                    <input
-                      inputMode="decimal"
-                      value={assets}
-                      onChange={(event) => setAssets(event.target.value)}
-                      placeholder="ยังไม่ทราบ"
-                    />
-                  </label>
-                </div>
-                <small className="muted">
-                  ถ้าระบุ ต้องกรอกทั้งคู่และรวมกันเท่ากับมูลค่ารวมบัญชี
-                </small>
-              </fieldset>
-            )}
+        {tr(
+          statementManaged ? (
             <p className="account-form-note full">
-              การอัปเดตยอดนี้ไม่เพิ่มธุรกรรม และไม่แก้รายการรายรับรายจ่ายเดิม
+              {tr(
+                "ยอด SCB ใช้ยอดปิดจาก statement ล่าสุด หากต้องการอัปเดตยอด ให้นำเข้าไฟล์ใหม่ ชื่อและเลขบัญชีแก้ได้ที่นี่",
+              )}
             </p>
-          </>
+          ) : (
+            <>
+              <label>
+                {tr("มูลค่ารวมบัญชี (บาท)")}
+                <input
+                  required
+                  inputMode="decimal"
+                  value={balance}
+                  onChange={(event) => setBalance(event.target.value)}
+                  placeholder={tr("0.00")}
+                />
+              </label>
+              <label>
+                {tr("ยอด ณ วันที่")}
+                <input
+                  required
+                  type="date"
+                  value={asOf}
+                  onChange={(event) => setAsOf(event.target.value)}
+                />
+              </label>
+              <label className="account-checkbox full">
+                <input
+                  type="checkbox"
+                  checked={estimated}
+                  onChange={(event) => setEstimated(event.target.checked)}
+                />
+                {tr("ยอดนี้เป็นค่าประมาณ")}
+              </label>
+              {tr(
+                account.provider === "dime" && (
+                  <fieldset className="account-breakdown-fields full">
+                    <legend>{tr("แยกเงินสดและสินทรัพย์ (ไม่บังคับ)")}</legend>
+                    <div className="form-grid">
+                      <label>
+                        {tr("เงินสดใน Dime (บาท)")}
+                        <input
+                          inputMode="decimal"
+                          value={cash}
+                          onChange={(event) => setCash(event.target.value)}
+                          placeholder={tr("ยังไม่ทราบ")}
+                        />
+                      </label>
+                      <label>
+                        {tr("มูลค่าสินทรัพย์ (บาท)")}
+                        <input
+                          inputMode="decimal"
+                          value={assets}
+                          onChange={(event) => setAssets(event.target.value)}
+                          placeholder={tr("ยังไม่ทราบ")}
+                        />
+                      </label>
+                    </div>
+                    <small className="muted">
+                      {tr("ถ้าระบุ ต้องกรอกทั้งคู่และรวมกันเท่ากับมูลค่ารวมบัญชี")}
+                    </small>
+                  </fieldset>
+                ),
+              )}
+              <p className="account-form-note full">
+                {tr("การอัปเดตยอดนี้ไม่เพิ่มธุรกรรม และไม่แก้รายการรายรับรายจ่ายเดิม")}
+              </p>
+            </>
+          ),
         )}
-        {error && (
-          <p className="error-message full" role="alert">
-            {error}
-          </p>
+        {tr(
+          error && (
+            <p className="error-message full" role="alert">
+              {tr(error)}
+            </p>
+          ),
         )}
         <div className="modal-actions full">
           <button className="button secondary" type="button" onClick={onClose}>
-            ยกเลิก
+            {tr("ยกเลิก")}
           </button>
-          <button className="button primary">บันทึกบัญชี</button>
+          <button className="button primary">{tr("บันทึกบัญชี")}</button>
         </div>
       </form>
     </Modal>

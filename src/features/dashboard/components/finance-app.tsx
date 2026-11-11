@@ -1,5 +1,5 @@
 "use client";
-
+import { tr, yearOffset, LANGUAGE_KEY, setUiLanguage, type Language } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { NAVIGATION, THEME_KEY, GLASS_KEY, DEMO_MONTH } from "@/features/finance/config";
@@ -33,46 +33,53 @@ import { AccountsWorkspace } from "@/features/accounts/components/accounts-works
 import { OverviewChart } from "./overview-chart";
 import { StatementReport } from "@/features/import/components/statement-report";
 import { PeriodSelector } from "./period-selector";
-
-const SECTION_TITLES: Record<Section, { title: string; description: string }> = {
+const SECTION_TITLES: Record<
+  Section,
+  {
+    title: string;
+    description: string;
+  }
+> = {
   overview: {
-    title: "เงินของคุณ ไปที่ไหนบ้าง",
-    description: "มองภาพรวมให้ชัด แล้ววางแผนในแบบของคุณ",
+    title: tr("เงินของคุณ ไปที่ไหนบ้าง"),
+    description: tr("มองภาพรวมให้ชัด แล้ววางแผนในแบบของคุณ"),
   },
   accounts: {
-    title: "บัญชีของฉัน",
-    description: "เงินในธนาคารและบัญชีลงทุน มองเห็นในที่เดียว",
+    title: tr("บัญชีของฉัน"),
+    description: tr("เงินในธนาคารและบัญชีลงทุน มองเห็นในที่เดียว"),
   },
   transactions: {
-    title: "ทุกรายการ มีเรื่องราว",
-    description: "ตรวจทาน จัดหมวด และบันทึกรายละเอียดที่สำคัญ",
+    title: tr("ทุกรายการ มีเรื่องราว"),
+    description: tr("ตรวจทาน จัดหมวด และบันทึกรายละเอียดที่สำคัญ"),
   },
   analytics: {
-    title: "เข้าใจเงิน เข้าใจตัวเอง",
-    description: "เห็นพฤติกรรมวันนี้ เพื่อวางแผนวันข้างหน้า",
+    title: tr("เข้าใจเงิน เข้าใจตัวเอง"),
+    description: tr("เห็นพฤติกรรมวันนี้ เพื่อวางแผนวันข้างหน้า"),
   },
-  budget: { title: "ให้เงินทุกส่วน มีหน้าที่", description: "แผนของคุณ เปลี่ยนได้ตามจังหวะชีวิต" },
+  budget: {
+    title: tr("ให้เงินทุกส่วน มีหน้าที่"),
+    description: tr("แผนของคุณ เปลี่ยนได้ตามจังหวะชีวิต"),
+  },
   goals: {
-    title: "เก็บวันนี้ เพื่อวันของคุณ",
-    description: "เป้าหมายเล็กหรือใหญ่ เริ่มจากก้าวต่อไป",
+    title: tr("เก็บวันนี้ เพื่อวันของคุณ"),
+    description: tr("เป้าหมายเล็กหรือใหญ่ เริ่มจากก้าวต่อไป"),
   },
   investments: {
-    title: "มองพอร์ต ในภาพเดียว",
-    description: "แยกเงินต้น มูลค่า และเงินลงทุนให้ชัดเจน",
+    title: tr("มองพอร์ต ในภาพเดียว"),
+    description: tr("แยกเงินต้น มูลค่า และเงินลงทุนให้ชัดเจน"),
   },
-  import: { title: "นำเข้าข้อมูล", description: "เริ่มจากไฟล์ แล้วตรวจทานก่อนบันทึก" },
+  import: { title: tr("นำเข้าข้อมูล"), description: tr("เริ่มจากไฟล์ แล้วตรวจทานก่อนบันทึก") },
   settings: {
-    title: "จัดพื้นที่ ให้เป็นของคุณ",
-    description: "สำรองข้อมูลและปรับการใช้งานได้ที่นี่",
+    title: tr("จัดพื้นที่ ให้เป็นของคุณ"),
+    description: tr("สำรองข้อมูลและปรับการใช้งานได้ที่นี่"),
   },
 };
-
 function Brand() {
   return (
-    <span className="markpocket-wordmark" aria-label="MarkPocket · เงินของมาร์ค">
-      <span>Mark</span>
+    <span className="markpocket-wordmark" aria-label={tr("MarkPocket \u00B7 เงินของมาร์ค")}>
+      <span>{tr("Mark")}</span>
       <span>
-        Pocket
+        {tr("Pocket")}
         <svg viewBox="0 0 34 12" aria-hidden="true">
           <path d="M2 1v3c0 9 30 9 30 0V1" />
         </svg>
@@ -80,9 +87,33 @@ function Brand() {
     </span>
   );
 }
-
 /** Compose feature modules; presentation state stays separate from finance records. */
 export function FinanceApp() {
+  const [language, setLanguage] = useState<Language>("th");
+  const [languageReady, setLanguageReady] = useState(false);
+  function changeLanguage(next: Language) {
+    setUiLanguage(next);
+    setLanguage(next);
+  }
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(LANGUAGE_KEY);
+      if (saved === "en" || saved === "th") changeLanguage(saved);
+    } catch {
+      /* Language can still be changed without storage. */
+    }
+    setLanguageReady(true);
+  }, []);
+  useEffect(() => {
+    if (!languageReady) return;
+    document.documentElement.lang = language;
+    document.title = language === "en" ? "MarkPocket — Mark's money" : "MarkPocket — เงินของมาร์ค";
+    try {
+      localStorage.setItem(LANGUAGE_KEY, language);
+    } catch {
+      /* Optional preference. */
+    }
+  }, [language, languageReady]);
   const { state, ready, update, storageError } = useFinance();
   const [section, setSection] = useState<Section>("overview"),
     [theme, setTheme] = useState<Theme>("light"),
@@ -107,7 +138,6 @@ export function FinanceApp() {
   const flows = useMemo(() => externalCashflow(transactions), [transactions]);
   const chart = useMemo(() => dailyBalances(state, period), [state, period]);
   const latest = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date))[0]?.date;
-
   // Hydrate into the latest actual data month once, without resetting user filters after edits.
   useEffect(() => {
     if (!ready || periodInitialized.current) return;
@@ -119,7 +149,6 @@ export function FinanceApp() {
         mode: state.statements?.length ? "all" : "month",
       }));
   }, [ready, latest, state.statements]);
-
   useEffect(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -169,7 +198,6 @@ export function FinanceApp() {
     const timer = setTimeout(() => setToast(""), 3500);
     return () => clearTimeout(timer);
   }, [toast]);
-
   /** Navigate through browser-visible locations and close the small-screen menu. */
   function navigate(next: Section) {
     setSection(next);
@@ -178,7 +206,7 @@ export function FinanceApp() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   /** Persist an aggregate and announce success only after browser storage succeeds. */
-  function commit(next: FinanceState, message = "บันทึกข้อมูลแล้ว"): boolean {
+  function commit(next: FinanceState, message = tr("บันทึกข้อมูลแล้ว")): boolean {
     const saved = update(next);
     if (saved) setToast(message);
     return saved;
@@ -206,7 +234,7 @@ export function FinanceApp() {
             item.id === transaction.id ? transaction : item,
           ),
         },
-        "แก้ไขรายการและอัปเดตยอดรวมแล้ว",
+        tr("แก้ไขรายการและอัปเดตยอดรวมแล้ว"),
       )
     )
       setEditing(null);
@@ -220,7 +248,7 @@ export function FinanceApp() {
     if (
       commit(
         { ...base, transactions: [...base.transactions, ...items] },
-        `นำเข้า ${items.length} รายการแล้ว`,
+        tr(`นำเข้า ${items.length} รายการแล้ว`),
       )
     ) {
       setPeriod({
@@ -234,9 +262,8 @@ export function FinanceApp() {
   }
   /** Update the salary plan only after its form passes financial validation. */
   function saveBudget(next: FinanceState) {
-    if (commit(next, "บันทึกแผนแบ่งเงินเดือนแล้ว")) setBudgetOpen(false);
+    if (commit(next, tr("บันทึกแผนแบ่งเงินเดือนแล้ว"))) setBudgetOpen(false);
   }
-
   /** Commit fully reconciled SCB files into a clean personal workspace. */
   function importStatements(items: Transaction[], statements: StatementRecord[]) {
     const base =
@@ -252,52 +279,55 @@ export function FinanceApp() {
       statements: combined,
       openingBalance: combined[0].openingBalance,
     };
-    if (commit(next, `นำเข้า SCB ${statements.length} ไฟล์ ${items.length} รายการแล้ว`)) {
+    if (commit(next, tr(`นำเข้า SCB ${statements.length} ไฟล์ ${items.length} รายการแล้ว`))) {
       setPeriod({ mode: "all", month: combined.at(-1)!.periodEnd.slice(0, 7) });
       navigate("overview");
     }
   }
-
   const title = SECTION_TITLES[section];
   const showPeriod = ["overview", "transactions", "analytics", "budget"].includes(section);
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">
-        ข้ามไปเนื้อหา
+        {tr("ข้ามไปเนื้อหา")}
       </a>
       <aside className="sidebar">
         <a
           className="brand"
           href="#overview"
           onClick={() => navigate("overview")}
-          aria-label="MarkPocket ภาพรวม · เงินของมาร์ค"
+          aria-label={tr("MarkPocket ภาพรวม \u00B7 เงินของมาร์ค")}
         >
           <Brand />
         </a>
-        <div className="workspace-label">พื้นที่การเงินของคุณ</div>
-        <nav className="desktop-nav" aria-label="เมนูหลัก">
-          {NAVIGATION.map((item) => (
-            <button
-              className={section === item.id ? "nav-item active" : "nav-item"}
-              key={item.id}
-              onClick={() => navigate(item.id)}
-              aria-current={section === item.id ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-              {item.id === "transactions" &&
-                state.transactions.some((transaction) => !transaction.reviewed) && (
-                  <span className="nav-dot" />
+        <div className="workspace-label">{tr("พื้นที่การเงินของคุณ")}</div>
+        <nav className="desktop-nav" aria-label={tr("เมนูหลัก")}>
+          {tr(
+            NAVIGATION.map((item) => (
+              <button
+                className={section === item.id ? "nav-item active" : "nav-item"}
+                key={item.id}
+                onClick={() => navigate(item.id)}
+                aria-current={section === item.id ? "page" : undefined}
+              >
+                <Icon name={item.icon} />
+                <span>{tr(item.label)}</span>
+                {tr(
+                  item.id === "transactions" &&
+                    state.transactions.some((transaction) => !transaction.reviewed) && (
+                      <span className="nav-dot" />
+                    ),
                 )}
-            </button>
-          ))}
+              </button>
+            )),
+          )}
         </nav>
         <div className="sidebar-bottom">
           <div className="local-note">
             <Icon name="shield" size={18} />
             <div>
-              <strong>พื้นที่ส่วนตัว</strong>
-              <span>ข้อมูลเก็บในเบราว์เซอร์นี้</span>
+              <strong>{tr("พื้นที่ส่วนตัว")}</strong>
+              <span>{tr("ข้อมูลเก็บในเบราว์เซอร์นี้")}</span>
             </div>
           </div>
           <button
@@ -305,14 +335,16 @@ export function FinanceApp() {
             onClick={() => navigate("settings")}
           >
             <Icon name="settings" />
-            <span>ตั้งค่าและสำรองข้อมูล</span>
+            <span>{tr("ตั้งค่าและสำรองข้อมูล")}</span>
           </button>
           <div className="profile">
-            <span className="avatar">M</span>
+            <span className="avatar">{tr("M")}</span>
             <div>
-              <strong>My personal space</strong>
+              <strong>{tr("My personal space")}</strong>
               <span>
-                {state.mode === "demo" ? "กำลังลองข้อมูลตัวอย่าง" : "พื้นที่ข้อมูลของฉัน"}
+                {tr(
+                  state.mode === "demo" ? tr("กำลังลองข้อมูลตัวอย่าง") : tr("พื้นที่ข้อมูลของฉัน"),
+                )}
               </span>
             </div>
             <Icon name="down" size={15} />
@@ -322,9 +354,11 @@ export function FinanceApp() {
       <div className="main-shell">
         <header className="topbar">
           <div className="breadcrumb">
-            <span>พื้นที่ส่วนตัว</span>
+            <span>{tr("พื้นที่ส่วนตัว")}</span>
             <Icon name="right" size={14} />
-            <strong>{NAVIGATION.find((item) => item.id === section)?.label ?? "ตั้งค่า"}</strong>
+            <strong>
+              {tr(NAVIGATION.find((item) => item.id === section)?.label ?? tr("ตั้งค่า"))}
+            </strong>
           </div>
           <a className="mobile-brand" href="#overview" onClick={() => navigate("overview")}>
             <Brand />
@@ -332,26 +366,36 @@ export function FinanceApp() {
           <div className="header-actions">
             <span className={`data-badge ${state.mode === "personal" ? "personal" : ""}`}>
               <span />
-              {state.mode === "demo"
-                ? state.investmentLedger?.entries.length
-                  ? "พอร์ตจริง · เงินสดตัวอย่าง"
-                  : "ข้อมูลตัวอย่าง"
-                : "ข้อมูลของฉัน"}
+              {tr(
+                state.mode === "demo"
+                  ? state.investmentLedger?.entries.length
+                    ? tr("พอร์ตจริง \u00B7 เงินสดตัวอย่าง")
+                    : tr("ข้อมูลตัวอย่าง")
+                  : tr("ข้อมูลของฉัน"),
+              )}
             </span>
             <span className="header-divider" />
             <button
+              className="language-toggle"
+              onClick={() => changeLanguage(language === "th" ? "en" : "th")}
+              aria-label={language === "th" ? "เปลี่ยนเป็นภาษาอังกฤษ" : "Switch to Thai"}
+              title={language === "th" ? "English" : "Switch to Thai"}
+            >
+              {language.toUpperCase()}
+            </button>
+            <button
               className="glass-toggle"
-              aria-label="Liquid Glass"
+              aria-label={tr("Liquid Glass")}
               aria-pressed={glass}
-              title={glass ? "ปิด Liquid Glass" : "เปิด Liquid Glass"}
+              title={tr(glass ? tr("ปิด Liquid Glass") : tr("เปิด Liquid Glass"))}
               onClick={() => setGlass(!glass)}
             >
               <Icon name="sparkles" size={18} />
-              <span>Liquid Glass</span>
+              <span>{tr("Liquid Glass")}</span>
             </button>
             <button
               className="icon-button privacy-toggle"
-              aria-label={hidden ? "แสดงจำนวนเงิน" : "ซ่อนจำนวนเงิน"}
+              aria-label={tr(hidden ? tr("แสดงจำนวนเงิน") : tr("ซ่อนจำนวนเงิน"))}
               aria-pressed={hidden}
               onClick={() => setHidden(!hidden)}
             >
@@ -359,320 +403,393 @@ export function FinanceApp() {
             </button>
             <button
               className="icon-button"
-              aria-label={theme === "light" ? "เปลี่ยนเป็นโหมดดำ" : "เปลี่ยนเป็นโหมดขาว"}
+              aria-label={tr(
+                theme === "light" ? tr("เปลี่ยนเป็นโหมดดำ") : tr("เปลี่ยนเป็นโหมดขาว"),
+              )}
               onClick={() => setTheme(theme === "light" ? "dark" : "light")}
             >
               <Icon name={theme === "light" ? "moon" : "sun"} size={19} />
             </button>
-            <span className="avatar small-avatar">M</span>
+            <span className="avatar small-avatar">{tr("M")}</span>
           </div>
         </header>
         <main id="main-content" className="main-content">
           <div className="page-heading">
             <div>
               <div className="date-eyebrow">
-                {showPeriod
-                  ? period.mode === "all"
-                    ? "ข้อมูลทั้งหมดที่มี"
-                    : period.mode === "year"
-                      ? `ปี ${Number(period.month.slice(0, 4)) + 543}`
-                      : monthLabel(period.month)
-                  : "พื้นที่ของคุณ"}
+                {tr(
+                  showPeriod
+                    ? period.mode === "all"
+                      ? tr("ข้อมูลทั้งหมดที่มี")
+                      : period.mode === "year"
+                        ? tr(`ปี ${Number(period.month.slice(0, 4)) + yearOffset()}`)
+                        : monthLabel(period.month)
+                    : tr("พื้นที่ของคุณ"),
+                )}
               </div>
-              <h1>{title.title}</h1>
-              <p>{title.description}</p>
+              <h1>{tr(title.title)}</h1>
+              <p>{tr(title.description)}</p>
             </div>
-            {section !== "investments" && (
-              <button
-                className="button primary import-action"
-                aria-label="นำเข้า Statement"
-                onClick={() => navigate("import")}
-              >
-                <Icon name="upload" size={17} />
-                <span>นำเข้า Statement</span>
-              </button>
+            {tr(
+              section !== "investments" && (
+                <button
+                  className="button primary import-action"
+                  aria-label={tr("นำเข้า Statement")}
+                  onClick={() => navigate("import")}
+                >
+                  <Icon name="upload" size={17} />
+                  <span>{tr("นำเข้า Statement")}</span>
+                </button>
+              ),
             )}
           </div>
-          {showPeriod && (
-            <PeriodSelector
-              period={period}
-              count={transactions.length}
-              dates={[
-                ...state.transactions.map((item) => item.date),
-                ...(state.statements ?? []).flatMap((item) => [item.periodStart, item.periodEnd]),
-              ]}
-              onChange={setPeriod}
-            />
+          {tr(
+            showPeriod && (
+              <PeriodSelector
+                period={period}
+                count={transactions.length}
+                dates={[
+                  ...state.transactions.map((item) => item.date),
+                  ...(state.statements ?? []).flatMap((item) => [item.periodStart, item.periodEnd]),
+                ]}
+                onChange={setPeriod}
+              />
+            ),
           )}
-          {storageError && (
-            <div className="error-message" role="alert">
-              {storageError}
-            </div>
+          {tr(
+            storageError && (
+              <div className="error-message" role="alert">
+                {tr(storageError)}
+              </div>
+            ),
           )}
-          {!ready ? (
-            <div className="loading-state" role="status">
-              กำลังเปิดพื้นที่การเงินของคุณ…
-            </div>
-          ) : (
-            <>
-              {section === "overview" && (
-                <>
-                  <div className="metrics">
-                    <Metric
-                      label="เงินเข้า · ไม่รวมโอนภายใน"
-                      value={flows.externalIn}
-                      hidden={hidden}
-                      icon="incoming"
-                      note={
-                        state.statements?.length
-                          ? "รับจากภายนอก ยังมีรายการรอจัดหมวด"
-                          : "รายได้ในช่วงที่เลือก"
-                      }
-                      positive
-                    />
-                    <Metric
-                      label="เงินออก · ไม่รวมโอนภายใน"
-                      value={flows.externalOut}
-                      hidden={hidden}
-                      icon="outgoing"
-                      tone="negative"
-                      note={
-                        state.statements?.length
-                          ? "จ่ายออกภายนอก รวมลงทุนและรายการรอจัดหมวด"
-                          : "รวมใช้จ่ายและลงทุน ไม่รวมย้ายเงินของตัวเอง"
-                      }
-                    />
-                    <Metric
-                      label={state.statements?.length ? "ยอดเงินสดท้ายช่วง" : "จัดสรรลงทุนจริง"}
-                      value={
-                        state.statements?.length
-                          ? (chart.at(-1)?.balance ?? state.openingBalance)
-                          : summary.investment
-                      }
-                      hidden={hidden}
-                      icon="trending"
-                      tone={state.statements?.length ? "closing-balance" : "negative"}
-                      note={
-                        state.statements?.length
-                          ? "ตรวจเทียบยอดคงเหลือกับธนาคารแล้ว"
-                          : "เงินที่เคลื่อนจากเงินสดไปลงทุน"
-                      }
-                    />
-                    <Metric
-                      label="เงินเหลือในช่วงนี้"
-                      value={flows.externalNet}
-                      hidden={hidden}
-                      icon="wallet"
-                      tone="remaining"
-                      note={
-                        state.statements?.length
-                          ? "รับจากภายนอก − จ่ายภายนอก ไม่รวมโอนภายใน"
-                          : "เงินเข้า − เงินออก ไม่รวมโอนภายใน"
-                      }
-                    />
-                  </div>
-                  <OverviewChart data={chart} transactions={transactions} hidden={hidden} />
-                  {!!state.statements?.length && (
-                    <div className="info-note">
-                      <Icon name="help" />
-                      <p>
-                        หมวดทั้งหมดเป็นข้อเสนอเบื้องต้น · เงินเข้าที่ยังไม่ทราบวัตถุประสงค์{" "}
-                        {money(summary.unclassifiedIn, hidden, true)} ·
-                        เงินออกที่ยังไม่ทราบวัตถุประสงค์{" "}
-                        {money(summary.unclassifiedOut, hidden, true)} · ข้อมูลถึง{" "}
-                        {state.statements.at(-1)?.periodEnd}
-                      </p>
-                    </div>
-                  )}
-                  {summary.pending > 0 && (
-                    <button className="review-callout" onClick={() => navigate("transactions")}>
-                      <span className="review-icon">
-                        <Icon name="sparkles" size={17} />
-                      </span>
-                      <span>
-                        <strong>อีก {summary.pending} รายการ รอคุณช่วยดู</strong>
-                        <small>ตรวจหมวดให้ถูก แล้วภาพรวมจะแม่นยำขึ้น</small>
-                      </span>
-                      <span className="review-link">
-                        ตรวจรายการ <Icon name="right" size={16} />
-                      </span>
-                    </button>
-                  )}
-                  {!!state.statements?.length && (
-                    <StatementReport
-                      cards
-                      statements={state.statements}
-                      transactions={state.transactions}
-                      hidden={hidden}
-                      onSelect={(month) => {
-                        setPeriod({ mode: "month", month });
-                        navigate("transactions");
-                      }}
-                    />
-                  )}
-                </>
-              )}
-              {section === "accounts" && (
-                <AccountsWorkspace
-                  state={state}
-                  hidden={hidden}
-                  onSave={(accounts) => commit({ ...state, accounts }, "บันทึกข้อมูลบัญชีแล้ว")}
-                  onNavigate={navigate}
-                  onEditTransaction={setEditing}
-                />
-              )}
-              {section === "transactions" && (
-                <>
-                  <div className="section-actions">
-                    <p className="muted">เลือกดินสอเพื่อแก้รายการและเพิ่มโน้ต</p>
-                    <button
-                      className="button secondary"
-                      onClick={() =>
-                        setEditing({
-                          id: crypto.randomUUID(),
-                          date: `${period.month}-01`,
-                          description: "",
-                          amount: 0,
-                          kind: "expense",
-                          categoryId: "uncategorized",
-                          note: "",
-                          reviewed: false,
-                          accountId: "manual",
-                          source: "manual",
-                        })
-                      }
-                    >
-                      <Icon name="plus" size={16} />
-                      เพิ่มรายการ
-                    </button>
-                  </div>
-                  <TransactionList
-                    groupByMonth={period.mode !== "month"}
-                    transactions={transactions}
-                    hidden={hidden}
-                    onEdit={setEditing}
-                  />
-                </>
-              )}
-              {section === "analytics" && (
-                <AnalyticsWorkspace
-                  period={period}
-                  onMonthSelect={(month) => setPeriod({ mode: "month", month })}
-                  onEdit={setEditing}
-                  transactions={transactions}
-                  allTransactions={state.transactions}
-                  coverageDates={(state.statements ?? []).flatMap((item) => [
-                    item.periodStart,
-                    item.periodEnd,
-                  ])}
-                  hidden={hidden}
-                />
-              )}
-              {section === "budget" && (
-                <>
-                  <div className="budget-layout">
-                    <AllocationPanel
+          {tr(
+            !ready ? (
+              <div className="loading-state" role="status">
+                {tr("กำลังเปิดพื้นที่การเงินของคุณ\u2026")}
+              </div>
+            ) : (
+              <>
+                {tr(
+                  section === "overview" && (
+                    <>
+                      <div className="metrics">
+                        <Metric
+                          label="เงินเข้า · ไม่รวมโอนภายใน"
+                          value={flows.externalIn}
+                          hidden={hidden}
+                          icon="incoming"
+                          note={
+                            state.statements?.length
+                              ? tr("รับจากภายนอก ยังมีรายการรอจัดหมวด")
+                              : tr("รายได้ในช่วงที่เลือก")
+                          }
+                          positive
+                        />
+                        <Metric
+                          label="เงินออก · ไม่รวมโอนภายใน"
+                          value={flows.externalOut}
+                          hidden={hidden}
+                          icon="outgoing"
+                          tone="negative"
+                          note={
+                            state.statements?.length
+                              ? tr("จ่ายออกภายนอก รวมลงทุนและรายการรอจัดหมวด")
+                              : tr("รวมใช้จ่ายและลงทุน ไม่รวมย้ายเงินของตัวเอง")
+                          }
+                        />
+                        <Metric
+                          label={
+                            state.statements?.length
+                              ? tr("ยอดเงินสดท้ายช่วง")
+                              : tr("จัดสรรลงทุนจริง")
+                          }
+                          value={
+                            state.statements?.length
+                              ? (chart.at(-1)?.balance ?? state.openingBalance)
+                              : summary.investment
+                          }
+                          hidden={hidden}
+                          icon="trending"
+                          tone={state.statements?.length ? "closing-balance" : "negative"}
+                          note={
+                            state.statements?.length
+                              ? tr("ตรวจเทียบยอดคงเหลือกับธนาคารแล้ว")
+                              : tr("เงินที่เคลื่อนจากเงินสดไปลงทุน")
+                          }
+                        />
+                        <Metric
+                          label="เงินเหลือในช่วงนี้"
+                          value={flows.externalNet}
+                          hidden={hidden}
+                          icon="wallet"
+                          tone="remaining"
+                          note={
+                            state.statements?.length
+                              ? tr("รับจากภายนอก \u2212 จ่ายภายนอก ไม่รวมโอนภายใน")
+                              : tr("เงินเข้า \u2212 เงินออก ไม่รวมโอนภายใน")
+                          }
+                        />
+                      </div>
+                      <OverviewChart data={chart} transactions={transactions} hidden={hidden} />
+                      {tr(
+                        !!state.statements?.length && (
+                          <div className="info-note">
+                            <Icon name="help" />
+                            <p>
+                              {tr(
+                                "หมวดทั้งหมดเป็นข้อเสนอเบื้องต้น \u00B7 เงินเข้าที่ยังไม่ทราบวัตถุประสงค์",
+                              )}
+                              {tr(" ")}
+                              {tr(money(summary.unclassifiedIn, hidden, true))}
+                              {tr(" \u00B7 เงินออกที่ยังไม่ทราบวัตถุประสงค์")}
+                              {tr(" ")}
+                              {tr(money(summary.unclassifiedOut, hidden, true))}
+                              {tr(" \u00B7 ข้อมูลถึง")}
+                              {tr(" ")}
+                              {tr(state.statements.at(-1)?.periodEnd)}
+                            </p>
+                          </div>
+                        ),
+                      )}
+                      {tr(
+                        summary.pending > 0 && (
+                          <button
+                            className="review-callout"
+                            onClick={() => navigate("transactions")}
+                          >
+                            <span className="review-icon">
+                              <Icon name="sparkles" size={17} />
+                            </span>
+                            <span>
+                              <strong>
+                                {tr("อีก ")}
+                                {tr(summary.pending)}
+                                {tr(" รายการ รอคุณช่วยดู")}
+                              </strong>
+                              <small>{tr("ตรวจหมวดให้ถูก แล้วภาพรวมจะแม่นยำขึ้น")}</small>
+                            </span>
+                            <span className="review-link">
+                              {tr("ตรวจรายการ ")}
+                              <Icon name="right" size={16} />
+                            </span>
+                          </button>
+                        ),
+                      )}
+                      {tr(
+                        !!state.statements?.length && (
+                          <StatementReport
+                            cards
+                            statements={state.statements}
+                            transactions={state.transactions}
+                            hidden={hidden}
+                            onSelect={(month) => {
+                              setPeriod({ mode: "month", month });
+                              navigate("transactions");
+                            }}
+                          />
+                        ),
+                      )}
+                    </>
+                  ),
+                )}
+                {tr(
+                  section === "accounts" && (
+                    <AccountsWorkspace
                       state={state}
-                      transactions={monthlyTransactions}
                       hidden={hidden}
-                      onEdit={() => setBudgetOpen(true)}
-                      detailed
+                      onSave={(accounts) =>
+                        commit({ ...state, accounts }, tr("บันทึกข้อมูลบัญชีแล้ว"))
+                      }
+                      onNavigate={navigate}
+                      onEditTransaction={setEditing}
                     />
-                    <section className="panel">
-                      <div className="panel-heading">
-                        <div>
-                          <h2>ภาระที่ควรเตรียมไว้</h2>
-                          <p>รายการหมวดที่อยู่อาศัย บิล และสุขภาพ · {monthLabel(period.month)}</p>
-                        </div>
-                        <Icon name="receipt" />
+                  ),
+                )}
+                {tr(
+                  section === "transactions" && (
+                    <>
+                      <div className="section-actions">
+                        <p className="muted">{tr("เลือกดินสอเพื่อแก้รายการและเพิ่มโน้ต")}</p>
+                        <button
+                          className="button secondary"
+                          onClick={() =>
+                            setEditing({
+                              id: crypto.randomUUID(),
+                              date: `${period.month}-01`,
+                              description: "",
+                              amount: 0,
+                              kind: "expense",
+                              categoryId: "uncategorized",
+                              note: "",
+                              reviewed: false,
+                              accountId: "manual",
+                              source: "manual",
+                            })
+                          }
+                        >
+                          <Icon name="plus" size={16} />
+                          {tr("เพิ่มรายการ")}
+                        </button>
                       </div>
-                      <div className="fixed-costs">
-                        {monthlyTransactions
-                          .filter(
-                            (item) =>
-                              item.kind === "expense" &&
-                              ["housing", "bills", "health"].includes(item.categoryId),
-                          )
-                          .map((item) => (
-                            <button key={item.id} onClick={() => setEditing(item)}>
-                              <span>{item.description}</span>
-                              <strong>{money(item.amount, hidden)}</strong>
-                              <Icon name="edit" size={15} />
-                            </button>
-                          ))}
+                      <TransactionList
+                        groupByMonth={period.mode !== "month"}
+                        transactions={transactions}
+                        hidden={hidden}
+                        onEdit={setEditing}
+                      />
+                    </>
+                  ),
+                )}
+                {tr(
+                  section === "analytics" && (
+                    <AnalyticsWorkspace
+                      period={period}
+                      onMonthSelect={(month) => setPeriod({ mode: "month", month })}
+                      onEdit={setEditing}
+                      transactions={transactions}
+                      allTransactions={state.transactions}
+                      coverageDates={(state.statements ?? []).flatMap((item) => [
+                        item.periodStart,
+                        item.periodEnd,
+                      ])}
+                      hidden={hidden}
+                    />
+                  ),
+                )}
+                {tr(
+                  section === "budget" && (
+                    <>
+                      <div className="budget-layout">
+                        <AllocationPanel
+                          state={state}
+                          transactions={monthlyTransactions}
+                          hidden={hidden}
+                          onEdit={() => setBudgetOpen(true)}
+                          detailed
+                        />
+                        <section className="panel">
+                          <div className="panel-heading">
+                            <div>
+                              <h2>{tr("ภาระที่ควรเตรียมไว้")}</h2>
+                              <p>
+                                {tr("รายการหมวดที่อยู่อาศัย บิล และสุขภาพ \u00B7 ")}
+                                {tr(monthLabel(period.month))}
+                              </p>
+                            </div>
+                            <Icon name="receipt" />
+                          </div>
+                          <div className="fixed-costs">
+                            {tr(
+                              monthlyTransactions
+                                .filter(
+                                  (item) =>
+                                    item.kind === "expense" &&
+                                    ["housing", "bills", "health"].includes(item.categoryId),
+                                )
+                                .map((item) => (
+                                  <button key={item.id} onClick={() => setEditing(item)}>
+                                    <span>
+                                      {item.source === "demo"
+                                        ? tr(item.description)
+                                        : item.description}
+                                    </span>
+                                    <strong>{tr(money(item.amount, hidden))}</strong>
+                                    <Icon name="edit" size={15} />
+                                  </button>
+                                )),
+                            )}
+                          </div>
+                          <p className="source-note">
+                            {tr(
+                              "แผนนี้เป็นเป้าหมายการจัดสรร การกันเงินในแผนไม่ได้หมายความว่ามีการโอนเงินจริง",
+                            )}
+                          </p>
+                        </section>
                       </div>
-                      <p className="source-note">
-                        แผนนี้เป็นเป้าหมายการจัดสรร การกันเงินในแผนไม่ได้หมายความว่ามีการโอนเงินจริง
-                      </p>
-                    </section>
-                  </div>
-                </>
-              )}
-              {section === "goals" && (
-                <GoalsWorkspace
-                  goals={state.goals}
-                  hidden={hidden}
-                  onSave={(goals) => commit({ ...state, goals }, "บันทึกเป้าหมายแล้ว")}
-                />
-              )}
-              {section === "investments" && (
-                <InvestmentWorkspace
-                  ledger={state.investmentLedger}
-                  holdings={state.holdings}
-                  hidden={hidden}
-                  onSave={(investmentLedger) =>
-                    commit({ ...state, investmentLedger }, "บันทึกพอร์ตลงทุนแล้ว")
-                  }
-                  onSaveHoldings={(holdings) =>
-                    commit({ ...state, holdings }, "บันทึกสินทรัพย์แล้ว")
-                  }
-                />
-              )}
-              {section === "import" && (
-                <ImportWorkspace
-                  state={state}
-                  onImport={importTransactions}
-                  onScbImport={importStatements}
-                />
-              )}
-              {section === "settings" && <SettingsWorkspace state={state} onReplace={commit} />}
-            </>
+                    </>
+                  ),
+                )}
+                {tr(
+                  section === "goals" && (
+                    <GoalsWorkspace
+                      demo={state.mode === "demo"}
+                      goals={state.goals}
+                      hidden={hidden}
+                      onSave={(goals) => commit({ ...state, goals }, tr("บันทึกเป้าหมายแล้ว"))}
+                    />
+                  ),
+                )}
+                {tr(
+                  section === "investments" && (
+                    <InvestmentWorkspace
+                      ledger={state.investmentLedger}
+                      holdings={state.holdings}
+                      hidden={hidden}
+                      onSave={(investmentLedger) =>
+                        commit({ ...state, investmentLedger }, tr("บันทึกพอร์ตลงทุนแล้ว"))
+                      }
+                      onSaveHoldings={(holdings) =>
+                        commit({ ...state, holdings }, tr("บันทึกสินทรัพย์แล้ว"))
+                      }
+                    />
+                  ),
+                )}
+                {tr(
+                  section === "import" && (
+                    <ImportWorkspace
+                      state={state}
+                      onImport={importTransactions}
+                      onScbImport={importStatements}
+                    />
+                  ),
+                )}
+                {tr(
+                  section === "settings" && <SettingsWorkspace state={state} onReplace={commit} />,
+                )}
+              </>
+            ),
           )}
           <footer className="page-footer">
             <span>
               <Icon name="shield" size={14} />
-              {state.mode === "demo"
-                ? state.investmentLedger?.entries.length
-                  ? "กระแสเงินสดตัวอย่าง · พอร์ตลงทุนบันทึกในเบราว์เซอร์นี้"
-                  : "ชุดข้อมูลตัวอย่าง · ไม่เชื่อมบัญชีธนาคาร"
-                : "ข้อมูลในเบราว์เซอร์นี้ · ไม่ซิงก์ข้ามอุปกรณ์"}
+              {tr(
+                state.mode === "demo"
+                  ? state.investmentLedger?.entries.length
+                    ? tr("กระแสเงินสดตัวอย่าง \u00B7 พอร์ตลงทุนบันทึกในเบราว์เซอร์นี้")
+                    : tr("ชุดข้อมูลตัวอย่าง \u00B7 ไม่เชื่อมบัญชีธนาคาร")
+                  : tr("ข้อมูลในเบราว์เซอร์นี้ \u00B7 ไม่ซิงก์ข้ามอุปกรณ์"),
+              )}
             </span>
             <span>
-              {latest ? `ข้อมูลล่าสุด ${latest}` : "ยังไม่มีรายการ"}
-              <span className="footer-separator">|</span>MarkPocket
+              {tr(latest ? tr(`ข้อมูลล่าสุด ${latest}`) : tr("ยังไม่มีรายการ"))}
+              <span className="footer-separator">{tr("|")}</span>
+              {tr("MarkPocket")}
             </span>
           </footer>
         </main>
       </div>
-      <nav className="mobile-nav" aria-label="เมนูมือถือ">
-        {(
-          [
-            ["overview", "home", "ภาพรวม"],
-            ["accounts", "card", "บัญชี"],
-            ["transactions", "list", "รายการ"],
-            ["budget", "layers", "แผน"],
-          ] as const
-        ).map(([id, icon, label]) => (
-          <button
-            key={id}
-            className={section === id ? "active" : ""}
-            aria-current={section === id ? "page" : undefined}
-            onClick={() => navigate(id)}
-          >
-            <Icon name={icon} size={21} />
-            <span>{label}</span>
-          </button>
-        ))}
+      <nav className="mobile-nav" aria-label={tr("เมนูมือถือ")}>
+        {tr(
+          (
+            [
+              ["overview", "home", tr("ภาพรวม")],
+              ["accounts", "card", tr("บัญชี")],
+              ["transactions", "list", tr("รายการ")],
+              ["budget", "layers", tr("แผน")],
+            ] as const
+          ).map(([id, icon, label]) => (
+            <button
+              key={id}
+              className={section === id ? "active" : ""}
+              aria-current={section === id ? "page" : undefined}
+              onClick={() => navigate(id)}
+            >
+              <Icon name={icon} size={21} />
+              <span>{tr(label)}</span>
+            </button>
+          )),
+        )}
         <button
           className={
             moreOpen ||
@@ -684,72 +801,81 @@ export function FinanceApp() {
           onClick={() => setMoreOpen(!moreOpen)}
         >
           <Icon name="more" size={23} />
-          <span>เพิ่มเติม</span>
+          <span>{tr("เพิ่มเติม")}</span>
         </button>
       </nav>
-      {moreOpen && (
-        <div className="mobile-more">
-          <div className="mobile-more-heading">
-            <strong>พื้นที่การเงินของคุณ</strong>
-            <button
-              className="icon-button"
-              aria-label="ปิดเมนูเพิ่มเติม"
-              onClick={() => setMoreOpen(false)}
-            >
-              <Icon name="close" size={18} />
-            </button>
+      {tr(
+        moreOpen && (
+          <div className="mobile-more">
+            <div className="mobile-more-heading">
+              <strong>{tr("พื้นที่การเงินของคุณ")}</strong>
+              <button
+                className="icon-button"
+                aria-label={tr("ปิดเมนูเพิ่มเติม")}
+                onClick={() => setMoreOpen(false)}
+              >
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+            {tr(
+              [
+                ...NAVIGATION.filter(
+                  (item) => !["overview", "accounts", "transactions", "budget"].includes(item.id),
+                ),
+                { id: "settings" as const, label: tr("ตั้งค่าและสำรองข้อมูล"), icon: "settings" },
+              ].map((item) => (
+                <button key={item.id} onClick={() => navigate(item.id)}>
+                  <Icon name={item.icon} />
+                  <span>{tr(item.label)}</span>
+                  <Icon name="right" size={16} />
+                </button>
+              )),
+            )}
           </div>
-          {[
-            ...NAVIGATION.filter(
-              (item) => !["overview", "accounts", "transactions", "budget"].includes(item.id),
-            ),
-            { id: "settings" as const, label: "ตั้งค่าและสำรองข้อมูล", icon: "settings" },
-          ].map((item) => (
-            <button key={item.id} onClick={() => navigate(item.id)}>
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-              <Icon name="right" size={16} />
-            </button>
-          ))}
-        </div>
+        ),
       )}
-      {editing && (
-        <TransactionEditor
-          key={editing.id}
-          transaction={editing}
-          onSave={(transaction, remember) => {
-            if (state.transactions.some((item) => item.id === transaction.id))
-              saveTransaction(transaction, remember);
-            else {
-              const base = { ...state, transactions: [...state.transactions, transaction] };
-              if (remember)
-                base.rules = [
-                  ...base.rules,
-                  {
-                    description: transaction.description,
-                    categoryId: transaction.categoryId,
-                    kind: transaction.kind,
-                  },
-                ];
-              if (commit(base, "เพิ่มรายการแล้ว")) setEditing(null);
-            }
-          }}
-          onClose={() => setEditing(null)}
-        />
+      {tr(
+        editing && (
+          <TransactionEditor
+            key={editing.id}
+            transaction={editing}
+            onSave={(transaction, remember) => {
+              if (state.transactions.some((item) => item.id === transaction.id))
+                saveTransaction(transaction, remember);
+              else {
+                const base = { ...state, transactions: [...state.transactions, transaction] };
+                if (remember)
+                  base.rules = [
+                    ...base.rules,
+                    {
+                      description: transaction.description,
+                      categoryId: transaction.categoryId,
+                      kind: transaction.kind,
+                    },
+                  ];
+                if (commit(base, tr("เพิ่มรายการแล้ว"))) setEditing(null);
+              }
+            }}
+            onClose={() => setEditing(null)}
+          />
+        ),
       )}
-      {budgetOpen && (
-        <BudgetEditor state={state} onSave={saveBudget} onClose={() => setBudgetOpen(false)} />
+      {tr(
+        budgetOpen && (
+          <BudgetEditor state={state} onSave={saveBudget} onClose={() => setBudgetOpen(false)} />
+        ),
       )}
-      {toast && (
-        <div className="toast" role="status">
-          <Icon name="check" size={17} />
-          {toast}
-        </div>
+      {tr(
+        toast && (
+          <div className="toast" role="status">
+            <Icon name="check" size={17} />
+            {tr(toast)}
+          </div>
+        ),
       )}
     </div>
   );
 }
-
 /** Render an overview metric with an explicit accounting meaning. */
 function Metric({
   label,
@@ -773,15 +899,15 @@ function Metric({
       className={`metric ${tone === "remaining" || tone === "closing-balance" ? "metric-unframed" : ""}`}
     >
       <span>
-        {label}
+        {tr(label)}
         <Icon name={icon} size={16} />
       </span>
       <strong className={tone ?? (positive ? "positive" : value < 0 ? "negative" : "")}>
-        {money(value, hidden, true)}
+        {tr(money(value, hidden, true))}
       </strong>
       <small>
         <i className={positive ? "metric-dot positive-dot" : "metric-dot"} />
-        {note}
+        {tr(note)}
       </small>
     </div>
   );

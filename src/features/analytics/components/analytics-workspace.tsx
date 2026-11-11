@@ -1,3 +1,4 @@
+import { tr, yearOffset } from "@/lib/i18n";
 import { Icon } from "@/components/ui/icon";
 import {
   categoryTotals,
@@ -8,7 +9,6 @@ import type { Period, Transaction } from "@/features/finance/types";
 import { money, shortDate, monthLabel } from "@/lib/format";
 import { HistoryChart } from "@/features/dashboard/components/charts";
 import { externalCashDelta } from "@/features/finance/services/calculations";
-
 /** Explain actual expense patterns with traceable category totals and explicit scope. */
 export function AnalyticsWorkspace({
   transactions,
@@ -41,26 +41,31 @@ export function AnalyticsWorkspace({
     <>
       <div className="metrics three">
         <div className="metric">
-          <span>{bankMode ? "ค่าใช้จ่ายตามหมวดที่เสนอ" : "รายจ่ายในช่วงที่เลือก"}</span>
-          <strong className="negative">{money(summary.expenses, hidden)}</strong>
-          <small>ไม่นับโอนภายในและเงินลงทุน</small>
+          <span>{tr(bankMode ? tr("ค่าใช้จ่ายตามหมวดที่เสนอ") : tr("รายจ่ายในช่วงที่เลือก"))}</span>
+          <strong className="negative">{tr(money(summary.expenses, hidden))}</strong>
+          <small>{tr("ไม่นับโอนภายในและเงินลงทุน")}</small>
         </div>
         <div className="metric">
-          <span>{bankMode ? "จำแนกวัตถุประสงค์เงินออก" : "เหลือหลังการใช้ชีวิต"}</span>
+          <span>{tr(bankMode ? tr("จำแนกวัตถุประสงค์เงินออก") : tr("เหลือหลังการใช้ชีวิต"))}</span>
           <strong className={bankMode ? "" : "remaining"}>
-            {(bankMode ? classifiedRate : remainingRate).toFixed(1)}%
+            {tr((bankMode ? classifiedRate : remainingRate).toFixed(1))}
+            {tr("%")}
           </strong>
           <small>
-            {bankMode
-              ? "ยังไม่ใช่อัตราออม รายการโอนต้องตรวจเพิ่ม"
-              : "ก่อนกันเงินลงทุนและเป้าหมายออม"}
+            {tr(
+              bankMode
+                ? tr("ยังไม่ใช่อัตราออม รายการโอนต้องตรวจเพิ่ม")
+                : tr("ก่อนกันเงินลงทุนและเป้าหมายออม"),
+            )}
           </small>
         </div>
         <div className="metric">
-          <span>หมวดที่ใช้จ่ายมากที่สุด</span>
-          <strong className="metric-category">{categories[0]?.label ?? "ยังไม่มีข้อมูล"}</strong>
+          <span>{tr("หมวดที่ใช้จ่ายมากที่สุด")}</span>
+          <strong className="metric-category">
+            {tr(categories[0]?.label ?? tr("ยังไม่มีข้อมูล"))}
+          </strong>
           <small>
-            {categories[0] ? money(categories[0].amount, hidden) : "เริ่มจากนำเข้ารายการ"}
+            {tr(categories[0] ? money(categories[0].amount, hidden) : tr("เริ่มจากนำเข้ารายการ"))}
           </small>
         </div>
       </div>
@@ -68,17 +73,17 @@ export function AnalyticsWorkspace({
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>เงินเข้าและเงินออกทุกเดือน</h2>
-              <p>ไม่รวมโอนภายใน · กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด</p>
+              <h2>{tr("เงินเข้าและเงินออกทุกเดือน")}</h2>
+              <p>{tr("ไม่รวมโอนภายใน \u00B7 กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด")}</p>
             </div>
             <div className="chart-legend">
               <span>
                 <i style={{ background: "var(--green)" }} />
-                เงินเข้า
+                {tr("เงินเข้า")}
               </span>
               <span>
                 <i style={{ background: "var(--red)" }} />
-                เงินออก
+                {tr("เงินออก")}
               </span>
             </div>
           </div>
@@ -89,67 +94,83 @@ export function AnalyticsWorkspace({
             selectedMonth={period.mode === "month" ? period.month : undefined}
             onMonthSelect={onMonthSelect}
           />
-          <p className="footnote">ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย</p>
+          <p className="footnote">{tr("ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย")}</p>
         </section>
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>รายการและ Statement ตามหมวด</h2>
+              <h2>{tr("รายการและ Statement ตามหมวด")}</h2>
               <p>
-                {period.mode === "month"
-                  ? monthLabel(period.month)
-                  : period.mode === "year"
-                    ? `ปี ${Number(period.month.slice(0, 4)) + 543}`
-                    : "ทุกเดือน"}{" "}
-                · กดหมวดเพื่อเปิด / ปิดรายการ
+                {tr(
+                  period.mode === "month"
+                    ? monthLabel(period.month)
+                    : period.mode === "year"
+                      ? tr(`ปี ${Number(period.month.slice(0, 4)) + yearOffset()}`)
+                      : tr("ทุกเดือน"),
+                )}
+                {tr(" ")}
+                {tr("\u00B7 กดหมวดเพื่อเปิด / ปิดรายการ")}
               </p>
             </div>
           </div>
-          {categories.length ? (
-            <>
-              <div className="category-detail-list">
-                {categories.map((item) => (
-                  <details key={item.id} className="category-detail">
-                    <summary>
-                      <span>
-                        {item.label}
-                        <small>
-                          {
-                            transactions.filter(
-                              (t) => t.kind === "expense" && t.categoryId === item.id,
-                            ).length
-                          }{" "}
-                          รายการ
-                        </small>
-                      </span>
-                      <strong className="negative">{money(item.amount, hidden, true)}</strong>
-                      <small>{((item.amount / summary.expenses) * 100).toFixed(1)}%</small>
-                      <Icon name="down" size={18} />
-                    </summary>
-                    <AnalyticsRecords
-                      transactions={transactions.filter(
-                        (t) => t.kind === "expense" && t.categoryId === item.id,
-                      )}
-                      hidden={hidden}
-                      onEdit={onEdit}
-                    />
-                  </details>
-                ))}
+          {tr(
+            categories.length ? (
+              <>
+                <div className="category-detail-list">
+                  {tr(
+                    categories.map((item) => (
+                      <details key={item.id} className="category-detail">
+                        <summary>
+                          <span>
+                            {tr(item.label)}
+                            <small>
+                              {tr(
+                                transactions.filter(
+                                  (t) => t.kind === "expense" && t.categoryId === item.id,
+                                ).length,
+                              )}
+                              {tr(" ")}
+                              {tr("รายการ")}
+                            </small>
+                          </span>
+                          <strong className="negative">
+                            {tr(money(item.amount, hidden, true))}
+                          </strong>
+                          <small>
+                            {tr(((item.amount / summary.expenses) * 100).toFixed(1))}
+                            {tr("%")}
+                          </small>
+                          <Icon name="down" size={18} />
+                        </summary>
+                        <AnalyticsRecords
+                          transactions={transactions.filter(
+                            (t) => t.kind === "expense" && t.categoryId === item.id,
+                          )}
+                          hidden={hidden}
+                          onEdit={onEdit}
+                        />
+                      </details>
+                    )),
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="empty-state">
+                <Icon name="chart" size={30} />
+                <p>{tr("ยังไม่มีรายจ่ายในช่วงนี้")}</p>
               </div>
-            </>
-          ) : (
-            <div className="empty-state">
-              <Icon name="chart" size={30} />
-              <p>ยังไม่มีรายจ่ายในช่วงนี้</p>
-            </div>
+            ),
           )}
           <details className="category-detail">
             <summary>
               <span>
-                เงินเข้า
-                <small>{transactions.filter((t) => externalCashDelta(t) > 0).length} รายการ</small>
+                {tr("เงินเข้า")}
+                <small>
+                  {tr(transactions.filter((t) => externalCashDelta(t) > 0).length)}
+                  {tr(" รายการ")}
+                </small>
               </span>
-              <strong>{money(flows.externalIn, hidden, true)}</strong>
+              <strong>{tr(money(flows.externalIn, hidden, true))}</strong>
               <Icon name="down" size={18} />
             </summary>
             <AnalyticsRecords
@@ -161,11 +182,11 @@ export function AnalyticsWorkspace({
           <details className="category-detail">
             <summary>
               <span>
-                เงินออกประเภทอื่น / รอตรวจ
-                <small>เงินลงทุนและรายการรอจัดหมวด ไม่รวมโอนภายใน</small>
+                {tr("เงินออกประเภทอื่น / รอตรวจ")}
+                <small>{tr("เงินลงทุนและรายการรอจัดหมวด ไม่รวมโอนภายใน")}</small>
               </span>
               <strong className="negative">
-                {money(flows.externalOut - summary.expenses, hidden, true)}
+                {tr(money(flows.externalOut - summary.expenses, hidden, true))}
               </strong>
               <Icon name="down" size={18} />
             </summary>
@@ -182,14 +203,14 @@ export function AnalyticsWorkspace({
       <div className="info-note">
         <Icon name="help" size={20} />
         <p>
-          ผลวิเคราะห์อ้างอิงเฉพาะรายการที่มีในระบบ
-          รายการโอนที่ยังไม่ทราบวัตถุประสงค์ควรตรวจหมวดก่อนใช้วางแผน
+          {tr(
+            "ผลวิเคราะห์อ้างอิงเฉพาะรายการที่มีในระบบ รายการโอนที่ยังไม่ทราบวัตถุประสงค์ควรตรวจหมวดก่อนใช้วางแผน",
+          )}
         </p>
       </div>
     </>
   );
 }
-
 /** Trace a category total to its original statement lines and editable records. */
 function AnalyticsRecords({
   transactions,
@@ -202,29 +223,35 @@ function AnalyticsRecords({
 }) {
   return (
     <div className="analytics-records">
-      {[...transactions]
-        .sort(
-          (a, b) =>
-            b.date.localeCompare(a.date) || (b.bank?.time || "").localeCompare(a.bank?.time || ""),
-        )
-        .map((t) => (
-          <button key={t.id} onClick={() => onEdit(t)}>
-            <span>
-              <strong>{t.description}</strong>
-              <small>
-                {shortDate(t.date)} {Number(t.date.slice(0, 4)) + 543} {t.bank?.time || ""}
-              </small>
-              {t.note && <small>{t.note}</small>}
-              <small>{t.bank ? `${t.bank.fileName} · หน้า ${t.bank.page}` : "บันทึกในระบบ"}</small>
-            </span>
-            <span className={externalCashDelta(t) < 0 ? "negative" : "positive"}>
-              {externalCashDelta(t) < 0 ? "−" : "+"}
-              {money(t.amount, hidden, true)}
-              <Icon name="edit" size={15} />
-            </span>
-          </button>
-        ))}
-      {!transactions.length && <p className="source-note">ไม่มีรายการในช่วงที่เลือก</p>}
+      {tr(
+        [...transactions]
+          .sort(
+            (a, b) =>
+              b.date.localeCompare(a.date) ||
+              (b.bank?.time || "").localeCompare(a.bank?.time || ""),
+          )
+          .map((t) => (
+            <button key={t.id} onClick={() => onEdit(t)}>
+              <span>
+                <strong>{t.source === "demo" ? tr(t.description) : t.description}</strong>
+                <small>
+                  {tr(shortDate(t.date))} {tr(Number(t.date.slice(0, 4)) + yearOffset())}{" "}
+                  {tr(t.bank?.time || "")}
+                </small>
+                {tr(t.note && <small>{t.note}</small>)}
+                <small>
+                  {tr(t.bank ? tr(`${t.bank.fileName} · หน้า ${t.bank.page}`) : tr("บันทึกในระบบ"))}
+                </small>
+              </span>
+              <span className={externalCashDelta(t) < 0 ? "negative" : "positive"}>
+                {tr(externalCashDelta(t) < 0 ? "−" : "+")}
+                {tr(money(t.amount, hidden, true))}
+                <Icon name="edit" size={15} />
+              </span>
+            </button>
+          )),
+      )}
+      {tr(!transactions.length && <p className="source-note">{tr("ไม่มีรายการในช่วงที่เลือก")}</p>)}
     </div>
   );
 }
