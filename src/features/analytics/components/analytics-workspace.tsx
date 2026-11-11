@@ -1,9 +1,13 @@
 import { Icon } from "@/components/ui/icon";
-import { categoryTotals, summarize } from "@/features/finance/services/calculations";
+import {
+  categoryTotals,
+  summarize,
+  externalCashflow,
+} from "@/features/finance/services/calculations";
 import type { Period, Transaction } from "@/features/finance/types";
 import { money, shortDate, monthLabel } from "@/lib/format";
 import { HistoryChart } from "@/features/dashboard/components/charts";
-import { cashDelta } from "@/features/finance/services/calculations";
+import { externalCashDelta } from "@/features/finance/services/calculations";
 
 /** Explain actual expense patterns with traceable category totals and explicit scope. */
 export function AnalyticsWorkspace({
@@ -25,12 +29,13 @@ export function AnalyticsWorkspace({
 }) {
   const categories = categoryTotals(transactions),
     summary = summarize(transactions);
+  const flows = externalCashflow(transactions);
   const remainingRate = summary.income
     ? ((summary.income - summary.expenses) / summary.income) * 100
     : 0;
   const bankMode = transactions.some((item) => !!item.bank);
-  const classifiedRate = summary.bankOut
-    ? ((summary.bankOut - summary.unclassifiedOut) / summary.bankOut) * 100
+  const classifiedRate = flows.externalOut
+    ? ((flows.externalOut - summary.unclassifiedOut) / flows.externalOut) * 100
     : 0;
   return (
     <>
@@ -64,7 +69,7 @@ export function AnalyticsWorkspace({
           <div className="panel-heading">
             <div>
               <h2>เงินเข้าและเงินออกทุกเดือน</h2>
-              <p>กดแท่งกราฟหรือปุ่มเดือน เพื่อดูรายละเอียดและปรับตัวเลือกช่วงเวลาด้านบน</p>
+              <p>ไม่รวมโอนภายใน · กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด</p>
             </div>
             <div className="chart-legend">
               <span>
@@ -141,13 +146,14 @@ export function AnalyticsWorkspace({
           <details className="category-detail">
             <summary>
               <span>
-                เงินเข้า<small>{transactions.filter((t) => cashDelta(t) > 0).length} รายการ</small>
+                เงินเข้า
+                <small>{transactions.filter((t) => externalCashDelta(t) > 0).length} รายการ</small>
               </span>
-              <strong>{money(summary.bankIn, hidden, true)}</strong>
+              <strong>{money(flows.externalIn, hidden, true)}</strong>
               <Icon name="down" size={18} />
             </summary>
             <AnalyticsRecords
-              transactions={transactions.filter((t) => cashDelta(t) > 0)}
+              transactions={transactions.filter((t) => externalCashDelta(t) > 0)}
               hidden={hidden}
               onEdit={onEdit}
             />
@@ -156,15 +162,17 @@ export function AnalyticsWorkspace({
             <summary>
               <span>
                 เงินออกประเภทอื่น / รอตรวจ
-                <small>เงินโอน เงินลงทุน และรายการที่ยังไม่จัดเป็นค่าใช้จ่าย</small>
+                <small>เงินลงทุนและรายการรอจัดหมวด ไม่รวมโอนภายใน</small>
               </span>
               <strong className="negative">
-                {money(summary.bankOut - summary.expenses, hidden, true)}
+                {money(flows.externalOut - summary.expenses, hidden, true)}
               </strong>
               <Icon name="down" size={18} />
             </summary>
             <AnalyticsRecords
-              transactions={transactions.filter((t) => cashDelta(t) < 0 && t.kind !== "expense")}
+              transactions={transactions.filter(
+                (t) => externalCashDelta(t) < 0 && t.kind !== "expense",
+              )}
               hidden={hidden}
               onEdit={onEdit}
             />
@@ -209,8 +217,8 @@ function AnalyticsRecords({
               {t.note && <small>{t.note}</small>}
               <small>{t.bank ? `${t.bank.fileName} · หน้า ${t.bank.page}` : "บันทึกในระบบ"}</small>
             </span>
-            <span className={cashDelta(t) < 0 ? "negative" : "positive"}>
-              {cashDelta(t) < 0 ? "−" : "+"}
+            <span className={externalCashDelta(t) < 0 ? "negative" : "positive"}>
+              {externalCashDelta(t) < 0 ? "−" : "+"}
               {money(t.amount, hidden, true)}
               <Icon name="edit" size={15} />
             </span>

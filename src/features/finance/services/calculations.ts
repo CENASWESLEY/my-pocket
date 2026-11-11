@@ -9,6 +9,37 @@ export function cashDelta(item: Transaction): number {
   return item.kind === "income" ? item.amount : -item.amount;
 }
 
+/** Owner-level cash flow excludes transfers; statement balances keep the original bank movement. */
+export function externalCashDelta(item: Transaction): number {
+  return item.kind === "transfer" ? 0 : cashDelta(item);
+}
+
+export function externalCashflow(transactions: Transaction[]) {
+  return transactions.reduce(
+    (total, item) => {
+      const movement = cashDelta(item);
+      if (item.kind === "transfer") {
+        total.internalCount++;
+        total.internalIn += Math.max(0, movement);
+        total.internalOut -= Math.min(0, movement);
+      } else {
+        total.externalIn += Math.max(0, movement);
+        total.externalOut -= Math.min(0, movement);
+        total.externalNet += movement;
+      }
+      return total;
+    },
+    {
+      externalIn: 0,
+      externalOut: 0,
+      externalNet: 0,
+      internalIn: 0,
+      internalOut: 0,
+      internalCount: 0,
+    },
+  );
+}
+
 /** Filter transactions by calendar month, year, or the entire available history. */
 export function selectPeriod(transactions: Transaction[], period: Period): Transaction[] {
   const prefix = period.mode === "year" ? period.month.slice(0, 4) : period.month;
@@ -132,6 +163,7 @@ export function monthlyHistory(transactions: Transaction[], coverageDates: strin
       }).format(date),
       hasData: transactions.some((item) => item.date.startsWith(key)),
       ...summarize(selectPeriod(transactions, { mode: "month", month: key })),
+      ...externalCashflow(selectPeriod(transactions, { mode: "month", month: key })),
     };
   });
 }

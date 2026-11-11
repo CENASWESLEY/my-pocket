@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
+  Line,
+  LineChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import type { DailyBalance, Transaction } from "@/features/finance/types";
-import { cashDelta } from "@/features/finance/services/calculations";
+import { externalCashDelta } from "@/features/finance/services/calculations";
 import { money } from "@/lib/format";
 
 /** Switch between balances, daily cash flow and cumulative in/out without changing the selected period. */
@@ -30,7 +30,7 @@ export function OverviewChart({
     const daily = new Map<string, { incoming: number; outgoing: number }>();
     for (const t of transactions) {
       const row = daily.get(t.date) || { incoming: 0, outgoing: 0 };
-      const delta = cashDelta(t);
+      const delta = externalCashDelta(t);
       if (delta > 0) row.incoming += delta;
       else row.outgoing -= delta;
       daily.set(t.date, row);
@@ -88,10 +88,10 @@ export function OverviewChart({
           <h2>ภาพรวมเงินของคุณ</h2>
           <p>
             {view === "balance"
-              ? "ยอดตั้งต้นและกระแสเงินสดสะสม"
+              ? "ยอดคงเหลือตามรายการ รวมการย้ายเงินเข้า–ออกบัญชี"
               : view === "flows"
-                ? "เงินเข้าและเงินออกในแต่ละวัน"
-                : "ยอดเงินเข้าและเงินออกสะสมในช่วงที่เลือก"}
+                ? "เงินเข้าและเงินออกในแต่ละวัน · ไม่รวมโอนภายใน"
+                : "ยอดเงินเข้าและเงินออกสะสม · ไม่รวมโอนภายใน"}
           </p>
         </div>
         <div className="chart-view-options" aria-label="มุมมองกราฟภาพรวม">
@@ -119,11 +119,11 @@ export function OverviewChart({
         <div className="chart-legend">
           <span>
             <i style={{ background: "var(--green)" }} />
-            เงินเข้า
+            เงินเข้า · เส้นทึบ
           </span>
           <span>
             <i style={{ background: "var(--red)" }} />
-            เงินออก
+            เงินออก · เส้นประ
           </span>
         </div>
       )}
@@ -134,8 +134,8 @@ export function OverviewChart({
           view === "balance"
             ? "กราฟเงินสดคงเหลือ"
             : view === "flows"
-              ? "กราฟแท่งเงินเข้าออกในแต่ละวัน"
-              : "กราฟแท่งเงินเข้าออกสะสม"
+              ? "กราฟเส้นเงินเข้าออกในแต่ละวัน ไม่รวมโอนภายใน"
+              : "กราฟเส้นเงินเข้าออกสะสม ไม่รวมโอนภายใน"
         }
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -158,23 +158,26 @@ export function OverviewChart({
               />
             </AreaChart>
           ) : (
-            <BarChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }} barGap={2}>
+            <LineChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
               {axis}
-              <Bar
+              <Line
+                type="monotone"
                 dataKey={view === "flows" ? "incoming" : "cumulativeIn"}
-                fill="var(--green)"
-                radius={[4, 4, 0, 0]}
-                maxBarSize={28}
+                stroke="var(--green)"
+                strokeWidth={2.5}
+                dot={false}
                 isAnimationActive={false}
               />
-              <Bar
+              <Line
+                type="monotone"
                 dataKey={view === "flows" ? "outgoing" : "cumulativeOut"}
-                fill="var(--red)"
-                radius={[4, 4, 0, 0]}
-                maxBarSize={28}
+                stroke="var(--red)"
+                strokeWidth={2.5}
+                strokeDasharray="6 4"
+                dot={false}
                 isAnimationActive={false}
               />
-            </BarChart>
+            </LineChart>
           )}
         </ResponsiveContainer>
       </div>

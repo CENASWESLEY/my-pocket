@@ -71,15 +71,15 @@ export function StatementReport({
                   </div>
                   <dl className="statement-card-values">
                     <div>
-                      <dt>เงินเข้า</dt>
+                      <dt>เงินเข้าต้นฉบับ · รวมโอน</dt>
                       <dd className="positive">{money(item.credit, hidden, true)}</dd>
                     </div>
                     <div>
-                      <dt>เงินออก</dt>
+                      <dt>เงินออกต้นฉบับ · รวมโอน</dt>
                       <dd className="negative">{money(item.debit, hidden, true)}</dd>
                     </div>
                     <div>
-                      <dt>เงินเหลือสุทธิ</dt>
+                      <dt>สุทธิในบัญชี · รวมโอน</dt>
                       <dd className="remaining">{money(item.credit - item.debit, hidden, true)}</dd>
                     </div>
                     <div>

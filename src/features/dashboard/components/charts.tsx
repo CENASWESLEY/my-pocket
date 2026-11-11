@@ -138,14 +138,14 @@ export function HistoryChart({
                 }}
                 formatter={(value, name) => [
                   money(Number(value), hidden),
-                  name === "bankIn" ? "เงินเข้า" : "เงินออก",
+                  name === "externalIn" ? "เงินเข้า" : "เงินออก",
                 ]}
                 labelFormatter={(_, payload) =>
                   payload?.[0]?.payload?.month ? monthLabel(payload[0].payload.month) : ""
                 }
               />
               <Bar
-                dataKey="bankIn"
+                dataKey="externalIn"
                 fill="var(--green)"
                 onClick={selectBar}
                 cursor={onMonthSelect ? "pointer" : undefined}
@@ -161,7 +161,7 @@ export function HistoryChart({
                 ))}
               </Bar>
               <Bar
-                dataKey="bankOut"
+                dataKey="externalOut"
                 fill="var(--red)"
                 onClick={selectBar}
                 cursor={onMonthSelect ? "pointer" : undefined}
@@ -212,9 +212,9 @@ export function HistoryChart({
                     {monthLabel(row.month)}
                     {!row.hasData && <small>ไม่มีรายการในระบบ</small>}
                   </th>
-                  <td className="positive">{money(row.bankIn, hidden, true)}</td>
-                  <td className="negative">{money(row.bankOut, hidden, true)}</td>
-                  <td className="remaining">{money(row.netCashflow, hidden, true)}</td>
+                  <td className="positive">{money(row.externalIn, hidden, true)}</td>
+                  <td className="negative">{money(row.externalOut, hidden, true)}</td>
+                  <td className="remaining">{money(row.externalNet, hidden, true)}</td>
                 </tr>
               ))}
             </tbody>

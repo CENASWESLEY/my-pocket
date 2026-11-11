@@ -5,7 +5,12 @@ import { Icon } from "@/components/ui/icon";
 import { NAVIGATION, THEME_KEY, GLASS_KEY, DEMO_MONTH } from "@/features/finance/config";
 import { createEmptyState } from "@/features/finance/data/demo";
 import { useFinance } from "@/features/finance/hooks/use-finance";
-import { dailyBalances, selectPeriod, summarize } from "@/features/finance/services/calculations";
+import {
+  dailyBalances,
+  selectPeriod,
+  summarize,
+  externalCashflow,
+} from "@/features/finance/services/calculations";
 import type {
   FinanceState,
   Period,
@@ -99,6 +104,7 @@ export function FinanceApp() {
     [state.transactions, period.month],
   );
   const summary = useMemo(() => summarize(transactions), [transactions]);
+  const flows = useMemo(() => externalCashflow(transactions), [transactions]);
   const chart = useMemo(() => dailyBalances(state, period), [state, period]);
   const latest = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date))[0]?.date;
 
@@ -413,27 +419,27 @@ export function FinanceApp() {
                 <>
                   <div className="metrics">
                     <Metric
-                      label={state.statements?.length ? "เงินเข้าตามบัญชี" : "เงินเข้า"}
-                      value={state.statements?.length ? summary.bankIn : summary.income}
+                      label="เงินเข้า · ไม่รวมโอนภายใน"
+                      value={flows.externalIn}
                       hidden={hidden}
                       icon="incoming"
                       note={
                         state.statements?.length
-                          ? "รวมเงินโอนเข้า ไม่ใช่รายได้ทั้งหมด"
+                          ? "รับจากภายนอก ยังมีรายการรอจัดหมวด"
                           : "รายได้ในช่วงที่เลือก"
                       }
                       positive
                     />
                     <Metric
-                      label={state.statements?.length ? "เงินออกตามบัญชี" : "ใช้จ่ายในชีวิต"}
-                      value={state.statements?.length ? summary.bankOut : summary.expenses}
+                      label="เงินออก · ไม่รวมโอนภายใน"
+                      value={flows.externalOut}
                       hidden={hidden}
                       icon="outgoing"
                       tone="negative"
                       note={
                         state.statements?.length
-                          ? "รวมโอนและ Wallet ต้องแยกวัตถุประสงค์"
-                          : "ไม่รวมลงทุนและโอนภายใน"
+                          ? "จ่ายออกภายนอก รวมลงทุนและรายการรอจัดหมวด"
+                          : "รวมใช้จ่ายและลงทุน ไม่รวมย้ายเงินของตัวเอง"
                       }
                     />
                     <Metric
@@ -454,14 +460,14 @@ export function FinanceApp() {
                     />
                     <Metric
                       label="เงินเหลือในช่วงนี้"
-                      value={summary.netCashflow}
+                      value={flows.externalNet}
                       hidden={hidden}
                       icon="wallet"
                       tone="remaining"
                       note={
                         state.statements?.length
-                          ? "เงินเข้าบัญชี − เงินออกบัญชี"
-                          : "เงินเข้า − ใช้จ่าย − ลงทุน"
+                          ? "รับจากภายนอก − จ่ายภายนอก ไม่รวมโอนภายใน"
+                          : "เงินเข้า − เงินออก ไม่รวมโอนภายใน"
                       }
                     />
                   </div>
@@ -478,14 +484,6 @@ export function FinanceApp() {
                       </p>
                     </div>
                   )}
-                  <div className="overview-plan">
-                    <AllocationPanel
-                      state={state}
-                      transactions={monthlyTransactions}
-                      hidden={hidden}
-                      onEdit={() => setBudgetOpen(true)}
-                    />
-                  </div>
                   {summary.pending > 0 && (
                     <button className="review-callout" onClick={() => navigate("transactions")}>
                       <span className="review-icon">
@@ -500,12 +498,6 @@ export function FinanceApp() {
                       </span>
                     </button>
                   )}
-                  <GoalsWorkspace
-                    goals={state.goals}
-                    hidden={hidden}
-                    compact
-                    onSave={(goals) => commit({ ...state, goals })}
-                  />
                   {!!state.statements?.length && (
                     <StatementReport
                       cards
@@ -526,6 +518,7 @@ export function FinanceApp() {
                   hidden={hidden}
                   onSave={(accounts) => commit({ ...state, accounts }, "บันทึกข้อมูลบัญชีแล้ว")}
                   onNavigate={navigate}
+                  onEditTransaction={setEditing}
                 />
               )}
               {section === "transactions" && (

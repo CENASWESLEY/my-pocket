@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import type { FinancialAccount, FinanceState, Section } from "@/features/finance/types";
+import type {
+  FinancialAccount,
+  FinanceState,
+  Section,
+  Transaction,
+} from "@/features/finance/types";
+import { AccountStatement } from "./account-statement";
 import { money } from "@/lib/format";
 import {
   accountDate,
@@ -18,11 +24,13 @@ export function AccountsWorkspace({
   hidden,
   onSave,
   onNavigate,
+  onEditTransaction,
 }: {
   state: FinanceState;
   hidden: boolean;
   onSave: (accounts: FinancialAccount[]) => boolean;
   onNavigate: (section: Section) => void;
+  onEditTransaction: (transaction: Transaction) => void;
 }) {
   const views = getAccountViews(state);
   const [editing, setEditing] = useState<AccountView | null>(null);
@@ -99,6 +107,7 @@ export function AccountsWorkspace({
         ))}
       </div>
 
+      <AccountStatement state={state} hidden={hidden} onEdit={onEditTransaction} />
       <div className="account-detail-grid">
         <section className="panel account-update-panel">
           <div className="panel-heading">
