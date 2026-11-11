@@ -1,0 +1,252 @@
+/* An optional material layer; every visual override is scoped to the preference. */
+.glass-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 12px;
+  transition:
+    background 180ms,
+    border-color 180ms,
+    box-shadow 180ms;
+}
+.glass-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+:root[data-glass="true"] {
+  --glass-panel: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 78%),
+    rgb(255 255 255 / 44%) 54%,
+    rgb(255 239 225 / 52%)
+  );
+  --glass-edge: rgb(255 255 255 / 82%);
+  --glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -1px 0 rgb(255 255 255 / 25%),
+    0 12px 30px rgb(81 58 40 / 8%);
+  --glass-control: linear-gradient(160deg, rgb(255 255 255 / 80%), rgb(255 255 255 / 28%));
+  --glass-active: linear-gradient(140deg, #d35a10, #b94710 55%, #d56c27);
+  --glass-active-text: #fff;
+  --surface: #fff9f2;
+  --surface-soft: #f6eee7;
+  --line: rgb(115 87 65 / 18%);
+  --muted: #655f5b;
+  --subtle: #706a66;
+}
+:root[data-glass="true"][data-theme="dark"] {
+  --glass-panel: linear-gradient(
+    135deg,
+    rgb(120 132 150 / 23%),
+    rgb(38 39 45 / 44%) 52%,
+    rgb(102 73 52 / 20%)
+  );
+  --glass-edge: rgb(235 240 255 / 23%);
+  --glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 16%), inset 0 -1px 0 rgb(255 255 255 / 4%),
+    0 16px 36px rgb(0 0 0 / 18%);
+  --glass-control: linear-gradient(160deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 3%));
+  --glass-active: linear-gradient(135deg, #ffb45f 0%, #b84908 38%, #743819 75%, #df803c 100%);
+  --glass-active-text: #fff9f4;
+  --surface: #242327;
+  --surface-soft: #2c2929;
+  --line: rgb(235 240 255 / 15%);
+  --muted: #c3bfbe;
+  --subtle: #aaa5a4;
+}
+:root[data-glass="true"] body {
+  background:
+    radial-gradient(ellipse at 83% 4%, rgb(245 141 56 / 22%), transparent 42%),
+    radial-gradient(ellipse at 5% 80%, rgb(230 130 55 / 20%), transparent 40%),
+    radial-gradient(ellipse at 35% 50%, rgb(153 179 211 / 17%), transparent 55%), #f2ece7;
+  background-attachment: fixed;
+}
+:root[data-glass="true"][data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse at 80% 4%, rgb(194 82 18 / 25%), transparent 43%),
+    radial-gradient(ellipse at 0% 80%, rgb(204 87 16 / 24%), transparent 36%),
+    radial-gradient(ellipse at 30% 40%, rgb(79 98 133 / 14%), transparent 55%), #101113;
+  background-attachment: fixed;
+}
+:root[data-glass="true"]
+  :is(
+    .sidebar,
+    .topbar,
+    .panel,
+    .period-controls,
+    .goal-card,
+    .invest-metrics .metric,
+    .invest-featured,
+    .metrics > .metric,
+    .statement-month-card
+  ) {
+  background: var(--glass-panel);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(20px) saturate(135%);
+  border-radius: 25px;
+}
+:root[data-glass="true"] .sidebar {
+  inset: 10px auto 10px 10px;
+  width: 216px;
+}
+:root[data-glass="true"] .topbar {
+  border-top: 0;
+  border-radius: 0 0 26px 26px;
+}
+:root[data-glass="true"] .metrics {
+  gap: 16px;
+}
+:root[data-glass="true"] .metrics > .metric {
+  padding: 22px;
+}
+:root[data-glass="true"] :is(.metric-highlight, .invest-featured) {
+  background: linear-gradient(
+    125deg,
+    rgb(255 162 78 / 18%),
+    rgb(173 85 26 / 12%) 48%,
+    rgb(255 154 65 / 24%)
+  );
+  background-size: 220% 220%;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
+  box-shadow:
+    inset 0 1px 1px rgb(255 211 161 / 50%),
+    0 8px 28px rgb(167 76 14 / 10%);
+}
+:root[data-glass="true"]
+  :is(
+    .nav-item,
+    .button,
+    .segmented,
+    .segmented button,
+    .chart-view-options button,
+    .chart-month-picker button,
+    .glass-toggle
+  ) {
+  border-radius: 25px;
+}
+:root[data-glass="true"]
+  :is(
+    .button,
+    .segmented,
+    .chart-view-options button,
+    .chart-month-picker button,
+    .glass-toggle,
+    .icon-button
+  ) {
+  background: var(--glass-control);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 4px 12px rgb(0 0 0 / 5%);
+}
+:root[data-glass="true"]
+  :is(
+    .nav-item.active,
+    .button.primary,
+    .segmented button.active,
+    .chart-view-options button[aria-pressed="true"],
+    .chart-month-picker button[aria-pressed="true"],
+    .glass-toggle[aria-pressed="true"]
+  ) {
+  background: var(--glass-active);
+  color: var(--glass-active-text);
+  border: 1px solid rgb(255 183 107 / 75%);
+  box-shadow:
+    inset 0 1px 2px rgb(255 238 213 / 65%),
+    inset 0 -2px 6px rgb(255 177 89 / 28%),
+    0 4px 15px rgb(213 105 26 / 18%);
+}
+:root[data-glass="true"] .nav-item.active {
+  text-shadow: 0 1px 3px rgb(60 25 0 / 22%);
+}
+:root[data-glass="true"] :is(input, select, textarea) {
+  background: var(--glass-control);
+  border-color: var(--glass-edge);
+  border-radius: 15px;
+}
+:root[data-glass="true"] select option {
+  background: var(--surface);
+  color: var(--text);
+}
+:root[data-glass="true"] .modal {
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: 26px;
+  box-shadow:
+    var(--glass-shadow),
+    0 24px 80px rgb(0 0 0 / 30%);
+}
+:root[data-glass="true"] .modal::backdrop {
+  background: rgb(15 16 19 / 50%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+:root[data-glass="true"] .mobile-nav {
+  background: var(--glass-panel);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(20px) saturate(135%);
+  border-top: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  border-radius: 25px 25px 0 0;
+}
+@media (max-width: 1250px) and (min-width: 701px) {
+  :root[data-glass="true"] .sidebar {
+    width: 195px;
+  }
+}
+@media (max-width: 760px) {
+  .glass-toggle {
+    width: 44px;
+    padding: 8px;
+  }
+  .glass-toggle > span {
+    display: none;
+  }
+  :root[data-glass="true"] .metrics {
+    gap: 12px;
+  }
+  :root[data-glass="true"] .metrics > .metric {
+    padding: 16px;
+    border-radius: 20px;
+  }
+  :root[data-glass="true"] .topbar {
+    border-radius: 0 0 20px 20px;
+  }
+}
+@media (max-width: 480px) {
+  .header-actions .data-badge {
+    display: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-glass="true"] {
+    --glass-panel: var(--surface);
+    --glass-control: var(--surface-soft);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-glass="true"] {
+    --glass-panel: var(--surface);
+    --glass-control: var(--surface-soft);
+  }
+  :root[data-glass="true"] :is(.sidebar, .topbar, .panel, .metric, .mobile-nav) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-toggle {
+    transition: none;
+  }
+}

@@ -2,6 +2,7 @@ import type { Category, Section, TransactionKind } from "./types";
 
 export const STORAGE_KEY = "moneta.finance.v1";
 export const THEME_KEY = "moneta.theme.v1";
+export const GLASS_KEY = "moneta.glass.v1";
 export const DEMO_MONTH = "2026-10";
 export const ACCOUNT_ID = "scb-main";
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;

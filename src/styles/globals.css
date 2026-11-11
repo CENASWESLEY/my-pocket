@@ -6,6 +6,7 @@
 @import "../features/investments/investments.css";
 @import "../features/dashboard/refinements.css";
 @import "../features/dashboard/interactive.css";
+@import "./liquid-glass.css";
 
 * {
   box-sizing: border-box;

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { NAVIGATION, THEME_KEY, DEMO_MONTH } from "@/features/finance/config";
+import { NAVIGATION, THEME_KEY, GLASS_KEY, DEMO_MONTH } from "@/features/finance/config";
 import { createEmptyState } from "@/features/finance/data/demo";
 import { useFinance } from "@/features/finance/hooks/use-finance";
 import { dailyBalances, selectPeriod, summarize } from "@/features/finance/services/calculations";
@@ -67,6 +67,8 @@ export function FinanceApp() {
   const { state, ready, update, storageError } = useFinance();
   const [section, setSection] = useState<Section>("overview"),
     [theme, setTheme] = useState<Theme>("light"),
+    [glass, setGlass] = useState(false),
+    [appearanceReady, setAppearanceReady] = useState(false),
     [hidden, setHidden] = useState(false),
     [moreOpen, setMoreOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ mode: "month", month: DEMO_MONTH });
@@ -101,6 +103,7 @@ export function FinanceApp() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
+      setGlass(localStorage.getItem(GLASS_KEY) === "true");
       setTheme(
         saved === "dark" || saved === "light"
           ? saved
@@ -111,6 +114,7 @@ export function FinanceApp() {
     } catch {
       /* Browsing remains usable when appearance preferences cannot persist. */
     }
+    setAppearanceReady(true);
     /** Restore safe hash navigation on refresh and browser Back. */
     function readHash() {
       const hash = location.hash.slice(1);
@@ -122,6 +126,7 @@ export function FinanceApp() {
     return () => window.removeEventListener("hashchange", readHash);
   }, []);
   useEffect(() => {
+    if (!appearanceReady) return;
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     try {
@@ -129,7 +134,16 @@ export function FinanceApp() {
     } catch {
       /* No financial data is affected by theme storage failure. */
     }
-  }, [theme]);
+  }, [theme, appearanceReady]);
+  useEffect(() => {
+    if (!appearanceReady) return;
+    document.documentElement.dataset.glass = String(glass);
+    try {
+      localStorage.setItem(GLASS_KEY, String(glass));
+    } catch {
+      /* Appearance remains usable without browser storage. */
+    }
+  }, [glass, appearanceReady]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 3500);
@@ -310,6 +324,16 @@ export function FinanceApp() {
                 : "ข้อมูลของฉัน"}
             </span>
             <span className="header-divider" />
+            <button
+              className="glass-toggle"
+              aria-label="Liquid Glass"
+              aria-pressed={glass}
+              title={glass ? "ปิด Liquid Glass" : "เปิด Liquid Glass"}
+              onClick={() => setGlass(!glass)}
+            >
+              <Icon name="sparkles" size={18} />
+              <span>Liquid Glass</span>
+            </button>
             <button
               className="icon-button privacy-toggle"
               aria-label={hidden ? "แสดงจำนวนเงิน" : "ซ่อนจำนวนเงิน"}
