@@ -573,6 +573,12 @@ export function FinanceApp() {
                     <AnalyticsWorkspace
                       period={period}
                       onMonthSelect={(month) => setPeriod({ mode: "month", month })}
+                      onYearSelect={(year) =>
+                        setPeriod((current) => ({
+                          mode: current.mode === "all" ? "all" : "year",
+                          month: `${year}-${current.month.slice(5, 7)}`,
+                        }))
+                      }
                       onEdit={setEditing}
                       transactions={transactions}
                       allTransactions={state.transactions}

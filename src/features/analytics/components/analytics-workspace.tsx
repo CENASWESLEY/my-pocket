@@ -4,10 +4,12 @@ import {
   categoryTotals,
   summarize,
   externalCashflow,
+  inflowBreakdown,
 } from "@/features/finance/services/calculations";
 import type { Period, Transaction } from "@/features/finance/types";
 import { money, shortDate, monthLabel } from "@/lib/format";
 import { HistoryChart } from "@/features/dashboard/components/charts";
+import { YearSelector } from "@/features/dashboard/components/year-selector";
 import { externalCashDelta } from "@/features/finance/services/calculations";
 /** Explain actual expense patterns with traceable category totals and explicit scope. */
 export function AnalyticsWorkspace({
@@ -17,6 +19,7 @@ export function AnalyticsWorkspace({
   coverageDates,
   period,
   onMonthSelect,
+  onYearSelect,
   onEdit,
 }: {
   transactions: Transaction[];
@@ -25,11 +28,21 @@ export function AnalyticsWorkspace({
   coverageDates?: string[];
   period: Period;
   onMonthSelect: (month: string) => void;
+  onYearSelect: (year: string) => void;
   onEdit: (transaction: Transaction) => void;
 }) {
   const categories = categoryTotals(transactions),
     summary = summarize(transactions);
   const flows = externalCashflow(transactions);
+  const inflows = inflowBreakdown(transactions);
+  const year = period.month.slice(0, 4);
+  const years = [
+    ...new Set(
+      [...allTransactions.map((item) => item.date), ...(coverageDates ?? []), period.month].map(
+        (date) => date.slice(0, 4),
+      ),
+    ),
+  ].sort();
   const remainingRate = summary.income
     ? ((summary.income - summary.expenses) / summary.income) * 100
     : 0;
@@ -76,21 +89,29 @@ export function AnalyticsWorkspace({
               <h2>{tr("เงินเข้าและเงินออกทุกเดือน")}</h2>
               <p>{tr("ไม่รวมโอนภายใน \u00B7 กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด")}</p>
             </div>
-            <div className="chart-legend">
-              <span>
-                <i style={{ background: "var(--green)" }} />
-                {tr("เงินเข้า")}
-              </span>
-              <span>
-                <i style={{ background: "var(--red)" }} />
-                {tr("เงินออก")}
-              </span>
+            <div className="analytics-chart-controls">
+              <YearSelector
+                years={years}
+                year={year}
+                onChange={onYearSelect}
+                label="ปีของกราฟวิเคราะห์"
+              />
+              <div className="chart-legend">
+                <span>
+                  <i style={{ background: "var(--green)" }} />
+                  {tr("เงินเข้า")}
+                </span>
+                <span>
+                  <i style={{ background: "var(--red)" }} />
+                  {tr("เงินออก")}
+                </span>
+              </div>
             </div>
           </div>
           <HistoryChart
             transactions={allTransactions}
             hidden={hidden}
-            coverageDates={coverageDates}
+            year={year}
             selectedMonth={period.mode === "month" ? period.month : undefined}
             onMonthSelect={onMonthSelect}
           />
@@ -161,24 +182,40 @@ export function AnalyticsWorkspace({
               </div>
             ),
           )}
-          <details className="category-detail">
-            <summary>
-              <span>
-                {tr("เงินเข้า")}
-                <small>
-                  {tr(transactions.filter((t) => externalCashDelta(t) > 0).length)}
-                  {tr(" รายการ")}
-                </small>
-              </span>
-              <strong>{tr(money(flows.externalIn, hidden, true))}</strong>
-              <Icon name="down" size={18} />
-            </summary>
-            <AnalyticsRecords
-              transactions={transactions.filter((t) => externalCashDelta(t) > 0)}
-              hidden={hidden}
-              onEdit={onEdit}
-            />
-          </details>
+          <div className="inflow-groups" aria-label={tr("แยกเงินเข้าแต่ละประเภท")}>
+            {[
+              {
+                id: "salary",
+                label: "เงินเดือน",
+                records: inflows.salary,
+                total: inflows.salaryTotal,
+                color: "#17a999",
+              },
+              {
+                id: "other",
+                label: "เงินเข้าอื่น",
+                records: inflows.other,
+                total: inflows.otherTotal,
+                color: "#39b79c",
+              },
+            ].map((group) => (
+              <details className="category-detail" key={group.id}>
+                <summary>
+                  <span>
+                    <i className="category-group-dot" style={{ background: group.color }} />
+                    {tr(group.label)}
+                    <small>
+                      {group.records.length}
+                      {tr(" รายการ")}
+                    </small>
+                  </span>
+                  <strong className="positive">{money(group.total, hidden, true)}</strong>
+                  <Icon name="down" size={18} />
+                </summary>
+                <AnalyticsRecords transactions={group.records} hidden={hidden} onEdit={onEdit} />
+              </details>
+            ))}
+          </div>
           <details className="category-detail">
             <summary>
               <span>

@@ -169,6 +169,39 @@ export function monthlyHistory(transactions: Transaction[], coverageDates: strin
   });
 }
 
+/** Always show January–December for one calendar year, including months with no records. */
+export function yearlyCashflowHistory(transactions: Transaction[], year: string) {
+  return monthlyHistory(
+    transactions.filter((item) => item.date.startsWith(`${year}-`)),
+    [`${year}-01-01`, `${year}-12-31`],
+  ).map((row) => ({
+    ...row,
+    label: new Intl.DateTimeFormat(uiLocale(), { month: "short", timeZone: "UTC" }).format(
+      new Date(`${row.month}-01T12:00:00Z`),
+    ),
+  }));
+}
+
+/** Partition external incoming cash once; salary never also appears in other inflows. */
+export function inflowBreakdown(transactions: Transaction[]) {
+  const salary: Transaction[] = [],
+    other: Transaction[] = [];
+  let salaryTotal = 0,
+    otherTotal = 0;
+  for (const item of transactions) {
+    const incoming = externalCashDelta(item);
+    if (incoming <= 0) continue;
+    if (item.categoryId === "salary") {
+      salary.push(item);
+      salaryTotal += incoming;
+    } else {
+      other.push(item);
+      otherTotal += incoming;
+    }
+  }
+  return { salary, other, salaryTotal, otherTotal };
+}
+
 /** Allocate by largest remainder so all integer-satang targets sum to salary. */
 export function allocateSalary(salary: number, percentages: number[]): number[] {
   const raw = percentages.map((percent) => (salary * percent) / 100);

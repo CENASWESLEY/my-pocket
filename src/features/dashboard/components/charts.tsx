@@ -15,7 +15,7 @@ import {
   YAxis,
 } from "recharts";
 import { money, monthLabel } from "@/lib/format";
-import { categoryTotals, monthlyHistory } from "@/features/finance/services/calculations";
+import { categoryTotals, yearlyCashflowHistory } from "@/features/finance/services/calculations";
 import type { DailyBalance, Transaction } from "@/features/finance/types";
 /** Plot the derived running cash balance; gradients encode data, not decoration. */
 export function CashflowChart({ data, hidden }: { data: DailyBalance[]; hidden: boolean }) {
@@ -78,21 +78,21 @@ export function CashflowChart({ data, hidden }: { data: DailyBalance[]; hidden: 
     </div>
   );
 }
-/** Compare all monthly cash movements; horizontal scrolling keeps every month readable. */
+/** Compare January–December for the selected report year. */
 export function HistoryChart({
   transactions,
   hidden,
-  coverageDates = [],
+  year,
   selectedMonth,
   onMonthSelect,
 }: {
   transactions: Transaction[];
   hidden: boolean;
-  coverageDates?: string[];
+  year: string;
   selectedMonth?: string;
   onMonthSelect?: (month: string) => void;
 }) {
-  const data = monthlyHistory(transactions, coverageDates);
+  const data = yearlyCashflowHistory(transactions, year);
   const selectBar = (item: unknown) => {
     const raw = item as {
       month?: string;
@@ -108,11 +108,11 @@ export function HistoryChart({
       <div
         className="history-scroll"
         tabIndex={0}
-        aria-label={tr("กราฟทุกเดือน เลื่อนแนวนอนเพื่อดูเดือนเพิ่มเติม")}
+        aria-label={tr("กราฟมกราคมถึงธันวาคม เลื่อนแนวนอนบนหน้าจอเล็ก")}
       >
         <div
           className="history-chart"
-          style={{ minWidth: Math.max(420, data.length * 92) }}
+          style={{ minWidth: 660 }}
           role="img"
           aria-label={tr(`เปรียบเทียบเงินเข้าและเงินออกทุกเดือน รวม ${data.length} เดือน`)}
         >
