@@ -1,4 +1,7 @@
-import { tr } from "@/lib/i18n";
+"use client";
+import { useState } from "react";
+import { tr, uiLocale } from "@/lib/i18n";
+import { YearSelector } from "@/features/dashboard/components/year-selector";
 import { Icon } from "@/components/ui/icon";
 import { monthLabel, money } from "@/lib/format";
 import type { StatementRecord, Transaction } from "@/features/finance/types";
@@ -16,42 +19,75 @@ export function StatementReport({
   onSelect: (month: string) => void;
   cards?: boolean;
 }) {
+  const [selectedYear, setSelectedYear] = useState<string>();
+  const years = [...new Set(statements.map((item) => item.periodStart.slice(0, 4)))].sort();
+  const year = selectedYear && years.includes(selectedYear) ? selectedYear : (years.at(-1) ?? "");
   if (!statements.length) return null;
-  const ordered = [...statements].sort((a, b) => a.periodStart.localeCompare(b.periodStart));
+  const ordered = statements
+    .filter((item) => !cards || item.periodStart.startsWith(`${year}-`))
+    .sort((a, b) => a.periodStart.localeCompare(b.periodStart));
+  const verified = ordered.every((item) => Object.values(item.checks).every(Boolean));
   const credit = ordered.reduce((sum, item) => sum + item.credit, 0),
     debit = ordered.reduce((sum, item) => sum + item.debit, 0);
   return (
-    <section className="panel statement-report">
+    <section className={`panel statement-report ${cards ? "statement-report-annual" : ""}`}>
       <div className="panel-heading">
         <div>
           <h2>{tr("ข้อมูลจริงจาก Statement SCB")}</h2>
           <p>
-            {tr(ordered.length)}
-            {tr(" ไฟล์ \u00B7 ")}
-            {tr(ordered.reduce((sum, item) => sum + item.pages, 0))}
-            {tr(" หน้า \u00B7")}
-            {tr(" ")}
-            {tr(ordered.reduce((sum, item) => sum + item.rows, 0))}
-            {tr(" รายการ \u00B7 ")}
-            {tr(ordered[0].periodStart)}
-            {tr(" ")}
-            {tr("ถึง ")}
-            {tr(ordered.at(-1)?.periodEnd)}
+            {cards ? (
+              tr("สรุปรายเดือนจากต้นฉบับ · รวมเงินโอนภายใน")
+            ) : (
+              <>
+                {ordered.length}
+                {tr(" ไฟล์ · ")}
+                {ordered.reduce((sum, item) => sum + item.rows, 0)}
+                {tr(" รายการ · ")}
+                {ordered[0].periodStart}
+                {tr(" ถึง ")}
+                {ordered.at(-1)?.periodEnd}
+              </>
+            )}
           </p>
         </div>
-        <span className="subtle-badge">
-          <Icon name="shield" size={14} />
-          {tr(" ตรวจยอดครบ")}
-        </span>
+        {cards ? (
+          <YearSelector
+            years={years}
+            year={year}
+            onChange={setSelectedYear}
+            label="ปีของ Statement SCB"
+          />
+        ) : (
+          <span className="subtle-badge">
+            <Icon name="shield" size={14} />
+            {tr(verified ? "ตรวจยอดครบ" : "ต้องตรวจ")}
+          </span>
+        )}
       </div>
-      <div className="info-note">
-        <Icon name="help" size={18} />
-        <p>
-          {tr(
-            "เงินเข้า\u2013ออกตามบัญชีไม่เท่ากับรายได้\u2013รายจ่ายเพื่อการใช้ชีวิต หมวดที่เสนอจากชื่อร้านและโน้ตยังแก้ไขได้ เงินโอนที่ไม่ทราบวัตถุประสงค์จะรอตรวจ",
-          )}
-        </p>
-      </div>
+      {cards ? (
+        <div className="statement-year-summary">
+          <span>
+            <Icon name="file" size={15} />
+            {ordered.length}
+            {tr(" ไฟล์ · ")}
+            {ordered.reduce((sum, item) => sum + item.rows, 0)}
+            {tr(" รายการ")}
+          </span>
+          <span className={`status ${verified ? "confirmed" : "pending"}`}>
+            <Icon name="shield" size={14} />
+            {tr(verified ? "ตรวจยอดครบ" : "ต้องตรวจ")}
+          </span>
+        </div>
+      ) : (
+        <div className="info-note">
+          <Icon name="help" size={18} />
+          <p>
+            {tr(
+              "เงินเข้า–ออกตามบัญชีไม่เท่ากับรายได้–รายจ่ายเพื่อการใช้ชีวิต หมวดที่เสนอจากชื่อร้านและโน้ตยังแก้ไขได้ เงินโอนที่ไม่ทราบวัตถุประสงค์จะรอตรวจ",
+            )}
+          </p>
+        </div>
+      )}
       {tr(
         cards ? (
           <>
@@ -70,51 +106,86 @@ export function StatementReport({
                   return (
                     <article className="statement-card" key={item.id}>
                       <div className="statement-card-heading">
-                        <h3>{tr(monthLabel(item.periodStart.slice(0, 7)))}</h3>
+                        <h3>
+                          {new Intl.DateTimeFormat(uiLocale(), {
+                            month: "long",
+                            timeZone: "UTC",
+                          }).format(new Date(`${item.periodStart}T12:00:00Z`))}
+                        </h3>
                         <span className={`status ${checked ? "confirmed" : "pending"}`}>
-                          {tr(checked ? tr("ตรงต้นฉบับ") : tr("ต้องตรวจ"))}
+                          <Icon name={checked ? "check" : "help"} size={13} />
+                          {tr(checked ? "ตรงต้นฉบับ" : "ต้องตรวจ")}
                         </span>
                       </div>
                       <div className="statement-card-balance">
                         <span>{tr("ยอดคงเหลือปลายงวด")}</span>
                         <strong className="closing-balance">
-                          {tr(money(item.closingBalance, hidden, true))}
+                          {money(item.closingBalance, hidden, true)}
                         </strong>
                       </div>
                       <dl className="statement-card-values">
                         <div>
-                          <dt>{tr("เงินเข้าต้นฉบับ \u00B7 รวมโอน")}</dt>
-                          <dd className="positive">{tr(money(item.credit, hidden, true))}</dd>
+                          <dt>{tr("เงินเข้า · รวมโอน")}</dt>
+                          <dd className="positive">{money(item.credit, hidden, true)}</dd>
                         </div>
                         <div>
-                          <dt>{tr("เงินออกต้นฉบับ \u00B7 รวมโอน")}</dt>
-                          <dd className="negative">{tr(money(item.debit, hidden, true))}</dd>
-                        </div>
-                        <div>
-                          <dt>{tr("สุทธิในบัญชี \u00B7 รวมโอน")}</dt>
-                          <dd className="remaining">
-                            {tr(money(item.credit - item.debit, hidden, true))}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{tr("PAY นายจ้าง")}</dt>
-                          <dd>{tr(money(payroll, hidden, true))}</dd>
+                          <dt>{tr("เงินออก · รวมโอน")}</dt>
+                          <dd className="negative">{money(item.debit, hidden, true)}</dd>
                         </div>
                       </dl>
-                      <div className="statement-card-source">
-                        <span>
-                          {tr(item.rows)}
-                          {tr(" รายการ \u00B7 ")}
-                          {tr(item.pages)}
-                          {tr(" หน้า")}
-                        </span>
-                        <small>
-                          {tr(item.periodStart)}
-                          {tr(" ถึง ")}
-                          {tr(item.periodEnd)}
-                        </small>
-                        <small>{item.fileName}</small>
-                      </div>
+                      <details className="statement-card-details">
+                        <summary>
+                          {tr("รายละเอียดและการตรวจยอด")}
+                          <Icon name="down" size={15} />
+                        </summary>
+                        <dl>
+                          <div>
+                            <dt>{tr("ยอดยกมา")}</dt>
+                            <dd>{money(item.openingBalance, hidden, true)}</dd>
+                          </div>
+                          <div>
+                            <dt>{tr("สุทธิในบัญชี · รวมโอน")}</dt>
+                            <dd>{money(item.credit - item.debit, hidden, true)}</dd>
+                          </div>
+                          <div>
+                            <dt>{tr("เงินเดือนในบัญชี")}</dt>
+                            <dd className="positive">{money(payroll, hidden, true)}</dd>
+                          </div>
+                        </dl>
+                        <div className="statement-card-source">
+                          <span>
+                            {item.rows}
+                            {tr(" รายการ · ")}
+                            {item.pages}
+                            {tr(" หน้า")}
+                          </span>
+                          <small>
+                            {item.periodStart}
+                            {tr(" ถึง ")}
+                            {item.periodEnd}
+                          </small>
+                          <small>{item.fileName}</small>
+                        </div>
+                        <div className="statement-checks">
+                          {Object.entries(item.checks).map(([key, passed]) => (
+                            <span key={key} className={passed ? "positive" : "negative"}>
+                              <Icon name={passed ? "check" : "help"} size={13} />
+                              {tr(
+                                (
+                                  {
+                                    debitMatches: "ยอดเงินออก",
+                                    creditMatches: "ยอดเงินเข้า",
+                                    debitCountMatches: "จำนวนรายการเงินออก",
+                                    creditCountMatches: "จำนวนรายการเงินเข้า",
+                                    closingMatches: "ยอดคงเหลือ",
+                                  } as Record<string, string>
+                                )[key] ?? key,
+                              )}{" "}
+                              · {tr(passed ? "ตรงต้นฉบับ" : "ต้องตรวจ")}
+                            </span>
+                          ))}
+                        </div>
+                      </details>
                       <button
                         className="statement-card-link"
                         onClick={() => onSelect(item.periodStart.slice(0, 7))}
