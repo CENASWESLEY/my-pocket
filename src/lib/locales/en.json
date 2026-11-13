@@ -373,7 +373,7 @@
   "ระบุยอดตั้งแต่ 0 บาท และทศนิยมไม่เกิน 2 ตำแหน่ง": "Enter a nonnegative amount with up to 2 decimal places",
   "ระบุยอดที่อยากเก็บและวันที่ต้องการถึงเป้าหมาย": "Set your savings target and target date",
   "ระบุเงินเดือนมากกว่า 0 และแบ่งสัดส่วนรวมให้ครบ 100%": "Enter a positive salary and allocate exactly 100%",
-  "รับจากภายนอก": "External inflows",
+  "รับจากภายนอก": "Received from outside",
   "รับจากภายนอก ยังมีรายการรอจัดหมวด": "Received externally; some items await classification",
   "รับจากภายนอก − จ่ายภายนอก ไม่รวมโอนภายใน": "External inflows − external outflows, excluding internal transfers",
   "รับรู้ + ยังไม่ขาย + ปันผลสุทธิ": "Realized + unrealized + net dividends",
@@ -662,5 +662,14 @@
   "ไม่มีรายการในระบบ": "No recorded transactions",
   "ไม่รวมโอนภายใน · กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด": "Excludes internal transfers · Click a bar or month button for details",
   "ไม่เก็บรหัสผ่าน ไม่ส่ง PDF หรือธุรกรรมไปยังเซิร์ฟเวอร์": "Passwords are not saved. PDFs and transactions are not sent to a server.",
-  "ไลฟ์สไตล์": "Lifestyle"
+  "ไลฟ์สไตล์": "Lifestyle",
+  "เมนูด้านบน": "Top navigation",
+  "สรุปช่วงเวลาที่เลือก": "Selected period",
+  "รวมใช้จ่ายและลงทุน": "Spending and investment funding",
+  "ไม่รวมโอนภายใน": "Excludes internal transfers",
+  "ใช้จ่ายกับอะไรบ้าง": "Where your money goes",
+  "5 หมวดที่ใช้จ่ายสูงสุด": "Top 5 spending categories",
+  "ยังไม่มีค่าใช้จ่ายในช่วงนี้": "No expenses in this period",
+  "ดูรายละเอียดการใช้จ่าย": "Explore spending",
+  "ยอดคงเหลือตามรายการในบัญชี": "Account balance from recorded transactions"
 }

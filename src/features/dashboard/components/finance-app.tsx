@@ -30,8 +30,7 @@ import { ImportWorkspace } from "@/features/import/components/import-workspace";
 import { SettingsWorkspace } from "@/features/settings/components/settings-workspace";
 import { AnalyticsWorkspace } from "@/features/analytics/components/analytics-workspace";
 import { AccountsWorkspace } from "@/features/accounts/components/accounts-workspace";
-import { OverviewChart } from "./overview-chart";
-import { StatementReport } from "@/features/import/components/statement-report";
+import { OverviewWorkspace } from "./overview-workspace";
 import { PeriodSelector } from "./period-selector";
 const SECTION_TITLES: Record<
   Section,
@@ -287,7 +286,7 @@ export function FinanceApp() {
   const title = SECTION_TITLES[section];
   const showPeriod = ["overview", "transactions", "analytics", "budget"].includes(section);
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${section === "overview" ? "overview-studio" : ""}`}>
       <a href="#main-content" className="skip-link">
         {tr("ข้ามไปเนื้อหา")}
       </a>
@@ -307,6 +306,8 @@ export function FinanceApp() {
               <button
                 className={section === item.id ? "nav-item active" : "nav-item"}
                 key={item.id}
+                title={tr(item.label)}
+                aria-label={tr(item.label)}
                 onClick={() => navigate(item.id)}
                 aria-current={section === item.id ? "page" : undefined}
               >
@@ -333,6 +334,8 @@ export function FinanceApp() {
           <button
             className={`nav-item ${section === "settings" ? "active" : ""}`}
             onClick={() => navigate("settings")}
+            title={tr("ตั้งค่าและสำรองข้อมูล")}
+            aria-label={tr("ตั้งค่าและสำรองข้อมูล")}
           >
             <Icon name="settings" />
             <span>{tr("ตั้งค่าและสำรองข้อมูล")}</span>
@@ -353,6 +356,36 @@ export function FinanceApp() {
       </aside>
       <div className="main-shell">
         <header className="topbar">
+          {section === "overview" && (
+            <>
+              <a
+                className="overview-brand"
+                href="#overview"
+                onClick={() => navigate("overview")}
+                aria-label={tr("MarkPocket ภาพรวม · เงินของมาร์ค")}
+              >
+                <span className="overview-brand-symbol">
+                  <Icon name="wallet" size={20} />
+                </span>
+                <Brand />
+              </a>
+              <nav className="overview-topnav" aria-label={tr("เมนูด้านบน")}>
+                {NAVIGATION.filter((item) =>
+                  ["overview", "transactions", "accounts", "analytics", "investments"].includes(
+                    item.id,
+                  ),
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    aria-current={section === item.id ? "page" : undefined}
+                    onClick={() => navigate(item.id)}
+                  >
+                    {tr(item.label)}
+                  </button>
+                ))}
+              </nav>
+            </>
+          )}
           <div className="breadcrumb">
             <span>{tr("พื้นที่ส่วนตัว")}</span>
             <Icon name="right" size={14} />
@@ -472,125 +505,19 @@ export function FinanceApp() {
               <>
                 {tr(
                   section === "overview" && (
-                    <>
-                      <div className="metrics">
-                        <Metric
-                          label="เงินเข้า · ไม่รวมโอนภายใน"
-                          value={flows.externalIn}
-                          hidden={hidden}
-                          icon="incoming"
-                          note={
-                            state.statements?.length
-                              ? tr("รับจากภายนอก ยังมีรายการรอจัดหมวด")
-                              : tr("รายได้ในช่วงที่เลือก")
-                          }
-                          positive
-                        />
-                        <Metric
-                          label="เงินออก · ไม่รวมโอนภายใน"
-                          value={flows.externalOut}
-                          hidden={hidden}
-                          icon="outgoing"
-                          tone="negative"
-                          note={
-                            state.statements?.length
-                              ? tr("จ่ายออกภายนอก รวมลงทุนและรายการรอจัดหมวด")
-                              : tr("รวมใช้จ่ายและลงทุน ไม่รวมย้ายเงินของตัวเอง")
-                          }
-                        />
-                        <Metric
-                          label={
-                            state.statements?.length
-                              ? tr("ยอดเงินสดท้ายช่วง")
-                              : tr("จัดสรรลงทุนจริง")
-                          }
-                          value={
-                            state.statements?.length
-                              ? (chart.at(-1)?.balance ?? state.openingBalance)
-                              : summary.investment
-                          }
-                          hidden={hidden}
-                          icon="trending"
-                          tone={state.statements?.length ? "closing-balance" : "negative"}
-                          note={
-                            state.statements?.length
-                              ? tr("ตรวจเทียบยอดคงเหลือกับธนาคารแล้ว")
-                              : tr("เงินที่เคลื่อนจากเงินสดไปลงทุน")
-                          }
-                        />
-                        <Metric
-                          label="เงินเหลือในช่วงนี้"
-                          value={flows.externalNet}
-                          hidden={hidden}
-                          icon="wallet"
-                          tone="remaining"
-                          note={
-                            state.statements?.length
-                              ? tr("รับจากภายนอก \u2212 จ่ายภายนอก ไม่รวมโอนภายใน")
-                              : tr("เงินเข้า \u2212 เงินออก ไม่รวมโอนภายใน")
-                          }
-                        />
-                      </div>
-                      <OverviewChart data={chart} transactions={transactions} hidden={hidden} />
-                      {tr(
-                        !!state.statements?.length && (
-                          <div className="info-note">
-                            <Icon name="help" />
-                            <p>
-                              {tr(
-                                "หมวดทั้งหมดเป็นข้อเสนอเบื้องต้น \u00B7 เงินเข้าที่ยังไม่ทราบวัตถุประสงค์",
-                              )}
-                              {tr(" ")}
-                              {tr(money(summary.unclassifiedIn, hidden, true))}
-                              {tr(" \u00B7 เงินออกที่ยังไม่ทราบวัตถุประสงค์")}
-                              {tr(" ")}
-                              {tr(money(summary.unclassifiedOut, hidden, true))}
-                              {tr(" \u00B7 ข้อมูลถึง")}
-                              {tr(" ")}
-                              {tr(state.statements.at(-1)?.periodEnd)}
-                            </p>
-                          </div>
-                        ),
-                      )}
-                      {tr(
-                        summary.pending > 0 && (
-                          <button
-                            className="review-callout"
-                            onClick={() => navigate("transactions")}
-                          >
-                            <span className="review-icon">
-                              <Icon name="sparkles" size={17} />
-                            </span>
-                            <span>
-                              <strong>
-                                {tr("อีก ")}
-                                {tr(summary.pending)}
-                                {tr(" รายการ รอคุณช่วยดู")}
-                              </strong>
-                              <small>{tr("ตรวจหมวดให้ถูก แล้วภาพรวมจะแม่นยำขึ้น")}</small>
-                            </span>
-                            <span className="review-link">
-                              {tr("ตรวจรายการ ")}
-                              <Icon name="right" size={16} />
-                            </span>
-                          </button>
-                        ),
-                      )}
-                      {tr(
-                        !!state.statements?.length && (
-                          <StatementReport
-                            cards
-                            statements={state.statements}
-                            transactions={state.transactions}
-                            hidden={hidden}
-                            onSelect={(month) => {
-                              setPeriod({ mode: "month", month });
-                              navigate("transactions");
-                            }}
-                          />
-                        ),
-                      )}
-                    </>
+                    <OverviewWorkspace
+                      state={state}
+                      transactions={transactions}
+                      chart={chart}
+                      flows={flows}
+                      summary={summary}
+                      hidden={hidden}
+                      onNavigate={navigate}
+                      onStatementSelect={(month) => {
+                        setPeriod({ mode: "month", month });
+                        navigate("transactions");
+                      }}
+                    />
                   ),
                 )}
                 {tr(
@@ -873,42 +800,6 @@ export function FinanceApp() {
           </div>
         ),
       )}
-    </div>
-  );
-}
-/** Render an overview metric with an explicit accounting meaning. */
-function Metric({
-  label,
-  value,
-  hidden,
-  icon,
-  note,
-  positive = false,
-  tone,
-}: {
-  label: string;
-  value: number;
-  hidden: boolean;
-  icon: string;
-  note: string;
-  positive?: boolean;
-  tone?: "positive" | "negative" | "remaining" | "closing-balance";
-}) {
-  return (
-    <div
-      className={`metric ${tone === "remaining" || tone === "closing-balance" ? "metric-unframed" : ""}`}
-    >
-      <span>
-        {tr(label)}
-        <Icon name={icon} size={16} />
-      </span>
-      <strong className={tone ?? (positive ? "positive" : value < 0 ? "negative" : "")}>
-        {tr(money(value, hidden, true))}
-      </strong>
-      <small>
-        <i className={positive ? "metric-dot positive-dot" : "metric-dot"} />
-        {tr(note)}
-      </small>
     </div>
   );
 }
