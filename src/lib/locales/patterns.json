@@ -162,5 +162,13 @@
   {
     "parts": ["ไม่พบคอลัมน์ ", " กรุณาใช้ไฟล์ตัวอย่าง"],
     "en": "Column {0} not found. Use the sample template."
+  },
+  {
+    "parts": ["แถว ", ": ตรวจวันที่ ประเภท สกุลเงิน จำนวนเงิน และ Reference ที่ไม่ซ้ำ"],
+    "en": "Row {0}: check date, type, currency, amounts and a unique reference"
+  },
+  {
+    "parts": ["แถว ", ": จำนวนเงินเกินขอบเขตที่รองรับ"],
+    "en": "Row {0}: amount exceeds the supported range"
   }
 ]

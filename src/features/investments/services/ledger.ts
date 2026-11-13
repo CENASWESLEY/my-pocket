@@ -1,5 +1,6 @@
 import { parseCsvRows, validIsoDate } from "@/features/finance/services/csv";
 import type { InvestmentAsset, InvestmentEntry, InvestmentLedger } from "../types";
+import { isReferenceFx } from "./fx-quote";
 
 export const SIDES = {
   Buy: "ซื้อ",
@@ -9,7 +10,12 @@ export const SIDES = {
   Deposit: "ฝากเงิน",
   Withdrawal: "ถอนเงิน",
 };
-export const EMPTY_LEDGER: InvestmentLedger = { entries: [], assets: [] };
+export const EMPTY_LEDGER: InvestmentLedger = {
+  entries: [],
+  assets: [],
+  costMethod: "fifo",
+  positionMode: "long-only",
+};
 const currencies = /^[A-Z]{3}$/;
 const symbols = /^[A-Z0-9$][A-Z0-9:._$\/-]{0,79}$/;
 const finite = (n: unknown): n is number =>
@@ -62,6 +68,9 @@ export function isInvestmentEntry(value: unknown): value is InvestmentEntry {
     validTime(e.time) &&
     typeof e.note === "string" &&
     (e.sourceKey === undefined || typeof e.sourceKey === "string") &&
+    (e.cashFlow === undefined ||
+      ((e.side === "Deposit" || e.side === "Withdrawal") &&
+        (e.cashFlow === "external" || e.cashFlow === "fx"))) &&
     (e.side === "Deposit" || e.side === "Withdrawal" ? e.symbol === "$CASH" : e.symbol !== "$CASH")
   );
 }
@@ -70,7 +79,35 @@ export function isInvestmentEntry(value: unknown): value is InvestmentEntry {
 export function isInvestmentLedger(value: unknown): value is InvestmentLedger {
   if (!value || typeof value !== "object") return false;
   const ledger = value as InvestmentLedger;
+  if (!Array.isArray(ledger.entries) || !ledger.entries.every(isInvestmentEntry)) return false;
   return (
+    (ledger.referenceFx === undefined || isReferenceFx(ledger.referenceFx)) &&
+    (ledger.costMethod === undefined ||
+      ledger.costMethod === "average" ||
+      ledger.costMethod === "fifo") &&
+    (ledger.dimeBankDescriptions === undefined ||
+      (Array.isArray(ledger.dimeBankDescriptions) &&
+        ledger.dimeBankDescriptions.every(
+          (s) => typeof s === "string" && s.trim().length > 0 && s.length <= 2000,
+        ))) &&
+    (ledger.fundingLinks === undefined ||
+      (Array.isArray(ledger.fundingLinks) &&
+        ledger.fundingLinks.every(
+          (l) =>
+            l &&
+            typeof l.bankTransactionId === "string" &&
+            !!l.bankTransactionId &&
+            typeof l.entryId === "string" &&
+            ledger.entries?.some(
+              (e) =>
+                e.id === l.entryId &&
+                e.cashFlow !== "fx" &&
+                (e.side === "Deposit" || e.side === "Withdrawal"),
+            ),
+        ) &&
+        new Set(ledger.fundingLinks.map((l) => l.bankTransactionId)).size ===
+          ledger.fundingLinks.length &&
+        new Set(ledger.fundingLinks.map((l) => l.entryId)).size === ledger.fundingLinks.length)) &&
     (ledger.positionMode === undefined ||
       ledger.positionMode === "signed" ||
       ledger.positionMode === "long-only") &&
@@ -151,13 +188,14 @@ export function parseInvestmentCsv(text: string, defaultCurrency: string) {
         .replace(/^(\d{4}-\d{2}-\d{2})$/, "$1T00:00:00"),
       currency: (rawCurrency || defaultCurrency).toUpperCase(),
       note: get("note"),
+      ...(get("cash flow") ? { cashFlow: get("cash flow") as InvestmentEntry["cashFlow"] } : {}),
     };
     if (cells.length !== headers.length || !isInvestmentEntry(entry)) {
       errors.push(`แถว ${i + 2}: ตรวจ Symbol, Side, Qty, ราคา, สกุลเงิน และวันที่`);
       return;
     }
     if (!rawCurrency) assumedCurrency++;
-    entry.sourceKey = entryKey(entry);
+    entry.sourceKey = get("source key") || entryKey(entry);
     entries.push(entry);
   });
   // Ascending file dates; reverse equal timestamps because Watchlist exports newest first.
@@ -208,11 +246,14 @@ export interface Position extends InvestmentAsset {
   unresolvedSales: InvestmentEntry[];
   shortEntries: InvestmentEntry[];
   entries: InvestmentEntry[];
+  valuationSource?: "recorded" | "last-trade" | "none";
 }
 
 /** Weighted-average long/short accounting; optional long-only mode isolates unknown-basis cycles. */
 export function positions(ledger: InvestmentLedger): Position[] {
   const groups = new Map<string, Position>();
+  const lots = new Map<string, { quantity: number; unitCost: number }[]>();
+  const fifo = ledger.costMethod === "fifo";
   const ensure = (a: InvestmentAsset) => {
     const key = assetKey(a);
     if (!groups.has(key))
@@ -252,6 +293,22 @@ export function positions(ledger: InvestmentLedger): Position[] {
       continue;
     }
     const key = assetKey(e);
+    if (!lots.has(key)) lots.set(key, []);
+    const inventory = lots.get(key)!;
+    /** Fee-inclusive cost of the earliest signed lots, without rounding shares. */
+    function consume(quantity: number) {
+      let left = quantity,
+        basis = 0;
+      while (left > 0 && inventory.length) {
+        const lot = inventory[0],
+          count = Math.min(left, lot.quantity);
+        basis += count * lot.unitCost;
+        left -= count;
+        lot.quantity -= count;
+        if (lot.quantity <= tolerance) inventory.shift();
+      }
+      return basis;
+    }
     if (!cycles.has(key)) cycles.set(key, { settled: 0, profit: 0, proceeds: 0, sales: [] });
     const cycle = cycles.get(key)!;
     const tolerance = Number.EPSILON * 64 * Math.max(Math.abs(p.quantity), Math.abs(e.quantity));
@@ -260,7 +317,7 @@ export function positions(ledger: InvestmentLedger): Position[] {
       let remaining = e.quantity;
       if (p.quantity * sign < 0) {
         const closed = Math.min(Math.abs(p.quantity), remaining),
-          avg = p.cost / p.quantity;
+          avg = fifo ? consume(closed) / closed : p.cost / p.quantity;
         const fee = e.commission * (closed / e.quantity);
         p.realized += closed * (e.price - avg) * Math.sign(p.quantity) - fee;
         const oldSign = Math.sign(p.quantity);
@@ -277,11 +334,15 @@ export function positions(ledger: InvestmentLedger): Position[] {
         const fee = e.commission * (remaining / e.quantity);
         p.quantity += sign * remaining;
         p.cost += sign * remaining * e.price + fee;
+        if (fifo)
+          inventory.push({ quantity: remaining, unitCost: e.price + (sign * fee) / remaining });
         if (sign < 0) p.shortEntries.push(e);
       }
     } else if (e.side === "Buy" || e.side === "Opening") {
       p.quantity += e.quantity;
       p.cost += e.quantity * e.price + e.commission;
+      if (fifo)
+        inventory.push({ quantity: e.quantity, unitCost: e.price + e.commission / e.quantity });
     } else if (e.side === "Sell") {
       const avg = p.quantity > 0 ? p.cost / p.quantity : 0;
       const proceeds = e.quantity * e.price - e.commission;
@@ -293,14 +354,16 @@ export function positions(ledger: InvestmentLedger): Position[] {
         p.unresolvedSales.push(...cycle.sales, e);
         p.quantity = 0;
         p.cost = 0;
+        inventory.length = 0;
         cycle.profit = 0;
         cycle.proceeds = 0;
         cycle.sales = [];
       } else {
         const sold = Math.min(e.quantity, p.quantity);
         p.quantity -= sold;
-        p.cost -= sold * avg;
-        cycle.profit += proceeds - sold * avg;
+        const basis = fifo ? consume(sold) : sold * avg;
+        p.cost -= basis;
+        cycle.profit += proceeds - basis;
         cycle.proceeds += proceeds;
         cycle.sales.push(e);
         if (p.quantity <= tolerance) {
@@ -322,6 +385,14 @@ export function positions(ledger: InvestmentLedger): Position[] {
   for (const p of groups.values()) {
     p.average = p.quantity !== 0 ? p.cost / p.quantity : 0;
     const price = p.price ?? p.lastPrice;
+    p.valuationSource =
+      p.quantity === 0
+        ? "none"
+        : p.price !== undefined
+          ? "recorded"
+          : p.lastPrice !== undefined
+            ? "last-trade"
+            : "none";
     if (price !== undefined) {
       p.marketValue = p.quantity * price;
       p.unrealized = p.marketValue - p.cost;
@@ -369,6 +440,8 @@ export function portfolioSummary(ledger: InvestmentLedger, currency: string) {
   const cashFees = entries
     .filter((e) => e.side === "Deposit" || e.side === "Withdrawal")
     .reduce((s, e) => s + e.commission, 0);
+  const estimated = holdings.some((p) => p.quantity !== 0 && p.valuationSource === "last-trade");
+  const hasShortHistory = holdings.some((p) => p.shortEntries.length > 0);
   return {
     cash,
     securities,
@@ -378,6 +451,10 @@ export function portfolioSummary(ledger: InvestmentLedger, currency: string) {
     realized,
     unrealized,
     dividends,
+    cashFees,
+    estimated,
+    hasShortHistory,
+    realizedIncludingIncome: realized + dividends - cashFees,
     profit: realized + unrealized + dividends - cashFees,
     unknownCostProceeds,
     minCash,
@@ -421,7 +498,7 @@ export function exportInvestmentCsv(entries: InvestmentEntry[]): string {
   return (
     "\uFEFF" +
     [
-      "Symbol,Side,Qty,Fill Price,Commission,Closing Time,Currency,Note,ID",
+      "Symbol,Side,Qty,Fill Price,Commission,Closing Time,Currency,Note,ID,Source Key,Cash Flow",
       ...entries.map((e) =>
         [
           e.symbol,
@@ -433,6 +510,8 @@ export function exportInvestmentCsv(entries: InvestmentEntry[]): string {
           e.currency,
           e.note,
           e.id,
+          e.sourceKey || entryKey(e),
+          e.cashFlow || "",
         ]
           .map(cell)
           .join(","),

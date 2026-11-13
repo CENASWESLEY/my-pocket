@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Show THB as the main investment amount with USD alongside, using dated ECB reference rates via Frankfurter. Keep the original execution currency and provide a guarded correction for mistaken import labels.
+- Add FIFO alongside legacy weighted-average accounting, explicit last-execution valuation estimates, and cash/cost/profit reconciliation diagnostics.
+- Track confirmed SCB–Dime owned-account transfers separately from spending. Link existing broker funding without posting duplicate deposits and show the native broker cash statement in Accounts.
+- Add an optional reviewed cash/FX CSV interchange template with exact duplicate exclusion and possible-duplicate warnings. Dime PDF parsing awaits a verified sample; transaction confirmations from email are not required for this scope.
+- Preserve local records, source evidence, IDs, notes, currency separation, backups and the existing theme branch.
+
 ## 1.0.0
 
 - Keep the existing MarkPocket interface on `main`; the new overview design is isolated on `theme/overview-studio`.

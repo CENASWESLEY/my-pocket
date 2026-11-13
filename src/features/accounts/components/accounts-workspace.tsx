@@ -17,6 +17,7 @@ import {
   type AccountView,
 } from "../services/accounts";
 import { AccountEditor } from "./account-editor";
+import { BrokerStatement } from "@/features/investments/components/broker-statement";
 /** Present account-level snapshots with their dates and source, never combined with holdings twice. */
 export function AccountsWorkspace({
   state,
@@ -111,6 +112,7 @@ export function AccountsWorkspace({
       </div>
 
       <AccountStatement state={state} hidden={hidden} onEdit={onEditTransaction} />
+      <BrokerStatement state={state} hidden={hidden} />
       <div className="account-detail-grid">
         <section className="panel account-update-panel">
           <div className="panel-heading">

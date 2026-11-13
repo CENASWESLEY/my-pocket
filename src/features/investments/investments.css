@@ -1,6 +1,295 @@
 .investment-workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
+}
+.investment-workspace > * {
+  min-width: 0;
+}
+.dual-amount {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.invest-metrics strong.invest-gain {
+  color: var(--green);
+}
+.dual-amount > small {
+  font-size: max(10px, 0.48em);
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--muted);
+}
+.invest-fx-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.invest-fx-controls strong {
+  font-size: 13px;
+}
+.invest-fx-controls p,
+.invest-fx-controls small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin: 5px 0;
+}
+.invest-fx-controls a {
+  color: inherit;
+  text-decoration: underline;
+}
+.invest-fx-controls details {
+  width: 100%;
+}
+.invest-fx-controls summary {
+  font-size: 12px;
+  cursor: pointer;
+  padding: 8px 0;
+}
+.invest-fx-relabel {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.invest-fx-relabel label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+}
+.invest-fx-relabel select {
+  min-height: 44px;
+}
+.broker-reconciliation,
+.broker-workspace,
+.broker-account-statement {
+  padding: 24px;
+  min-width: 0;
+}
+.broker-reconciliation .panel-heading,
+.broker-workspace .panel-heading,
+.broker-account-statement .panel-heading {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.broker-status {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.broker-equation {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr auto 1.2fr;
+  gap: 16px;
+  align-items: center;
+  padding: 22px 0;
+}
+.broker-equation div,
+.broker-funding-metrics > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.broker-equation span,
+.broker-funding-metrics span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.broker-equation strong,
+.broker-funding-metrics strong {
+  font-size: clamp(17px, 1.5vw, 23px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.broker-equation > b {
+  color: var(--subtle);
+  font-weight: 400;
+}
+.broker-health {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-left: 3px solid var(--line);
+  padding-left: 14px;
+}
+.broker-health p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+.broker-reconciliation details,
+.broker-workspace details,
+.broker-account-statement details {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.broker-reconciliation summary,
+.broker-workspace summary,
+.broker-account-statement summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 32px;
+}
+.broker-audit-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px;
+  padding: 16px 0;
+}
+.broker-audit-totals dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.broker-audit-totals dd {
+  margin: 8px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.broker-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.broker-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+  text-align: left;
+}
+.broker-table th,
+.broker-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.broker-table thead th {
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.broker-table small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.broker-table td {
+  font-variant-numeric: tabular-nums;
+}
+.broker-funding-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 20px;
+  padding: 16px 0;
+}
+.broker-beneficiaries > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.broker-beneficiaries span {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.broker-beneficiaries button {
+  flex-shrink: 0;
+}
+.broker-transfer-list article {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(160px, 1fr);
+  align-items: center;
+  gap: 14px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.broker-transfer-list article > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.broker-transfer-list article > div strong {
+  font-size: 13px;
+}
+.broker-transfer-list time,
+.broker-transfer-list article span,
+.broker-transfer-list article small {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.broker-transfer-list article > small {
+  grid-column: 1/-1;
+}
+.broker-workspace label,
+.broker-account-statement label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.broker-workspace select,
+.broker-account-statement select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+}
+.broker-import-help p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.broker-import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+}
+.broker-import-preview {
+  margin-top: 20px;
+}
+.broker-account-statement {
+  margin-top: 24px;
+}
+@media (max-width: 760px) {
+  .broker-reconciliation,
+  .broker-workspace,
+  .broker-account-statement {
+    padding: 18px;
+  }
+  .broker-equation {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .broker-equation > b {
+    display: none;
+  }
+  .broker-transfer-list article {
+    grid-template-columns: 1fr auto;
+  }
+  .broker-transfer-list article > label {
+    grid-column: 1/-1;
+  }
+  .broker-beneficiaries > div {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 .invest-toolbar,
 .invest-actions,
@@ -43,10 +332,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 .invest-currency select {
   min-height: 44px;
   min-width: 85px;
+  max-width: 100%;
 }
 .invest-metrics {
   display: grid;
@@ -436,6 +728,15 @@
   .invest-currency p {
     max-width: 165px;
     font-size: 11px;
+  }
+  .invest-currency > label:not(:first-child) {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .invest-currency > label:not(:first-child) select {
+    width: 100%;
+    min-width: 0;
   }
   .invest-metrics {
     gap: 10px;

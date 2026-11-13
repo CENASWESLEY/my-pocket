@@ -10,6 +10,7 @@ export interface InvestmentEntry {
   currency: string;
   note: string;
   sourceKey?: string;
+  cashFlow?: "external" | "fx";
 }
 
 export interface InvestmentAsset {
@@ -22,7 +23,12 @@ export interface InvestmentAsset {
 }
 
 export interface InvestmentLedger {
+  referenceFx?: { usdThb: number; date: string; fetchedAt: string; source: "ECB via Frankfurter" };
+  /** Omitted in old backups: retain their weighted-average calculation. */
+  costMethod?: "average" | "fifo";
   positionMode?: "signed" | "long-only";
+  dimeBankDescriptions?: string[];
+  fundingLinks?: { bankTransactionId: string; entryId: string }[];
   openingCash?: Record<string, number>;
   entries: InvestmentEntry[];
   assets: InvestmentAsset[];

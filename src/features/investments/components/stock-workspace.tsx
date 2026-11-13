@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
 import { downloadFile } from "@/features/finance/services/repository";
 import { validIsoDate } from "@/features/finance/services/csv";
-import type { Holding } from "@/features/finance/types";
+import type { Holding, Transaction } from "@/features/finance/types";
 import type { InvestmentEntry, InvestmentLedger, InvestmentAsset } from "../types";
 import {
   assetKey,
@@ -20,6 +20,10 @@ import {
 } from "../services/ledger";
 import { ManualHoldingsWorkspace } from "./investment-workspace";
 import { PortfolioChart } from "./portfolio-chart";
+import { BrokerWorkspace } from "./broker-workspace";
+import { PortfolioReconciliation } from "./portfolio-reconciliation";
+import { InvestmentCurrency, DualAmount } from "./dual-amount";
+import { FxControls } from "./fx-controls";
 const num = (n: number, hidden = false, digits = 12) =>
   hidden ? "••••" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n);
 const amount = (n: number | undefined, currency: string, hidden: boolean) =>
@@ -37,12 +41,14 @@ const today = () =>
 /** A personal, currency-aware trade journal alongside existing manual THB snapshots. */
 export function InvestmentWorkspace({
   ledger = EMPTY_LEDGER,
+  transactions = [],
   holdings,
   hidden,
   onSave,
   onSaveHoldings,
 }: {
   ledger?: InvestmentLedger;
+  transactions?: Transaction[];
   holdings: Holding[];
   hidden: boolean;
   onSave: (ledger: InvestmentLedger) => boolean;
@@ -150,7 +156,13 @@ export function InvestmentWorkspace({
     }
   }
   function removeEntry(entry: InvestmentEntry) {
-    if (onSave({ ...ledger, entries: ledger.entries.filter((e) => e.id !== entry.id) })) {
+    if (
+      onSave({
+        ...ledger,
+        entries: ledger.entries.filter((e) => e.id !== entry.id),
+        fundingLinks: ledger.fundingLinks?.filter((l) => l.entryId !== entry.id),
+      })
+    ) {
       setRemoved(entry);
       setEditing(null);
       setNotice(tr("ลบรายการแล้ว สามารถกู้คืนได้ด้านล่าง"));
@@ -159,543 +171,609 @@ export function InvestmentWorkspace({
   const exportEntries = (rows: InvestmentEntry[], name = "moneta-investments") =>
     downloadFile(`${name}.csv`, exportInvestmentCsv(rows), "text/csv;charset=utf-8");
   return (
-    <div className="investment-workspace">
-      <div className="invest-toolbar">
-        <div className="invest-label">
-          <Icon name="trending" size={18} />
-          <span>{tr("บันทึกการลงทุนของฉัน")}</span>
-          <span className="invest-count">
-            {tr(all.length)}
-            {tr(" สินทรัพย์")}
-          </span>
-        </div>
-        <div className="invest-actions">
-          <button
-            className="button secondary"
-            onClick={() => exportEntries(ledger.entries)}
-            disabled={!ledger.entries.length}
-          >
-            <Icon name="download" size={16} />
-            {tr("ส่งออก CSV")}
-          </button>
-          <button className="button secondary" onClick={() => setImporting(true)}>
-            <Icon name="upload" size={16} />
-            {tr("นำเข้า CSV")}
-          </button>
-          <button className="button primary" onClick={() => newEntry()}>
-            <Icon name="plus" size={16} />
-            {tr("บันทึกซื้อ / ขาย")}
-          </button>
-        </div>
-      </div>
-      <div className="invest-currency">
-        <label>
-          {tr("สกุลเงิน")}
-          {tr(" ")}
-          <select
-            aria-label={tr("สกุลเงินที่แสดง")}
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-          >
-            {tr(currencies.map((c) => <option key={c}>{tr(c)}</option>))}
-          </select>
-        </label>
-        <p>{tr("แสดงแยกสกุลเงิน \u00B7 ไม่มีการแปลงอัตราแลกเปลี่ยน")}</p>
-        <label>
-          {tr("วิธีคำนวณ")}
-          <select
-            aria-label={tr("วิธีคำนวณพอร์ต")}
-            value={ledger.positionMode ?? "signed"}
-            onChange={(e) =>
-              onSave({ ...ledger, positionMode: e.target.value as "signed" | "long-only" })
-            }
-          >
-            <option value="signed">{tr("Long / Short ตามจำนวนหุ้นในไฟล์")}</option>
-            <option value="long-only">{tr("ถือหุ้นอย่างเดียว \u00B7 ตรวจยอดขายเกิน")}</option>
-          </select>
-        </label>
-      </div>
-      <div className="invest-metrics">
-        <div className="invest-featured">
-          <span>
-            {tr("มูลค่าพอร์ตตามรายการ (")}
-            {tr(currency)}
-            {tr(")")}
-          </span>
-          <strong>
-            {tr(
-              amount(
-                ledger.entries.length ||
-                  ledger.assets.length ||
-                  ledger.openingCash?.[currency] !== undefined
-                  ? stats.value
-                  : undefined,
-                currency,
-                hidden,
-              ),
-            )}
-          </strong>
-          <small>{tr("เงินสดสะสม + มูลค่าหุ้นตามราคาที่มี")}</small>
-          <div className="invest-summary">
-            <span>
-              {tr("เงินทุนสุทธิ ")}
-              {tr(amount(stats.capital, currency, hidden))}
-            </span>
-            <span>
-              {tr(
-                stats.partial ? tr("รวมเฉพาะส่วนที่คำนวณได้") : tr("ราคาซื้อขาย / ราคาที่บันทึก"),
-              )}
+    <InvestmentCurrency quote={ledger.referenceFx}>
+      <div className="investment-workspace">
+        <div className="invest-toolbar">
+          <div className="invest-label">
+            <Icon name="trending" size={18} />
+            <span>{tr("บันทึกการลงทุนของฉัน")}</span>
+            <span className="invest-count">
+              {tr(all.length)}
+              {tr(" สินทรัพย์")}
             </span>
           </div>
-        </div>
-        <div className="metric">
-          <span>{tr("กำไรที่รับรู้จากซื้อขาย")}</span>
-          <strong className={realized < 0 ? "negative" : ""}>
-            {tr(amount(realized, currency, hidden))}
-          </strong>
-          <small>
-            {tr("รวมสถานะที่ปิดแล้วและค่าธรรมเนียม")}
-            {tr(stats.partial ? tr(" \u00B7 เฉพาะต้นทุนที่ครบ") : "")}
-          </small>
-        </div>
-        <div className="metric metric-highlight">
-          <span>{tr(stats.partial ? tr("กำไรรวมที่คำนวณได้") : tr("กำไรทั้งหมด"))}</span>
-          <strong className={stats.profit < 0 ? "negative" : "remaining"}>
-            {tr(amount(stats.profit, currency, hidden))}
-          </strong>
-          <small>
-            {tr("รับรู้ + ยังไม่ขาย + ปันผลสุทธิ ")}
-            {tr(amount(stats.dividends, currency, hidden))}
-          </small>
-        </div>
-        <div className="metric">
-          <span>
-            {tr("เงินสดจากรายการ (")}
-            {tr(currency)}
-            {tr(")")}
-          </span>
-          <strong>{tr(amount(stats.cash, currency, hidden))}</strong>
-          <small>
-            {tr("ยอดตั้งต้น + ฝาก + ขาย + ปันผล \u2212 ซื้อ \u2212 ถอน \u2212 ค่าธรรมเนียม")}
-          </small>
-        </div>
-        <div className="metric">
-          <span>{tr("มูลค่าหุ้นคงเหลือ")}</span>
-          <strong>{tr(amount(stats.securities, currency, hidden))}</strong>
-          <small>
-            {tr("ต้นทุนคงเหลือ ")}
-            {tr(amount(stats.cost, currency, hidden))}
-          </small>
-        </div>
-        <div className="metric">
-          <span>{tr("กำไร / ขาดทุนที่ยังไม่ขาย")}</span>
-          <strong className={stats.unrealized < 0 ? "negative" : ""}>
-            {tr(amount(stats.unrealized, currency, hidden))}
-          </strong>
-          <small>{tr("มูลค่าหุ้น \u2212 ต้นทุนคงเหลือ")}</small>
-        </div>
-      </div>
-      <details className="invest-audit">
-        <summary>{tr("เงินสดเริ่มต้นและการคำนวณมูลค่าพอร์ต")}</summary>
-        <p>
-          {tr(
-            "CSV ไม่ระบุยอดเงินสดก่อนรายการแรก ระบบใช้ 0 จนกว่าคุณจะตั้งค่า \u00B7 ยอดตั้งต้นเพิ่มมูลค่าพอร์ตและเงินทุนเท่ากัน ไม่เพิ่มกำไร",
-          )}
-        </p>
-        <OpeningCashForm
-          key={currency}
-          currency={currency}
-          value={ledger.openingCash?.[currency] ?? 0}
-          onSave={(value) =>
-            onSave({ ...ledger, openingCash: { ...ledger.openingCash, [currency]: value } })
-          }
-        />
-      </details>
-      {tr(
-        !!incomplete.length && (
-          <div className="invest-warning">
-            <Icon name="help" size={18} />
-            <p>
-              <strong>
-                {tr("ตรวจประวัติ ")}
-                {tr(incomplete.map((p) => p.symbol.split(":").at(-1)).join(", "))}
-              </strong>
-              <br />
-              {tr(
-                "โหมดถือหุ้นอย่างเดียว: บางรอบขายเกินยอดที่มี กำไรจึงรวมเฉพาะรอบที่มีต้นทุนครบ ยอดขายสุทธิที่รอตรวจ ",
-              )}
-              {tr(amount(stats.unknownCostProceeds, currency, hidden))}
-              {tr(" \u00B7 เปลี่ยนเป็น Long / Short หากประวัตินี้รวมสถานะขายชอร์ต")}
-            </p>
-          </div>
-        ),
-      )}
-      {tr(
-        ledger.positionMode !== "long-only" &&
-          all.some((p) => p.currency === currency && p.shortEntries.length > 0) && (
-            <details className="invest-audit">
-              <summary>{tr("ตรวจช่วงที่จำนวนหุ้นติดลบ (คำนวณเป็น Short ตามไฟล์)")}</summary>
-              <p>
-                {tr(
-                  "ใช้จำนวนหุ้นตามประวัติและต้นทุนเฉลี่ยถ่วงน้ำหนัก สถานะติดลบเป็นหนี้หุ้น และซื้อกลับจะรับรู้กำไร / ขาดทุน ไม่เติมรายการซื้อขึ้นเอง",
-                )}
-              </p>
-              {tr(
-                group
-                  .filter((p) => p.shortEntries.length)
-                  .map((p) => (
-                    <div key={assetKey(p)}>
-                      <strong>{tr(p.symbol)}</strong>
-                      <span>
-                        {tr(p.shortEntries.length)}
-                        {tr(" ช่วงเปิด Short \u00B7 กำไรรับรู้")}
-                        {tr(" ")}
-                        {tr(amount(p.realized, currency, hidden))}
-                      </span>
-                    </div>
-                  )),
-              )}
-              <p>
-                {tr("กำไรรวมจากรายการ ")}
-                {tr(amount(stats.profit, currency, hidden))}
-                {tr(" \u00B7 ตรวจกลับด้วยมูลค่าพอร์ต \u2212 เงินทุนสุทธิ ")}
-                {tr(amount(stats.returnFromFlows, currency, hidden))}
-              </p>
-            </details>
-          ),
-      )}
-      <PortfolioChart ledger={ledger} currency={currency} hidden={hidden} />
-      {tr(
-        notice && (
-          <div className="invest-notice" role="status">
-            {tr(notice)}
-            <button
-              className="icon-button"
-              aria-label={tr("ปิดข้อความ")}
-              onClick={() => setNotice("")}
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-        ),
-      )}
-      {tr(
-        removed && (
-          <div className="invest-notice">
-            <span>
-              {tr("รายการที่ลบ: ")}
-              {tr(removed.symbol)}
-              {tr(" \u00B7 ")}
-              {tr(SIDES[removed.side])}
-            </span>
+          <div className="invest-actions">
             <button
               className="button secondary"
-              onClick={() => {
-                if (onSave({ ...ledger, entries: [...ledger.entries, removed] })) {
-                  setRemoved(null);
-                  setNotice(tr("กู้คืนรายการแล้ว"));
-                }
-              }}
+              onClick={() => exportEntries(ledger.entries)}
+              disabled={!ledger.entries.length}
             >
-              {tr("กู้คืนรายการ")}
+              <Icon name="download" size={16} />
+              {tr("ส่งออก CSV")}
+            </button>
+            <button className="button secondary" onClick={() => setImporting(true)}>
+              <Icon name="upload" size={16} />
+              {tr("นำเข้า CSV")}
+            </button>
+            <button className="button primary" onClick={() => newEntry()}>
+              <Icon name="plus" size={16} />
+              {tr("บันทึกซื้อ / ขาย")}
             </button>
           </div>
-        ),
-      )}
-      <section className="panel invest-panel">
-        <div className="invest-list-head">
-          <div className="segmented" aria-label={tr("มุมมองการลงทุน")}>
-            {tr(
-              [
-                ["assets", tr("รายชื่อหุ้น")],
-                ["history", tr("ประวัติทั้งหมด")],
-                ["cash", tr("ฝาก / ถอน")],
-              ].map(([id, label]) => (
-                <button
-                  key={id}
-                  aria-pressed={tab === id}
-                  className={tab === id ? "active" : ""}
-                  onClick={() => setTab(id)}
-                >
-                  {tr(label)}
-                </button>
-              )),
-            )}
-          </div>
-          <button
-            className="text-button"
-            onClick={() => setAssetEdit({ symbol: "", currency, name: "", note: "" })}
-          >
-            <Icon name="plus" size={16} />
-            {tr("เพิ่มหุ้นติดตาม")}
-          </button>
         </div>
-        <div className="invest-filters">
-          <label className="invest-search">
-            <Icon name="search" size={17} />
-            <input
-              aria-label={tr("ค้นหาหุ้นหรือบันทึก")}
-              placeholder={tr("ค้นหาชื่อหุ้น หรือบันทึก\u2026")}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+        <div className="invest-currency">
+          <label>
+            {tr("สกุลเงิน")}
+            {tr(" ")}
+            <select
+              aria-label={tr("สกุลเงินที่แสดง")}
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+            >
+              {tr(currencies.map((c) => <option key={c}>{tr(c)}</option>))}
+            </select>
           </label>
-          {tr(
-            tab === "assets" && (
-              <select
-                aria-label={tr("สถานะหุ้น")}
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option value="all">{tr("หุ้นทั้งหมด")}</option>
-                <option value="open">{tr("ยังถืออยู่")}</option>
-                <option value="closed">{tr("ปิดสถานะแล้ว")}</option>
-                <option value="review">{tr("รอตรวจประวัติ")}</option>
-              </select>
-            ),
-          )}
-          <span className="muted">
-            {tr(tab === "assets" ? visible.length : entries.length)}
-            {tr(" รายการ")}
-          </span>
+          <p>{tr("สมุดรายการตามสกุลต้นฉบับ · ยอดหลักแสดง THB พร้อม USD")}</p>
+          <label>
+            {tr("ประเภทสถานะ")}
+            <select
+              aria-label={tr("วิธีคำนวณพอร์ต")}
+              value={ledger.positionMode ?? "signed"}
+              onChange={(e) =>
+                onSave({ ...ledger, positionMode: e.target.value as "signed" | "long-only" })
+              }
+            >
+              <option value="signed">{tr("Long / Short ตามจำนวนหุ้นในไฟล์")}</option>
+              <option value="long-only">{tr("ถือหุ้นอย่างเดียว \u00B7 ตรวจยอดขายเกิน")}</option>
+            </select>
+          </label>
+          <label>
+            {tr("วิธีจับคู่ต้นทุน")}
+            <select
+              aria-label={tr("วิธีจับคู่ต้นทุน")}
+              value={ledger.costMethod ?? "average"}
+              onChange={(e) =>
+                onSave({ ...ledger, costMethod: e.target.value as "fifo" | "average" })
+              }
+            >
+              <option value="average">{tr("ต้นทุนเฉลี่ยถ่วงน้ำหนัก")}</option>
+              <option value="fifo">{tr("FIFO · ซื้อก่อนขายก่อน")}</option>
+            </select>
+          </label>
         </div>
-        {tr(
-          tab === "assets" ? (
-            <div className="invest-stock-list">
+        <FxControls
+          ledger={ledger}
+          onSave={onSave}
+          onRelabel={(next, c) => {
+            if (onSave(next)) {
+              setCurrency(c);
+              return true;
+            }
+            return false;
+          }}
+        />
+        <div className="invest-metrics">
+          <div className="invest-featured">
+            <span>
+              {tr(stats.estimated ? "มูลค่าพอร์ตประมาณการ" : "มูลค่าพอร์ตตามราคาที่บันทึก")}
+            </span>
+            <strong>
+              <DualAmount
+                value={
+                  ledger.entries.length ||
+                  ledger.assets.length ||
+                  ledger.openingCash?.[currency] !== undefined
+                    ? stats.value
+                    : undefined
+                }
+                currency={currency}
+                hidden={hidden}
+              />
+            </strong>
+            <small>{tr("เงินสดสะสม + มูลค่าหุ้นตามราคาที่มี")}</small>
+            <div className="invest-summary">
+              <span>
+                {tr("เงินทุนสุทธิ ")}
+                <DualAmount value={stats.capital} currency={currency} hidden={hidden} />
+              </span>
+              <span>
+                {tr(
+                  stats.partial ? tr("รวมเฉพาะส่วนที่คำนวณได้") : tr("ราคาซื้อขาย / ราคาที่บันทึก"),
+                )}
+              </span>
+            </div>
+          </div>
+          <div className="metric">
+            <span>
               {tr(
-                visible.map((p) => (
+                stats.hasShortHistory
+                  ? "กำไรซื้อขายตามไฟล์ · รอตรวจจำนวนหุ้น"
+                  : "กำไรที่รับรู้จากซื้อขาย",
+              )}
+            </span>
+            <strong className={realized < 0 ? "negative" : "invest-gain"}>
+              <DualAmount value={realized} currency={currency} hidden={hidden} />
+            </strong>
+            <small>
+              {tr(
+                ledger.costMethod === "fifo"
+                  ? "FIFO · หักต้นทุนล็อตที่ซื้อก่อนและค่าธรรมเนียม"
+                  : "ต้นทุนเฉลี่ย · หักต้นทุนและค่าธรรมเนียม",
+              )}
+              {tr(stats.partial ? tr(" \u00B7 เฉพาะต้นทุนที่ครบ") : "")}
+            </small>
+          </div>
+          <div className="metric metric-highlight">
+            <span>
+              {tr(
+                stats.hasShortHistory
+                  ? "กำไรรวมตามไฟล์ · รอตรวจจำนวนหุ้น"
+                  : stats.partial
+                    ? "กำไรรวมที่คำนวณได้"
+                    : "กำไรทั้งหมด",
+              )}
+            </span>
+            <strong className={stats.profit < 0 ? "negative" : "invest-gain"}>
+              <DualAmount value={stats.profit} currency={currency} hidden={hidden} />
+            </strong>
+            <small>
+              {tr("รับรู้ + ยังไม่ขาย + ปันผลสุทธิ ")}
+              {tr(amount(stats.dividends, currency, hidden))}
+            </small>
+          </div>
+          <div className="metric">
+            <span>{tr("เงินสดจากรายการ")}</span>
+            <strong>
+              <DualAmount value={stats.cash} currency={currency} hidden={hidden} />
+            </strong>
+            <small>
+              {tr("ยอดตั้งต้น + ฝาก + ขาย + ปันผล \u2212 ซื้อ \u2212 ถอน \u2212 ค่าธรรมเนียม")}
+            </small>
+          </div>
+          <div className="metric">
+            <span>{tr("มูลค่าหุ้นคงเหลือ")}</span>
+            <strong>
+              <DualAmount value={stats.securities} currency={currency} hidden={hidden} />
+            </strong>
+            <small>
+              {tr("ต้นทุนคงเหลือ ")}
+              {tr(amount(stats.cost, currency, hidden))}
+            </small>
+          </div>
+          <div className="metric">
+            <span>{tr("กำไร / ขาดทุนที่ยังไม่ขาย")}</span>
+            <strong className={stats.unrealized < 0 ? "negative" : "invest-gain"}>
+              <DualAmount value={stats.unrealized} currency={currency} hidden={hidden} />
+            </strong>
+            <small>{tr("มูลค่าหุ้น \u2212 ต้นทุนคงเหลือ")}</small>
+          </div>
+        </div>
+        <PortfolioReconciliation ledger={ledger} currency={currency} hidden={hidden} />
+        <BrokerWorkspace
+          ledger={ledger}
+          transactions={transactions}
+          hidden={hidden}
+          onSave={onSave}
+        />
+        <details className="invest-audit">
+          <summary>{tr("เงินสดเริ่มต้นและการคำนวณมูลค่าพอร์ต")}</summary>
+          <p>
+            {tr(
+              "CSV ไม่ระบุยอดเงินสดก่อนรายการแรก ระบบใช้ 0 จนกว่าคุณจะตั้งค่า \u00B7 ยอดตั้งต้นเพิ่มมูลค่าพอร์ตและเงินทุนเท่ากัน ไม่เพิ่มกำไร",
+            )}
+          </p>
+          <OpeningCashForm
+            key={currency}
+            currency={currency}
+            value={ledger.openingCash?.[currency] ?? 0}
+            onSave={(value) =>
+              onSave({ ...ledger, openingCash: { ...ledger.openingCash, [currency]: value } })
+            }
+          />
+        </details>
+        {tr(
+          !!incomplete.length && (
+            <div className="invest-warning">
+              <Icon name="help" size={18} />
+              <p>
+                <strong>
+                  {tr("ตรวจประวัติ ")}
+                  {tr(incomplete.map((p) => p.symbol.split(":").at(-1)).join(", "))}
+                </strong>
+                <br />
+                {tr(
+                  "โหมดถือหุ้นอย่างเดียว: บางรอบขายเกินยอดที่มี กำไรจึงรวมเฉพาะรอบที่มีต้นทุนครบ ยอดขายสุทธิที่รอตรวจ ",
+                )}
+                {tr(amount(stats.unknownCostProceeds, currency, hidden))}
+                {tr(" \u00B7 เปลี่ยนเป็น Long / Short หากประวัตินี้รวมสถานะขายชอร์ต")}
+              </p>
+            </div>
+          ),
+        )}
+        {tr(
+          ledger.positionMode !== "long-only" &&
+            all.some((p) => p.currency === currency && p.shortEntries.length > 0) && (
+              <details className="invest-audit">
+                <summary>{tr("ตรวจช่วงที่จำนวนหุ้นติดลบ (คำนวณเป็น Short ตามไฟล์)")}</summary>
+                <p>
+                  {tr(
+                    "ใช้จำนวนหุ้นตามประวัติและต้นทุนเฉลี่ยถ่วงน้ำหนัก สถานะติดลบเป็นหนี้หุ้น และซื้อกลับจะรับรู้กำไร / ขาดทุน ไม่เติมรายการซื้อขึ้นเอง",
+                  )}
+                </p>
+                {tr(
+                  group
+                    .filter((p) => p.shortEntries.length)
+                    .map((p) => (
+                      <div key={assetKey(p)}>
+                        <strong>{tr(p.symbol)}</strong>
+                        <span>
+                          {tr(p.shortEntries.length)}
+                          {tr(" ช่วงเปิด Short \u00B7 กำไรรับรู้")}
+                          {tr(" ")}
+                          {tr(amount(p.realized, currency, hidden))}
+                        </span>
+                      </div>
+                    )),
+                )}
+                <p>
+                  {tr("กำไรรวมจากรายการ ")}
+                  {tr(amount(stats.profit, currency, hidden))}
+                  {tr(" \u00B7 ตรวจกลับด้วยมูลค่าพอร์ต \u2212 เงินทุนสุทธิ ")}
+                  {tr(amount(stats.returnFromFlows, currency, hidden))}
+                </p>
+              </details>
+            ),
+        )}
+        <PortfolioChart ledger={ledger} currency={currency} hidden={hidden} />
+        {tr(
+          notice && (
+            <div className="invest-notice" role="status">
+              {tr(notice)}
+              <button
+                className="icon-button"
+                aria-label={tr("ปิดข้อความ")}
+                onClick={() => setNotice("")}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+          ),
+        )}
+        {tr(
+          removed && (
+            <div className="invest-notice">
+              <span>
+                {tr("รายการที่ลบ: ")}
+                {tr(removed.symbol)}
+                {tr(" \u00B7 ")}
+                {tr(SIDES[removed.side])}
+              </span>
+              <button
+                className="button secondary"
+                onClick={() => {
+                  if (onSave({ ...ledger, entries: [...ledger.entries, removed] })) {
+                    setRemoved(null);
+                    setNotice(tr("กู้คืนรายการแล้ว"));
+                  }
+                }}
+              >
+                {tr("กู้คืนรายการ")}
+              </button>
+            </div>
+          ),
+        )}
+        <section className="panel invest-panel">
+          <div className="invest-list-head">
+            <div className="segmented" aria-label={tr("มุมมองการลงทุน")}>
+              {tr(
+                [
+                  ["assets", tr("รายชื่อหุ้น")],
+                  ["history", tr("ประวัติทั้งหมด")],
+                  ["cash", tr("ฝาก / ถอน")],
+                ].map(([id, label]) => (
                   <button
-                    key={assetKey(p)}
-                    className="invest-stock-row"
-                    onClick={() => setSelected(assetKey(p))}
+                    key={id}
+                    aria-pressed={tab === id}
+                    className={tab === id ? "active" : ""}
+                    onClick={() => setTab(id)}
                   >
-                    <span className="invest-ticker">
-                      {tr(p.symbol.split(":").at(-1)!.slice(0, 4))}
-                    </span>
-                    <span className="invest-stock-name">
-                      <strong>{tr(p.name)}</strong>
-                      <small>
-                        {tr(p.symbol)}
-                        {tr(" \u00B7 ")}
-                        {tr(p.currency)}
-                      </small>
-                      {tr(p.note && <small className="invest-note-preview">{tr(p.note)}</small>)}
-                    </span>
-                    <span className="invest-stock-qty">
-                      <strong>
-                        {tr(p.incomplete ? tr("รอตรวจประวัติ") : num(p.quantity, hidden))}
-                      </strong>
-                      <small>
-                        {tr(p.quantity === 0 ? tr("ปิดสถานะ / ติดตาม") : tr("หน่วยคงเหลือ"))}
-                      </small>
-                    </span>
-                    <span className="invest-stock-value">
-                      <strong>{tr(amount(p.marketValue, p.currency, hidden))}</strong>
-                      <small
-                        className={
-                          p.unrealized !== undefined && p.unrealized < 0 ? "negative" : "positive"
-                        }
-                      >
-                        {tr(
-                          p.unrealized === undefined
-                            ? tr("ยังคำนวณไม่ได้")
-                            : `${!hidden && p.unrealized >= 0 ? "+" : ""}${amount(p.unrealized, p.currency, hidden)}`,
-                        )}
-                      </small>
-                      <small>
-                        {tr(
-                          p.price !== undefined
-                            ? tr(`ราคาเอง ${p.priceDate}`)
-                            : p.lastTime
-                              ? tr(`ราคาในไฟล์ ${p.lastTime}`)
-                              : tr("ยังไม่มีราคา"),
-                        )}
-                      </small>
-                    </span>
-                    <Icon name="right" size={17} />
+                    {tr(label)}
                   </button>
                 )),
               )}
             </div>
-          ) : (
-            <EntryList entries={entries} hidden={hidden} onEdit={setEditing} />
-          ),
-        )}
-        {tr(
-          !(tab === "assets" ? visible.length : entries.length) && (
-            <div className="empty-state">
-              <Icon name="trending" size={32} />
-              <h3>
+            <button
+              className="text-button"
+              onClick={() => setAssetEdit({ symbol: "", currency, name: "", note: "" })}
+            >
+              <Icon name="plus" size={16} />
+              {tr("เพิ่มหุ้นติดตาม")}
+            </button>
+          </div>
+          <div className="invest-filters">
+            <label className="invest-search">
+              <Icon name="search" size={17} />
+              <input
+                aria-label={tr("ค้นหาหุ้นหรือบันทึก")}
+                placeholder={tr("ค้นหาชื่อหุ้น หรือบันทึก\u2026")}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            {tr(
+              tab === "assets" && (
+                <select
+                  aria-label={tr("สถานะหุ้น")}
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                >
+                  <option value="all">{tr("หุ้นทั้งหมด")}</option>
+                  <option value="open">{tr("ยังถืออยู่")}</option>
+                  <option value="closed">{tr("ปิดสถานะแล้ว")}</option>
+                  <option value="review">{tr("รอตรวจประวัติ")}</option>
+                </select>
+              ),
+            )}
+            <span className="muted">
+              {tr(tab === "assets" ? visible.length : entries.length)}
+              {tr(" รายการ")}
+            </span>
+          </div>
+          {tr(
+            tab === "assets" ? (
+              <div className="invest-stock-list">
                 {tr(
-                  ledger.entries.length
-                    ? tr("ไม่มีรายการตรงกับตัวกรอง")
-                    : tr("เริ่มบันทึกพอร์ตของคุณ"),
+                  visible.map((p) => (
+                    <button
+                      key={assetKey(p)}
+                      className="invest-stock-row"
+                      onClick={() => setSelected(assetKey(p))}
+                    >
+                      <span className="invest-ticker">
+                        {tr(p.symbol.split(":").at(-1)!.slice(0, 4))}
+                      </span>
+                      <span className="invest-stock-name">
+                        <strong>{tr(p.name)}</strong>
+                        <small>
+                          {tr(p.symbol)}
+                          {tr(" \u00B7 ")}
+                          {tr(p.currency)}
+                        </small>
+                        {tr(p.note && <small className="invest-note-preview">{tr(p.note)}</small>)}
+                      </span>
+                      <span className="invest-stock-qty">
+                        <strong>
+                          {tr(p.incomplete ? tr("รอตรวจประวัติ") : num(p.quantity, hidden))}
+                        </strong>
+                        <small>
+                          {tr(p.quantity === 0 ? tr("ปิดสถานะ / ติดตาม") : tr("หน่วยคงเหลือ"))}
+                        </small>
+                      </span>
+                      <span className="invest-stock-value">
+                        <strong>
+                          <DualAmount value={p.marketValue} currency={p.currency} hidden={hidden} />
+                        </strong>
+                        <small
+                          className={
+                            p.unrealized !== undefined && p.unrealized < 0 ? "negative" : "positive"
+                          }
+                        >
+                          {tr(
+                            p.unrealized === undefined
+                              ? tr("ยังคำนวณไม่ได้")
+                              : `${!hidden && p.unrealized >= 0 ? "+" : ""}${amount(p.unrealized, p.currency, hidden)}`,
+                          )}
+                        </small>
+                        <small>
+                          {tr(
+                            p.price !== undefined
+                              ? tr(`ราคาเอง ${p.priceDate}`)
+                              : p.lastTime
+                                ? tr(`ราคาในไฟล์ ${p.lastTime}`)
+                                : tr("ยังไม่มีราคา"),
+                          )}
+                        </small>
+                      </span>
+                      <Icon name="right" size={17} />
+                    </button>
+                  )),
                 )}
-              </h3>
-              <p>
-                {tr("นำเข้า Watchlist CSV หรือเพิ่มรายการซื้อขายด้วยตัวเอง")}
-                <br />
-                {tr("แต่ละหุ้นมีประวัติและบันทึกแยกกัน")}
-              </p>
-              <button className="button secondary" onClick={() => setImporting(true)}>
-                {tr("นำเข้า CSV")}
-              </button>
-            </div>
+              </div>
+            ) : (
+              <EntryList entries={entries} hidden={hidden} onEdit={setEditing} />
+            ),
+          )}
+          {tr(
+            !(tab === "assets" ? visible.length : entries.length) && (
+              <div className="empty-state">
+                <Icon name="trending" size={32} />
+                <h3>
+                  {tr(
+                    ledger.entries.length
+                      ? tr("ไม่มีรายการตรงกับตัวกรอง")
+                      : tr("เริ่มบันทึกพอร์ตของคุณ"),
+                  )}
+                </h3>
+                <p>
+                  {tr("นำเข้า Watchlist CSV หรือเพิ่มรายการซื้อขายด้วยตัวเอง")}
+                  <br />
+                  {tr("แต่ละหุ้นมีประวัติและบันทึกแยกกัน")}
+                </p>
+                <button className="button secondary" onClick={() => setImporting(true)}>
+                  {tr("นำเข้า CSV")}
+                </button>
+              </div>
+            ),
+          )}
+        </section>
+        <p className="footnote">
+          {tr(
+            "บันทึกในเบราว์เซอร์นี้ \u00B7 สำรองทั้งหมดรวมโน้ตและราคาที่ตั้งเองได้ในหน้าตั้งค่า (JSON) \u00B7 เวลาใช้ตามไฟล์ต้นฉบับ",
+          )}
+        </p>
+        <details className="invest-legacy">
+          <summary>
+            {tr("สินทรัพย์แบบกรอกยอดรวม (บาท) ")}
+            <span>
+              {tr(holdings.length)}
+              {tr(" รายการ \u00B7 แยกจากสมุดซื้อขาย")}
+            </span>
+          </summary>
+          <ManualHoldingsWorkspace holdings={holdings} hidden={hidden} onSave={onSaveHoldings} />
+        </details>
+        {tr(
+          importing && (
+            <ImportDialog
+              ledger={ledger}
+              hidden={hidden}
+              onClose={() => setImporting(false)}
+              onImport={(next, c) => {
+                if (onSave(next)) {
+                  setCurrency(c);
+                  setImporting(false);
+                  setNotice(tr("นำเข้าข้อมูลการลงทุนแล้ว"));
+                }
+              }}
+            />
           ),
         )}
-      </section>
-      <p className="footnote">
         {tr(
-          "บันทึกในเบราว์เซอร์นี้ \u00B7 สำรองทั้งหมดรวมโน้ตและราคาที่ตั้งเองได้ในหน้าตั้งค่า (JSON) \u00B7 เวลาใช้ตามไฟล์ต้นฉบับ",
+          detail && !editing && !assetEdit && (
+            <Modal
+              wide
+              title={tr(`${detail.name} · ${detail.currency}`)}
+              onClose={() => setSelected(null)}
+            >
+              <div className="invest-detail-actions">
+                <span className="muted">{detail.symbol}</span>
+                <button
+                  className="button secondary"
+                  onClick={() =>
+                    setAssetEdit({
+                      symbol: detail.symbol,
+                      currency: detail.currency,
+                      name: detail.name,
+                      note: detail.note,
+                      price: detail.price,
+                      priceDate: detail.priceDate,
+                    })
+                  }
+                >
+                  <Icon name="edit" size={15} />
+                  {tr("ราคาและบันทึกหุ้น")}
+                </button>
+                <button
+                  className="button primary"
+                  onClick={() => newEntry(detail.symbol, "Buy", detail.currency)}
+                >
+                  {tr("ซื้อ / ขาย")}
+                </button>
+              </div>
+              <div className="invest-detail-grid">
+                <div>
+                  <small>{tr("จำนวนคงเหลือ")}</small>
+                  <strong>
+                    {tr(num(detail.quantity, hidden))}
+                    {tr(detail.quantity < 0 ? " (Short)" : "")}
+                  </strong>
+                </div>
+                <div>
+                  <small>{tr("ต้นทุนเฉลี่ยต่อหน่วย")}</small>
+                  <strong>
+                    <DualAmount value={detail.average} currency={detail.currency} hidden={hidden} />
+                  </strong>
+                </div>
+                <div>
+                  <small>{tr("กำไร / ขาดทุนที่ขายแล้ว")}</small>
+                  <strong>
+                    <DualAmount
+                      value={detail.realized}
+                      currency={detail.currency}
+                      hidden={hidden}
+                    />
+                  </strong>
+                </div>
+                <div>
+                  <small>{tr("ปันผลสุทธิ")}</small>
+                  <strong>
+                    <DualAmount
+                      value={detail.dividends}
+                      currency={detail.currency}
+                      hidden={hidden}
+                    />
+                  </strong>
+                </div>
+              </div>
+              {tr(detail.note && <p className="invest-detail-note">{detail.note}</p>)}
+              <div className="panel-heading">
+                <h3>
+                  {tr("ประวัติ ")}
+                  {tr(detail.entries.length)}
+                  {tr(" รายการ")}
+                </h3>
+                <button
+                  className="text-button"
+                  disabled={!detail.entries.length}
+                  onClick={() =>
+                    exportEntries(detail.entries, `moneta-${detail.symbol.replace(/[^\w-]/g, "-")}`)
+                  }
+                >
+                  <Icon name="download" size={15} />
+                  {tr("CSV หุ้นนี้")}
+                </button>
+              </div>
+              <EntryList
+                entries={[...detail.entries].reverse()}
+                hidden={hidden}
+                onEdit={setEditing}
+              />
+              {tr(!detail.entries.length && <p className="muted">{tr("ยังไม่มีการซื้อขาย")}</p>)}
+            </Modal>
+          ),
         )}
-      </p>
-      <details className="invest-legacy">
-        <summary>
-          {tr("สินทรัพย์แบบกรอกยอดรวม (บาท) ")}
-          <span>
-            {tr(holdings.length)}
-            {tr(" รายการ \u00B7 แยกจากสมุดซื้อขาย")}
-          </span>
-        </summary>
-        <ManualHoldingsWorkspace holdings={holdings} hidden={hidden} onSave={onSaveHoldings} />
-      </details>
-      {tr(
-        importing && (
-          <ImportDialog
-            ledger={ledger}
-            hidden={hidden}
-            onClose={() => setImporting(false)}
-            onImport={(next, c) => {
-              if (onSave(next)) {
-                setCurrency(c);
-                setImporting(false);
-                setNotice(tr("นำเข้าข้อมูลการลงทุนแล้ว"));
-              }
-            }}
-          />
-        ),
-      )}
-      {tr(
-        detail && !editing && !assetEdit && (
-          <Modal
-            wide
-            title={tr(`${detail.name} · ${detail.currency}`)}
-            onClose={() => setSelected(null)}
-          >
-            <div className="invest-detail-actions">
-              <span className="muted">{detail.symbol}</span>
-              <button
-                className="button secondary"
-                onClick={() =>
-                  setAssetEdit({
-                    symbol: detail.symbol,
-                    currency: detail.currency,
-                    name: detail.name,
-                    note: detail.note,
-                    price: detail.price,
-                    priceDate: detail.priceDate,
-                  })
-                }
-              >
-                <Icon name="edit" size={15} />
-                {tr("ราคาและบันทึกหุ้น")}
-              </button>
-              <button
-                className="button primary"
-                onClick={() => newEntry(detail.symbol, "Buy", detail.currency)}
-              >
-                {tr("ซื้อ / ขาย")}
-              </button>
-            </div>
-            <div className="invest-detail-grid">
-              <div>
-                <small>{tr("จำนวนคงเหลือ")}</small>
-                <strong>
-                  {tr(num(detail.quantity, hidden))}
-                  {tr(detail.quantity < 0 ? " (Short)" : "")}
-                </strong>
-              </div>
-              <div>
-                <small>{tr("ต้นทุนเฉลี่ยต่อหน่วย")}</small>
-                <strong>{tr(amount(detail.average, detail.currency, hidden))}</strong>
-              </div>
-              <div>
-                <small>{tr("กำไร / ขาดทุนที่ขายแล้ว")}</small>
-                <strong>{tr(amount(detail.realized, detail.currency, hidden))}</strong>
-              </div>
-              <div>
-                <small>{tr("ปันผลสุทธิ")}</small>
-                <strong>{tr(amount(detail.dividends, detail.currency, hidden))}</strong>
-              </div>
-            </div>
-            {tr(detail.note && <p className="invest-detail-note">{detail.note}</p>)}
-            <div className="panel-heading">
-              <h3>
-                {tr("ประวัติ ")}
-                {tr(detail.entries.length)}
-                {tr(" รายการ")}
-              </h3>
-              <button
-                className="text-button"
-                disabled={!detail.entries.length}
-                onClick={() =>
-                  exportEntries(detail.entries, `moneta-${detail.symbol.replace(/[^\w-]/g, "-")}`)
-                }
-              >
-                <Icon name="download" size={15} />
-                {tr("CSV หุ้นนี้")}
-              </button>
-            </div>
-            <EntryList
-              entries={[...detail.entries].reverse()}
-              hidden={hidden}
-              onEdit={setEditing}
+        {tr(
+          editing && (
+            <EntryEditor
+              key={editing.id}
+              entry={editing}
+              existing={ledger.entries.some((e) => e.id === editing.id)}
+              onSave={saveEntry}
+              onClose={() => {
+                setEditing(null);
+                setNotice("");
+              }}
+              onDelete={removeEntry}
             />
-            {tr(!detail.entries.length && <p className="muted">{tr("ยังไม่มีการซื้อขาย")}</p>)}
-          </Modal>
-        ),
-      )}
-      {tr(
-        editing && (
-          <EntryEditor
-            key={editing.id}
-            entry={editing}
-            existing={ledger.entries.some((e) => e.id === editing.id)}
-            onSave={saveEntry}
-            onClose={() => {
-              setEditing(null);
-              setNotice("");
-            }}
-            onDelete={removeEntry}
-          />
-        ),
-      )}
-      {tr(
-        assetEdit && (
-          <AssetEditor
-            key={assetKey(assetEdit)}
-            asset={assetEdit}
-            locked={!!assetEdit.symbol}
-            onSave={saveAsset}
-            onClose={() => setAssetEdit(null)}
-            onRemove={() => {
-              if (
-                onSave({
-                  ...ledger,
-                  assets: ledger.assets.filter((a) => assetKey(a) !== assetKey(assetEdit)),
-                })
-              ) {
-                setAssetEdit(null);
-                setSelected(null);
+          ),
+        )}
+        {tr(
+          assetEdit && (
+            <AssetEditor
+              key={assetKey(assetEdit)}
+              asset={assetEdit}
+              locked={!!assetEdit.symbol}
+              onSave={saveAsset}
+              onClose={() => setAssetEdit(null)}
+              onRemove={() => {
+                if (
+                  onSave({
+                    ...ledger,
+                    assets: ledger.assets.filter((a) => assetKey(a) !== assetKey(assetEdit)),
+                  })
+                ) {
+                  setAssetEdit(null);
+                  setSelected(null);
+                }
+              }}
+              canRemove={
+                !ledger.entries.some((e) => assetKey(e) === assetKey(assetEdit)) &&
+                !!assetEdit.symbol
               }
-            }}
-            canRemove={
-              !ledger.entries.some((e) => assetKey(e) === assetKey(assetEdit)) && !!assetEdit.symbol
-            }
-          />
-        ),
-      )}
-    </div>
+            />
+          ),
+        )}
+      </div>
+    </InvestmentCurrency>
   );
 }
 /** Record explicit initial cash without counting it as earned profit. */

@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import type { InvestmentLedger } from "../types";
 import { portfolioTimeline } from "../services/ledger";
+import { DualAmount } from "./dual-amount";
 /** Plot cash and portfolio accounting at transaction dates using only then-known execution prices. */
 export function PortfolioChart({
   ledger,
@@ -23,7 +24,16 @@ export function PortfolioChart({
   hidden: boolean;
 }) {
   const [view, setView] = useState<"value" | "cash" | "profit" | "capital">("value");
-  const data = useMemo(() => portfolioTimeline(ledger, currency), [ledger, currency]);
+  const nativeData = useMemo(() => portfolioTimeline(ledger, currency), [ledger, currency]);
+  const multiplier = currency === "USD" && ledger.referenceFx ? ledger.referenceFx.usdThb : 1;
+  const displayCurrency = currency === "USD" && ledger.referenceFx ? "THB" : currency;
+  const data = nativeData.map((p) => ({
+    ...p,
+    value: p.value * multiplier,
+    cash: p.cash * multiplier,
+    profit: p.profit * multiplier,
+    capital: p.capital * multiplier,
+  }));
   const labels = {
     value: tr("มูลค่าพอร์ตตามรายการ"),
     cash: tr("เงินสดสะสม"),
@@ -35,7 +45,7 @@ export function PortfolioChart({
       ? "••••"
       : new Intl.NumberFormat(uiLocale(), {
           style: "currency",
-          currency,
+          currency: displayCurrency,
           maximumFractionDigits: 2,
         }).format(v);
   return (
@@ -45,7 +55,7 @@ export function PortfolioChart({
           <h2>{tr("กระแสเงินสดและมูลค่าพอร์ต")}</h2>
           <p>
             {tr("แสดงตามวันที่มีรายการ \u00B7 ")}
-            {tr(currency)}
+            {tr(displayCurrency)}
           </p>
         </div>
         <div className="chart-view-options" aria-label={tr("มุมมองกราฟพอร์ต")}>
@@ -62,7 +72,9 @@ export function PortfolioChart({
         data.length ? (
           <>
             <div className="chart-total">
-              <strong className="remaining">{tr(format(data.at(-1)![view]))}</strong>
+              <strong className="remaining">
+                <DualAmount value={nativeData.at(-1)![view]} currency={currency} hidden={hidden} />
+              </strong>
               <span>{tr(labels[view])}</span>
             </div>
             <div
@@ -118,6 +130,8 @@ export function PortfolioChart({
               </ResponsiveContainer>
             </div>
             <p className="footnote">
+              {tr("แปลงแสดงทั้งกราฟด้วยเรตอ้างอิงเดียว ไม่ใช่กำไร FX ย้อนหลัง")}
+              {" · "}
               {tr(
                 "อิงราคาซื้อขายและราคาที่บันทึกไว้ ณ วันนั้น ไม่มีราคาตลาดย้อนหลังรายวันหรือ FX \u00B7 เงินฝากและถอนเป็นเงินทุน ไม่ใช่กำไร",
               )}

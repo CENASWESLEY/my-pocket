@@ -730,6 +730,7 @@ export function FinanceApp() {
                   section === "investments" && (
                     <InvestmentWorkspace
                       ledger={state.investmentLedger}
+                      transactions={state.transactions}
                       holdings={state.holdings}
                       hidden={hidden}
                       onSave={(investmentLedger) =>
