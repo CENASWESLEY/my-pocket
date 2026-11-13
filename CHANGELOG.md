@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make cumulative realized profit the leading investment metric. Fully sold stocks now display retained realized profit rather than a zero remaining market value. Add an expandable sale-by-sale proceeds, disposed-cost and profit breakdown with full USD precision and direct entry editing, using the same FIFO/average ledger engine without posting duplicate income.
+
 - Show THB as the main investment amount with USD alongside, using dated ECB reference rates via Frankfurter. Keep the original execution currency and provide a guarded correction for mistaken import labels.
 - Add FIFO alongside legacy weighted-average accounting, explicit last-execution valuation estimates, and cash/cost/profit reconciliation diagnostics.
 - Track confirmed SCB–Dime owned-account transfers separately from spending. Link existing broker funding without posting duplicate deposits and show the native broker cash statement in Accounts.

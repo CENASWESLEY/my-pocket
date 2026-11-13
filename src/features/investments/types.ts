@@ -24,6 +24,22 @@ export interface InvestmentAsset {
   reviewReason?: string;
 }
 
+/** Derived closing-execution breakdown; never persisted as additional cash or income. */
+export interface RealizedTrade {
+  entryId: string;
+  symbol: string;
+  currency: string;
+  time: string;
+  quantity: number;
+  price: number;
+  positionSide: "long" | "short";
+  netProceeds: number;
+  costBasis?: number;
+  profit?: number;
+  closingFee: number;
+  reviewRequired: boolean;
+}
+
 export interface InvestmentLedger {
   referenceFx?: { usdThb: number; date: string; fetchedAt: string; source: "ECB via Frankfurter" };
   /** Omitted in old backups: retain their weighted-average calculation. */

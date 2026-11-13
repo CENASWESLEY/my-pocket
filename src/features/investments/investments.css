@@ -6,6 +6,141 @@
 .investment-workspace > * {
   min-width: 0;
 }
+.realized-profit-panel {
+  padding: 24px;
+  min-width: 0;
+}
+.realized-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin: 16px 0;
+}
+.realized-controls > label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.realized-controls select {
+  min-height: 44px;
+  max-width: 100%;
+}
+.realized-controls .realized-precision {
+  margin-left: auto;
+}
+.realized-precision input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--text);
+}
+.realized-totals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+}
+.realized-totals > div {
+  display: grid;
+  gap: 10px;
+}
+.realized-totals > div > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.realized-totals strong {
+  font-size: clamp(18px, 1.8vw, 26px);
+  overflow-wrap: anywhere;
+}
+.realized-totals > b {
+  color: var(--subtle);
+  font-weight: 400;
+}
+.realized-stock {
+  border-top: 1px solid var(--line);
+}
+.realized-stock > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0;
+  cursor: pointer;
+}
+.realized-stock > summary::before {
+  content: "+";
+  color: var(--muted);
+  font-size: 18px;
+  width: 16px;
+  flex-shrink: 0;
+}
+.realized-stock[open] > summary::before {
+  content: "−";
+}
+.realized-stock > summary > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.realized-stock > summary > span:last-child {
+  max-width: 60%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.realized-stock > summary strong {
+  font-size: 14px;
+}
+.realized-stock > summary small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.realized-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.realized-detail-actions > p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.realized-profit-panel .broker-table {
+  min-width: 800px;
+}
+.realized-stock .broker-table-scroll {
+  margin-bottom: 18px;
+}
+@media (max-width: 600px) {
+  .realized-profit-panel {
+    padding: 18px;
+  }
+  .realized-controls {
+    align-items: stretch;
+  }
+  .realized-controls > label {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .realized-controls > label select {
+    min-width: 0;
+  }
+  .realized-controls .realized-precision {
+    margin-left: 0;
+    width: 100%;
+  }
+  .realized-totals {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .realized-totals > b {
+    display: none;
+  }
+}
 .dual-amount {
   display: inline-flex;
   flex-direction: column;

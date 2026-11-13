@@ -1,5 +1,5 @@
 import { parseCsvRows, validIsoDate } from "@/features/finance/services/csv";
-import type { InvestmentAsset, InvestmentEntry, InvestmentLedger } from "../types";
+import type { InvestmentAsset, InvestmentEntry, InvestmentLedger, RealizedTrade } from "../types";
 import { isReferenceFx } from "./fx-quote";
 
 export const SIDES = {
@@ -234,6 +234,7 @@ export function mergeInvestmentEntries(existing: InvestmentEntry[], incoming: In
 }
 
 export interface Position extends InvestmentAsset {
+  realizedTrades: RealizedTrade[];
   quantity: number;
   cost: number;
   average: number;
@@ -255,6 +256,34 @@ export interface Position extends InvestmentAsset {
 /** Weighted-average long/short accounting; optional long-only mode isolates unknown-basis cycles. */
 export function positions(ledger: InvestmentLedger): Position[] {
   const groups = new Map<string, Position>();
+  const closingById = new Map<string, RealizedTrade>();
+  function record(
+    p: Position,
+    e: InvestmentEntry,
+    quantity: number,
+    positionSide: "long" | "short",
+    netProceeds: number,
+    costBasis: number | undefined,
+    profit: number | undefined,
+    closingFee: number,
+  ) {
+    const row: RealizedTrade = {
+      entryId: e.id,
+      symbol: e.symbol,
+      currency: e.currency,
+      time: e.time,
+      quantity,
+      price: e.price,
+      positionSide,
+      netProceeds,
+      costBasis,
+      profit,
+      closingFee,
+      reviewRequired: profit === undefined,
+    };
+    p.realizedTrades.push(row);
+    closingById.set(e.id, row);
+  }
   const lots = new Map<string, { quantity: number; unitCost: number }[]>();
   const fifo = ledger.costMethod === "fifo";
   const ensure = (a: InvestmentAsset) => {
@@ -266,6 +295,7 @@ export function positions(ledger: InvestmentLedger): Position[] {
         cost: 0,
         average: 0,
         realized: 0,
+        realizedTrades: [],
         dividends: 0,
         incomplete: false,
         unknownCostProceeds: 0,
@@ -322,7 +352,11 @@ export function positions(ledger: InvestmentLedger): Position[] {
         const closed = Math.min(Math.abs(p.quantity), remaining),
           avg = fifo ? consume(closed) / closed : p.cost / p.quantity;
         const fee = e.commission * (closed / e.quantity);
-        p.realized += closed * (e.price - avg) * Math.sign(p.quantity) - fee;
+        const profit = closed * (e.price - avg) * Math.sign(p.quantity) - fee;
+        p.realized += profit;
+        if (p.quantity > 0)
+          record(p, e, closed, "long", closed * e.price - fee, closed * avg, profit, fee);
+        else record(p, e, closed, "short", closed * avg, closed * e.price + fee, profit, fee);
         const oldSign = Math.sign(p.quantity);
         p.quantity += sign * closed;
         p.cost -= oldSign * closed * avg;
@@ -355,6 +389,15 @@ export function positions(ledger: InvestmentLedger): Position[] {
         p.missingQuantity += e.quantity - p.quantity;
         p.unknownCostProceeds += cycle.proceeds + proceeds;
         p.unresolvedSales.push(...cycle.sales, e);
+        for (const sale of cycle.sales) {
+          const row = closingById.get(sale.id);
+          if (row) {
+            row.costBasis = undefined;
+            row.profit = undefined;
+            row.reviewRequired = true;
+          }
+        }
+        record(p, e, e.quantity, "long", proceeds, undefined, undefined, e.commission);
         p.quantity = 0;
         p.cost = 0;
         inventory.length = 0;
@@ -367,6 +410,7 @@ export function positions(ledger: InvestmentLedger): Position[] {
         const basis = fifo ? consume(sold) : sold * avg;
         p.cost -= basis;
         cycle.profit += proceeds - basis;
+        record(p, e, sold, "long", proceeds, basis, proceeds - basis, e.commission);
         cycle.proceeds += proceeds;
         cycle.sales.push(e);
         if (p.quantity <= tolerance) {

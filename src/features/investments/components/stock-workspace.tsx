@@ -24,6 +24,7 @@ import { BrokerWorkspace } from "./broker-workspace";
 import { PortfolioReconciliation } from "./portfolio-reconciliation";
 import { InvestmentCurrency, DualAmount } from "./dual-amount";
 import { FxControls } from "./fx-controls";
+import { RealizedProfitPanel } from "./realized-profit-panel";
 const num = (n: number, hidden = false, digits = 12) =>
   hidden ? "••••" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n);
 const amount = (n: number | undefined, currency: string, hidden: boolean) =>
@@ -97,7 +98,6 @@ export function InvestmentWorkspace({
     )
     .sort((a, b) => b.time.localeCompare(a.time));
   const detail = all.find((p) => assetKey(p) === selected);
-  const realized = stats.realized;
   function newEntry(symbol = "", side: InvestmentEntry["side"] = "Buy", curr = currency) {
     setEditing({
       id: crypto.randomUUID(),
@@ -253,7 +253,37 @@ export function InvestmentWorkspace({
           }}
         />
         <div className="invest-metrics">
-          <div className="invest-featured">
+          <div className="invest-featured realized-featured">
+            <span>{tr("กำไรที่รับรู้สะสม")}</span>
+            <strong className={stats.realized < 0 ? "negative" : "invest-gain"}>
+              <DualAmount
+                value={
+                  ledger.entries.length ||
+                  ledger.assets.length ||
+                  ledger.openingCash?.[currency] !== undefined
+                    ? stats.realized
+                    : undefined
+                }
+                currency={currency}
+                hidden={hidden}
+              />
+            </strong>
+            <small>{tr("กำไรจากหุ้นที่ขายแล้วสะสมไว้ แม้จำนวนหุ้นคงเหลือเป็นศูนย์")}</small>
+            <div className="invest-summary">
+              <span>
+                {tr("ปันผลสุทธิแยกต่างหาก ")}
+                <DualAmount value={stats.dividends} currency={currency} hidden={hidden} />
+              </span>
+              <span>
+                {tr(
+                  stats.hasShortHistory || stats.reviewRequired || stats.partial
+                    ? "บางรายการยังรอตรวจ ดูแยกกำไรรายหุ้นด้านล่าง"
+                    : "เงินขายสุทธิ − ต้นทุนหุ้นที่ขาย",
+                )}
+              </span>
+            </div>
+          </div>
+          <div className="metric">
             <span>
               {tr(
                 stats.reviewRequired
@@ -264,54 +294,9 @@ export function InvestmentWorkspace({
               )}
             </span>
             <strong>
-              <DualAmount
-                value={
-                  ledger.entries.length ||
-                  ledger.assets.length ||
-                  ledger.openingCash?.[currency] !== undefined
-                    ? stats.value
-                    : undefined
-                }
-                currency={currency}
-                hidden={hidden}
-              />
+              <DualAmount value={stats.value} currency={currency} hidden={hidden} />
             </strong>
-            <small>{tr("เงินสดสะสม + มูลค่าหุ้นตามราคาที่มี")}</small>
-            <div className="invest-summary">
-              <span>
-                {tr("เงินทุนสุทธิ ")}
-                <DualAmount value={stats.capital} currency={currency} hidden={hidden} />
-              </span>
-              <span>
-                {tr(
-                  stats.reviewRequired
-                    ? tr("ยังรวมรายการรอตรวจจาก CSV")
-                    : stats.partial
-                      ? tr("รวมเฉพาะส่วนที่คำนวณได้")
-                      : tr("ราคาซื้อขาย / ราคาที่บันทึก"),
-                )}
-              </span>
-            </div>
-          </div>
-          <div className="metric">
-            <span>
-              {tr(
-                stats.hasShortHistory || stats.reviewRequired
-                  ? "กำไรซื้อขายตามไฟล์ · รอตรวจจำนวนหุ้น"
-                  : "กำไรที่รับรู้จากซื้อขาย",
-              )}
-            </span>
-            <strong className={realized < 0 ? "negative" : "invest-gain"}>
-              <DualAmount value={realized} currency={currency} hidden={hidden} />
-            </strong>
-            <small>
-              {tr(
-                ledger.costMethod === "fifo"
-                  ? "FIFO · หักต้นทุนล็อตที่ซื้อก่อนและค่าธรรมเนียม"
-                  : "ต้นทุนเฉลี่ย · หักต้นทุนและค่าธรรมเนียม",
-              )}
-              {tr(stats.partial ? tr(" \u00B7 เฉพาะต้นทุนที่ครบ") : "")}
-            </small>
+            <small>{tr("เงินสดจากรายการ + มูลค่าหุ้นคงเหลือตามไฟล์")}</small>
           </div>
           <div className="metric metric-highlight">
             <span>
@@ -358,6 +343,16 @@ export function InvestmentWorkspace({
             <small>{tr("มูลค่าหุ้น \u2212 ต้นทุนคงเหลือ")}</small>
           </div>
         </div>
+        <RealizedProfitPanel
+          ledger={ledger}
+          currency={currency}
+          hidden={hidden}
+          onOpenAsset={setSelected}
+          onEditEntry={(id) => {
+            const e = ledger.entries.find((e) => e.id === id);
+            if (e) setEditing(e);
+          }}
+        />
         <PortfolioReconciliation ledger={ledger} currency={currency} hidden={hidden} />
         <BrokerWorkspace
           ledger={ledger}
@@ -563,18 +558,35 @@ export function InvestmentWorkspace({
                         </small>
                       </span>
                       <span className="invest-stock-value">
-                        <strong>
-                          <DualAmount value={p.marketValue} currency={p.currency} hidden={hidden} />
+                        <strong
+                          className={
+                            p.quantity === 0
+                              ? p.realized < 0
+                                ? "negative"
+                                : "positive"
+                              : undefined
+                          }
+                        >
+                          <DualAmount
+                            value={p.quantity === 0 ? p.realized : p.marketValue}
+                            currency={p.currency}
+                            hidden={hidden}
+                          />
                         </strong>
+                        <small>
+                          {tr(p.quantity === 0 ? "กำไรที่รับรู้สะสม" : "มูลค่าหุ้นคงเหลือตามไฟล์")}
+                        </small>
                         <small
                           className={
                             p.unrealized !== undefined && p.unrealized < 0 ? "negative" : "positive"
                           }
                         >
                           {tr(
-                            p.unrealized === undefined
-                              ? tr("ยังคำนวณไม่ได้")
-                              : `${!hidden && p.unrealized >= 0 ? "+" : ""}${amount(p.unrealized, p.currency, hidden)}`,
+                            p.quantity === 0
+                              ? tr("ขายแล้ว กำไรยังสะสมอยู่")
+                              : p.unrealized === undefined
+                                ? tr("ยังคำนวณไม่ได้")
+                                : `${!hidden && p.unrealized >= 0 ? "+" : ""}${amount(p.unrealized, p.currency, hidden)}`,
                           )}
                         </small>
                         <small>

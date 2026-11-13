@@ -23,7 +23,9 @@ export function PortfolioChart({
   currency: string;
   hidden: boolean;
 }) {
-  const [view, setView] = useState<"value" | "cash" | "profit" | "capital">("value");
+  const [view, setView] = useState<"value" | "cash" | "profit" | "capital" | "realized">(
+    "realized",
+  );
   const nativeData = useMemo(() => portfolioTimeline(ledger, currency), [ledger, currency]);
   const multiplier = currency === "USD" && ledger.referenceFx ? ledger.referenceFx.usdThb : 1;
   const displayCurrency = currency === "USD" && ledger.referenceFx ? "THB" : currency;
@@ -33,8 +35,10 @@ export function PortfolioChart({
     cash: p.cash * multiplier,
     profit: p.profit * multiplier,
     capital: p.capital * multiplier,
+    realized: p.realized * multiplier,
   }));
   const labels = {
+    realized: tr("กำไรที่ขายแล้วสะสม"),
     value: tr("มูลค่าพอร์ตตามรายการ"),
     cash: tr("เงินสดสะสม"),
     profit: tr("กำไรสะสม"),

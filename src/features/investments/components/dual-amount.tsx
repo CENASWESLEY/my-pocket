@@ -16,10 +16,12 @@ export function DualAmount({
   value,
   currency,
   hidden = false,
+  nativeDigits = 2,
 }: {
   value: number | undefined;
   currency: string;
   hidden?: boolean;
+  nativeDigits?: number;
 }) {
   const fx = useContext(QuoteContext);
   const format = (v: number | undefined, c: string) =>
@@ -31,8 +33,9 @@ export function DualAmount({
             style: "currency",
             currency: c,
             currencyDisplay: "narrowSymbol",
-            maximumFractionDigits: 2,
-          }).format(Math.abs(v) < 0.005 ? 0 : v);
+            minimumFractionDigits: 2,
+            maximumFractionDigits: c === "USD" ? nativeDigits : 2,
+          }).format(Math.abs(v) < 0.5 * 10 ** -(c === "USD" ? nativeDigits : 2) ? 0 : v);
   if (value === undefined) return <span>—</span>;
   const pair = dualCurrency(value, currency, fx);
   if (!pair) return <span>{format(value, currency)}</span>;
