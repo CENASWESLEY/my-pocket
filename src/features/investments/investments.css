@@ -157,6 +157,186 @@
   font-weight: 400;
   color: var(--muted);
 }
+.amount-unit {
+  font-size: max(9px, 0.44em);
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.invest-calculation-settings {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.invest-calculation-settings > summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 32px;
+}
+.invest-calculation-settings[open] > summary {
+  margin-bottom: 16px;
+}
+.usd-overview {
+  min-width: 0;
+}
+.usd-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.usd-heading h2 {
+  font-size: 20px;
+  margin: 0 0 5px;
+}
+.usd-heading p {
+  font-size: 12px;
+  margin: 0;
+  color: var(--muted);
+}
+.usd-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  border-block: 1px solid var(--line);
+  padding-block: 26px;
+}
+.usd-metric {
+  min-width: 0;
+  padding-inline: 22px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.usd-metric:first-child {
+  padding-left: 0;
+}
+.usd-metric:last-child {
+  border: 0;
+  padding-right: 0;
+}
+.usd-metric > span {
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 36px;
+}
+.usd-metric > strong {
+  font-size: clamp(22px, 2vw, 32px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.7px;
+  overflow-wrap: anywhere;
+}
+.usd-metric p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font-size: 11px;
+  margin: 0;
+}
+.usd-metric > small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.usd-capital {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  padding-block: 18px;
+}
+.usd-capital > span {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.usd-capital b {
+  color: var(--text);
+  font-weight: 500;
+  font-size: 13px;
+}
+.usd-quality {
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.usd-quality summary {
+  cursor: pointer;
+  line-height: 1.7;
+}
+.usd-quality ul {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  line-height: 1.9;
+}
+.usd-reference {
+  padding: 24px;
+  min-width: 0;
+}
+.usd-reference .panel-heading {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.usd-reference-table {
+  min-width: 640px;
+}
+.usd-reference-table td:first-child small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.usd-reference-table th:not(:first-child),
+.usd-reference-table td:not(:first-child) {
+  text-align: right;
+}
+.usd-difference {
+  font-weight: 600;
+}
+@media (max-width: 1100px) {
+  .usd-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 0;
+  }
+  .usd-metric:nth-child(2) {
+    padding-right: 0;
+    border: 0;
+  }
+  .usd-metric:nth-child(3) {
+    padding-left: 0;
+  }
+}
+@media (max-width: 600px) {
+  .usd-metrics {
+    padding-block: 20px;
+  }
+  .usd-metric {
+    padding-inline: 12px;
+    gap: 10px;
+  }
+  .usd-metric > strong {
+    font-size: 23px;
+  }
+  .usd-metric > span {
+    min-height: 40px;
+    line-height: 1.6;
+  }
+  .usd-capital {
+    gap: 12px;
+    flex-direction: column;
+  }
+  .usd-reference {
+    padding: 18px;
+  }
+}
 .invest-fx-controls {
   display: flex;
   align-items: center;

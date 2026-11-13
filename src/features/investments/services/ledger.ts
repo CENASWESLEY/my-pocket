@@ -1,6 +1,7 @@
 import { parseCsvRows, validIsoDate } from "@/features/finance/services/csv";
 import type { InvestmentAsset, InvestmentEntry, InvestmentLedger, RealizedTrade } from "../types";
 import { isReferenceFx } from "./fx-quote";
+import { isPortfolioReference } from "./portfolio-reference";
 
 export const SIDES = {
   Buy: "ซื้อ",
@@ -81,6 +82,7 @@ export function isInvestmentLedger(value: unknown): value is InvestmentLedger {
   const ledger = value as InvestmentLedger;
   if (!Array.isArray(ledger.entries) || !ledger.entries.every(isInvestmentEntry)) return false;
   return (
+    (ledger.portfolioReference === undefined || isPortfolioReference(ledger.portfolioReference)) &&
     (ledger.referenceFx === undefined || isReferenceFx(ledger.referenceFx)) &&
     (ledger.costMethod === undefined ||
       ledger.costMethod === "average" ||
@@ -155,7 +157,7 @@ export function entryKey(e: InvestmentEntry): string {
 }
 
 /** Parse the original Watchlist schema and MONETA exports, retaining cash and dividends. */
-export function parseInvestmentCsv(text: string, defaultCurrency: string) {
+export function parseInvestmentCsv(text: string, defaultCurrency = "USD") {
   const rows = parseCsvRows(text);
   if (rows.length < 2) throw new Error("ไฟล์ต้องมีหัวตารางและอย่างน้อย 1 รายการ");
   const headers = rows[0].map((h) => h.trim().toLowerCase());

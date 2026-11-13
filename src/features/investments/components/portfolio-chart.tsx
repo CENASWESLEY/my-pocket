@@ -27,16 +27,8 @@ export function PortfolioChart({
     "realized",
   );
   const nativeData = useMemo(() => portfolioTimeline(ledger, currency), [ledger, currency]);
-  const multiplier = currency === "USD" && ledger.referenceFx ? ledger.referenceFx.usdThb : 1;
-  const displayCurrency = currency === "USD" && ledger.referenceFx ? "THB" : currency;
-  const data = nativeData.map((p) => ({
-    ...p,
-    value: p.value * multiplier,
-    cash: p.cash * multiplier,
-    profit: p.profit * multiplier,
-    capital: p.capital * multiplier,
-    realized: p.realized * multiplier,
-  }));
+  const displayCurrency = currency;
+  const data = nativeData;
   const labels = {
     realized: tr("กำไรที่ขายแล้วสะสม"),
     value: tr("มูลค่าพอร์ตตามรายการ"),
@@ -134,7 +126,7 @@ export function PortfolioChart({
               </ResponsiveContainer>
             </div>
             <p className="footnote">
-              {tr("แปลงแสดงทั้งกราฟด้วยเรตอ้างอิงเดียว ไม่ใช่กำไร FX ย้อนหลัง")}
+              {tr("กราฟใช้สกุลต้นฉบับ ไม่แปลงด้วยอัตราแลกเปลี่ยน")}
               {" · "}
               {tr(
                 "อิงราคาซื้อขายและราคาที่บันทึกไว้ ณ วันนั้น ไม่มีราคาตลาดย้อนหลังรายวันหรือ FX \u00B7 เงินฝากและถอนเป็นเงินทุน ไม่ใช่กำไร",

@@ -7,14 +7,20 @@ export function FxControls({
   ledger,
   onSave,
   onRelabel,
+  showThb,
+  onShowThb,
 }: {
   ledger: InvestmentLedger;
   onSave: (l: InvestmentLedger) => boolean;
   onRelabel: (l: InvestmentLedger, to: string) => boolean;
+  showThb: boolean;
+  onShowThb: (show: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [from, setFrom] = useState(ledger.entries[0]?.currency ?? "THB"),
+  const [from, setFrom] = useState(
+      ledger.entries.find((e) => e.currency !== "USD")?.currency ?? "THB",
+    ),
     [to, setTo] = useState("USD");
   const controller = useRef<AbortController | null>(null);
   async function refresh() {
@@ -36,12 +42,15 @@ export function FxControls({
   useEffect(() => {
     const day = (iso: string) =>
       new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
-    if (!ledger.referenceFx || day(ledger.referenceFx.fetchedAt) !== day(new Date().toISOString()))
+    if (
+      showThb &&
+      (!ledger.referenceFx || day(ledger.referenceFx.fetchedAt) !== day(new Date().toISOString()))
+    )
       void refresh();
     return () => controller.current?.abort();
     // Cancel pending work whenever the ledger changes so a quote cannot overwrite a newer trade.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ledger]);
+  }, [ledger, showThb]);
   const currencies = [
     ...new Set([
       ...ledger.entries.map((e) => e.currency),
@@ -52,34 +61,43 @@ export function FxControls({
   return (
     <section className="invest-fx-controls">
       <div>
-        <strong>{tr("แสดง THB คู่ USD")}</strong>
-        <p>
-          {ledger.referenceFx ? (
-            <>
-              {"1 USD = " +
-                ledger.referenceFx.usdThb.toLocaleString("en-US", { maximumFractionDigits: 6 }) +
-                " THB · " +
-                ledger.referenceFx.date +
-                " · "}
-              <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">
-                {ledger.referenceFx.source}
-              </a>
-            </>
-          ) : (
-            tr("กำลังรอเรตอ้างอิง USD/THB")
-          )}
-        </p>
-        <small>
-          {tr(
-            "THB ใช้เรตอ้างอิงเดียวสำหรับแสดงผล ไม่ใช่กำไร FX จริง เงินต้นและกำไรซื้อขายคำนวณในสกุลต้นฉบับ",
-          )}
-        </small>
+        <label className="account-checkbox">
+          <input type="checkbox" checked={showThb} onChange={(e) => onShowThb(e.target.checked)} />
+          {tr("แสดง THB เสริมใต้ยอด USD")}
+        </label>
+        {showThb && (
+          <p>
+            {ledger.referenceFx ? (
+              <>
+                {"1 USD = " +
+                  ledger.referenceFx.usdThb.toLocaleString("en-US", { maximumFractionDigits: 6 }) +
+                  " THB · " +
+                  ledger.referenceFx.date +
+                  " · "}
+                <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">
+                  {ledger.referenceFx.source}
+                </a>
+              </>
+            ) : (
+              tr("กำลังรอเรตอ้างอิง USD/THB")
+            )}
+          </p>
+        )}
+        {showThb && (
+          <small>
+            {tr(
+              "THB ใช้เรตอ้างอิงเดียวสำหรับแสดงผล ไม่ใช่กำไร FX จริง เงินต้นและกำไรซื้อขายคำนวณในสกุลต้นฉบับ",
+            )}
+          </small>
+        )}
       </div>
-      <button className="button secondary" disabled={busy} onClick={() => void refresh()}>
-        {tr(busy ? "กำลังอัปเดตเรต…" : "อัปเดตเรตอ้างอิง")}
-      </button>
+      {showThb && (
+        <button className="button secondary" disabled={busy} onClick={() => void refresh()}>
+          {tr(busy ? "กำลังอัปเดตเรต…" : "อัปเดตเรตอ้างอิง")}
+        </button>
+      )}
       {error && <p role="status">{error}</p>}
-      {currencies.length > 0 && (
+      {currencies.some((c) => c !== "USD") && (
         <details>
           <summary>{tr("แก้สกุลเงินที่เคยเลือกตอนนำเข้า")}</summary>
           <p>

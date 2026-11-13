@@ -2,15 +2,19 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { InvestmentLedger } from "../types";
 import { dualCurrency } from "../services/fx";
-const QuoteContext = createContext<InvestmentLedger["referenceFx"]>(undefined);
+const QuoteContext = createContext<{ quote?: InvestmentLedger["referenceFx"]; showThb: boolean }>({
+  showThb: false,
+});
 export function InvestmentCurrency({
   quote,
+  showThb = false,
   children,
 }: {
   quote?: InvestmentLedger["referenceFx"];
+  showThb?: boolean;
   children: ReactNode;
 }) {
-  return <QuoteContext value={quote}>{children}</QuoteContext>;
+  return <QuoteContext value={{ quote, showThb }}>{children}</QuoteContext>;
 }
 export function DualAmount({
   value,
@@ -23,7 +27,7 @@ export function DualAmount({
   hidden?: boolean;
   nativeDigits?: number;
 }) {
-  const fx = useContext(QuoteContext);
+  const { quote, showThb } = useContext(QuoteContext);
   const format = (v: number | undefined, c: string) =>
     v === undefined
       ? "—"
@@ -37,15 +41,15 @@ export function DualAmount({
             maximumFractionDigits: c === "USD" ? nativeDigits : 2,
           }).format(Math.abs(v) < 0.5 * 10 ** -(c === "USD" ? nativeDigits : 2) ? 0 : v);
   if (value === undefined) return <span>—</span>;
-  const pair = dualCurrency(value, currency, fx);
-  if (!pair) return <span>{format(value, currency)}</span>;
+  const pair = dualCurrency(value, currency, quote);
   return (
     <span className="dual-amount">
-      <span>{format(pair.thb, "THB")}</span>
-      <small>
-        {format(pair.usd, "USD")}
-        {" USD"}
-      </small>
+      <span>
+        {format(value, currency)} <span className="amount-unit">{currency}</span>
+      </span>
+      {showThb && currency === "USD" && pair?.thb !== undefined && (
+        <small>≈ {format(pair.thb, "THB")} THB</small>
+      )}
     </span>
   );
 }

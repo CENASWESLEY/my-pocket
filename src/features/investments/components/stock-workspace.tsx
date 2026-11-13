@@ -25,6 +25,7 @@ import { PortfolioReconciliation } from "./portfolio-reconciliation";
 import { InvestmentCurrency, DualAmount } from "./dual-amount";
 import { FxControls } from "./fx-controls";
 import { RealizedProfitPanel } from "./realized-profit-panel";
+import { UsdOverview } from "./usd-overview";
 const num = (n: number, hidden = false, digits = 12) =>
   hidden ? "••••" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n);
 const amount = (n: number | undefined, currency: string, hidden: boolean) =>
@@ -55,10 +56,9 @@ export function InvestmentWorkspace({
   onSave: (ledger: InvestmentLedger) => boolean;
   onSaveHoldings: (holdings: Holding[]) => void;
 }) {
-  const [currency, setCurrency] = useState(
-      ledger.entries[0]?.currency || ledger.assets[0]?.currency || "THB",
-    ),
-    [query, setQuery] = useState(""),
+  const currency = "USD";
+  const [showThb, setShowThb] = useState(false);
+  const [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
     [tab, setTab] = useState("assets"),
     [selected, setSelected] = useState<string | null>(null),
@@ -69,14 +69,6 @@ export function InvestmentWorkspace({
     [removed, setRemoved] = useState<InvestmentEntry | null>(null);
   const all = useMemo(() => positions(ledger), [ledger]);
   const stats = useMemo(() => portfolioSummary(ledger, currency), [ledger, currency]);
-  const currencies = [
-    ...new Set([
-      currency,
-      ...ledger.entries.map((e) => e.currency),
-      ...ledger.assets.map((a) => a.currency),
-      ...Object.keys(ledger.openingCash ?? {}),
-    ]),
-  ].sort();
   const group = all.filter((p) => p.currency === currency),
     incomplete = group.filter((p) => p.incomplete);
   const visible = group.filter(
@@ -138,7 +130,6 @@ export function InvestmentWorkspace({
     }
     if (onSave(next)) {
       setEditing(null);
-      setCurrency(entry.currency);
       setNotice(tr("บันทึกรายการแล้ว"));
       return true;
     }
@@ -152,7 +143,6 @@ export function InvestmentWorkspace({
       })
     ) {
       setAssetEdit(null);
-      setCurrency(asset.currency);
     }
   }
   function removeEntry(entry: InvestmentEntry) {
@@ -171,7 +161,7 @@ export function InvestmentWorkspace({
   const exportEntries = (rows: InvestmentEntry[], name = "moneta-investments") =>
     downloadFile(`${name}.csv`, exportInvestmentCsv(rows), "text/csv;charset=utf-8");
   return (
-    <InvestmentCurrency quote={ledger.referenceFx}>
+    <InvestmentCurrency quote={ledger.referenceFx} showThb={showThb}>
       <div className="investment-workspace">
         <div className="invest-toolbar">
           <div className="invest-label">
@@ -201,148 +191,54 @@ export function InvestmentWorkspace({
             </button>
           </div>
         </div>
-        <div className="invest-currency">
-          <label>
-            {tr("สกุลเงิน")}
-            {tr(" ")}
-            <select
-              aria-label={tr("สกุลเงินที่แสดง")}
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-            >
-              {tr(currencies.map((c) => <option key={c}>{tr(c)}</option>))}
-            </select>
-          </label>
-          <p>{tr("สมุดรายการตามสกุลต้นฉบับ · ยอดหลักแสดง THB พร้อม USD")}</p>
-          <label>
-            {tr("ประเภทสถานะ")}
-            <select
-              aria-label={tr("วิธีคำนวณพอร์ต")}
-              value={ledger.positionMode ?? "signed"}
-              onChange={(e) =>
-                onSave({ ...ledger, positionMode: e.target.value as "signed" | "long-only" })
-              }
-            >
-              <option value="signed">{tr("Long / Short ตามจำนวนหุ้นในไฟล์")}</option>
-              <option value="long-only">{tr("ถือหุ้นอย่างเดียว \u00B7 ตรวจยอดขายเกิน")}</option>
-            </select>
-          </label>
-          <label>
-            {tr("วิธีจับคู่ต้นทุน")}
-            <select
-              aria-label={tr("วิธีจับคู่ต้นทุน")}
-              value={ledger.costMethod ?? "average"}
-              onChange={(e) =>
-                onSave({ ...ledger, costMethod: e.target.value as "fifo" | "average" })
-              }
-            >
-              <option value="average">{tr("ต้นทุนเฉลี่ยถ่วงน้ำหนัก")}</option>
-              <option value="fifo">{tr("FIFO · ซื้อก่อนขายก่อน")}</option>
-            </select>
-          </label>
-        </div>
-        <FxControls
-          ledger={ledger}
-          onSave={onSave}
-          onRelabel={(next, c) => {
-            if (onSave(next)) {
-              setCurrency(c);
-              return true;
-            }
-            return false;
-          }}
-        />
-        <div className="invest-metrics">
-          <div className="invest-featured realized-featured">
-            <span>{tr("กำไรที่รับรู้สะสม")}</span>
-            <strong className={stats.realized < 0 ? "negative" : "invest-gain"}>
-              <DualAmount
-                value={
-                  ledger.entries.length ||
-                  ledger.assets.length ||
-                  ledger.openingCash?.[currency] !== undefined
-                    ? stats.realized
-                    : undefined
+        {ledger.entries.some((e) => e.currency !== "USD" && e.symbol !== "$CASH") && (
+          <p className="invest-warning">
+            {tr(
+              "มีประวัติหุ้นที่ติดป้ายสกุลเงินอื่น เปิดตั้งค่าการคำนวณเพื่อตรวจและแก้ป้ายก่อนรวมในพอร์ต USD ข้อมูลเดิมยังอยู่ครบ",
+            )}
+          </p>
+        )}
+        <details className="invest-calculation-settings">
+          <summary>{tr("ตั้งค่าการคำนวณและสกุลเงิน")}</summary>
+          <div className="invest-currency">
+            <p>{tr("ซื้อขายและคำนวณกำไรใน USD · THB ใช้แสดงเสริมเท่านั้น")}</p>
+            <label>
+              {tr("ประเภทสถานะ")}
+              <select
+                aria-label={tr("วิธีคำนวณพอร์ต")}
+                value={ledger.positionMode ?? "signed"}
+                onChange={(e) =>
+                  onSave({ ...ledger, positionMode: e.target.value as "signed" | "long-only" })
                 }
-                currency={currency}
-                hidden={hidden}
-              />
-            </strong>
-            <small>{tr("กำไรจากหุ้นที่ขายแล้วสะสมไว้ แม้จำนวนหุ้นคงเหลือเป็นศูนย์")}</small>
-            <div className="invest-summary">
-              <span>
-                {tr("ปันผลสุทธิแยกต่างหาก ")}
-                <DualAmount value={stats.dividends} currency={currency} hidden={hidden} />
-              </span>
-              <span>
-                {tr(
-                  stats.hasShortHistory || stats.reviewRequired || stats.partial
-                    ? "บางรายการยังรอตรวจ ดูแยกกำไรรายหุ้นด้านล่าง"
-                    : "เงินขายสุทธิ − ต้นทุนหุ้นที่ขาย",
-                )}
-              </span>
-            </div>
+              >
+                <option value="signed">{tr("Long / Short ตามจำนวนหุ้นในไฟล์")}</option>
+                <option value="long-only">{tr("ถือหุ้นอย่างเดียว \u00B7 ตรวจยอดขายเกิน")}</option>
+              </select>
+            </label>
+            <label>
+              {tr("วิธีจับคู่ต้นทุน")}
+              <select
+                aria-label={tr("วิธีจับคู่ต้นทุน")}
+                value={ledger.costMethod ?? "average"}
+                onChange={(e) =>
+                  onSave({ ...ledger, costMethod: e.target.value as "fifo" | "average" })
+                }
+              >
+                <option value="average">{tr("ต้นทุนเฉลี่ยถ่วงน้ำหนัก")}</option>
+                <option value="fifo">{tr("FIFO · ซื้อก่อนขายก่อน")}</option>
+              </select>
+            </label>
           </div>
-          <div className="metric">
-            <span>
-              {tr(
-                stats.reviewRequired
-                  ? "มูลค่าจาก CSV · มีรายการรอตรวจ"
-                  : stats.estimated
-                    ? "มูลค่าพอร์ตประมาณการ"
-                    : "มูลค่าพอร์ตตามราคาที่บันทึก",
-              )}
-            </span>
-            <strong>
-              <DualAmount value={stats.value} currency={currency} hidden={hidden} />
-            </strong>
-            <small>{tr("เงินสดจากรายการ + มูลค่าหุ้นคงเหลือตามไฟล์")}</small>
-          </div>
-          <div className="metric metric-highlight">
-            <span>
-              {tr(
-                stats.hasShortHistory || stats.reviewRequired
-                  ? "กำไรรวมตามไฟล์ · รอตรวจจำนวนหุ้น"
-                  : stats.partial
-                    ? "กำไรรวมที่คำนวณได้"
-                    : "กำไรทั้งหมด",
-              )}
-            </span>
-            <strong className={stats.profit < 0 ? "negative" : "invest-gain"}>
-              <DualAmount value={stats.profit} currency={currency} hidden={hidden} />
-            </strong>
-            <small>
-              {tr("รับรู้ + ยังไม่ขาย + ปันผลสุทธิ ")}
-              {tr(amount(stats.dividends, currency, hidden))}
-            </small>
-          </div>
-          <div className="metric">
-            <span>{tr("เงินสดจากรายการ")}</span>
-            <strong>
-              <DualAmount value={stats.cash} currency={currency} hidden={hidden} />
-            </strong>
-            <small>
-              {tr("ยอดตั้งต้น + ฝาก + ขาย + ปันผล \u2212 ซื้อ \u2212 ถอน \u2212 ค่าธรรมเนียม")}
-            </small>
-          </div>
-          <div className="metric">
-            <span>{tr("มูลค่าหุ้นคงเหลือ")}</span>
-            <strong>
-              <DualAmount value={stats.securities} currency={currency} hidden={hidden} />
-            </strong>
-            <small>
-              {tr("ต้นทุนคงเหลือ ")}
-              {tr(amount(stats.cost, currency, hidden))}
-            </small>
-          </div>
-          <div className="metric">
-            <span>{tr("กำไร / ขาดทุนที่ยังไม่ขาย")}</span>
-            <strong className={stats.unrealized < 0 ? "negative" : "invest-gain"}>
-              <DualAmount value={stats.unrealized} currency={currency} hidden={hidden} />
-            </strong>
-            <small>{tr("มูลค่าหุ้น \u2212 ต้นทุนคงเหลือ")}</small>
-          </div>
-        </div>
+          <FxControls
+            ledger={ledger}
+            onSave={onSave}
+            showThb={showThb}
+            onShowThb={setShowThb}
+            onRelabel={(next) => onSave(next)}
+          />
+        </details>
+        <UsdOverview ledger={ledger} hidden={hidden} onSave={onSave} />
+        <PortfolioChart ledger={ledger} currency={currency} hidden={hidden} />
         <RealizedProfitPanel
           ledger={ledger}
           currency={currency}
@@ -353,7 +249,10 @@ export function InvestmentWorkspace({
             if (e) setEditing(e);
           }}
         />
-        <PortfolioReconciliation ledger={ledger} currency={currency} hidden={hidden} />
+        <details className="invest-audit">
+          <summary>{tr("ตรวจสูตรและรายละเอียดการกระทบยอด")}</summary>
+          <PortfolioReconciliation ledger={ledger} currency={currency} hidden={hidden} />
+        </details>
         <BrokerWorkspace
           ledger={ledger}
           transactions={transactions}
@@ -429,7 +328,6 @@ export function InvestmentWorkspace({
               </details>
             ),
         )}
-        <PortfolioChart ledger={ledger} currency={currency} hidden={hidden} />
         {tr(
           notice && (
             <div className="invest-notice" role="status">
@@ -652,9 +550,8 @@ export function InvestmentWorkspace({
               ledger={ledger}
               hidden={hidden}
               onClose={() => setImporting(false)}
-              onImport={(next, c) => {
+              onImport={(next) => {
                 if (onSave(next)) {
-                  setCurrency(c);
                   setImporting(false);
                   setNotice(tr("นำเข้าข้อมูลการลงทุนแล้ว"));
                 }
@@ -912,7 +809,7 @@ function ImportDialog({
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(""),
     [fileName, setFileName] = useState(""),
-    [currency, setCurrency] = useState(ledger.entries[0]?.currency || "THB"),
+    [currency] = useState("USD"),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const preview = useMemo(() => {
@@ -976,13 +873,7 @@ function ImportDialog({
       <label className="invest-import-currency">
         {tr("สกุลเงินเมื่อไฟล์ไม่ได้ระบุ")}
         {tr(" ")}
-        <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
-          <option>{tr("USD")}</option>
-          <option>{tr("THB")}</option>
-          <option>{tr("EUR")}</option>
-          <option>{tr("HKD")}</option>
-          <option>{tr("JPY")}</option>
-        </select>
+        <strong>USD</strong>
       </label>
       {tr(
         !!preview?.assumedCurrency && (
@@ -1155,13 +1046,7 @@ function EntryEditor({
         </label>
         <label>
           {tr("สกุลเงิน")}
-          <input
-            required
-            maxLength={3}
-            pattern="[A-Za-z]{3}"
-            value={draft.currency}
-            onChange={(e) => setDraft({ ...draft, currency: e.target.value.toUpperCase() })}
-          />
+          <input required maxLength={3} pattern="[A-Za-z]{3}" value={draft.currency} readOnly />
         </label>
         <label className="full">
           {tr("ชื่อหุ้นพร้อมตลาด เช่น NASDAQ:NVDA")}
@@ -1351,13 +1236,7 @@ function AssetEditor({
         </label>
         <label>
           {tr("สกุลเงิน")}
-          <input
-            required
-            disabled={locked}
-            maxLength={3}
-            value={draft.currency}
-            onChange={(e) => setDraft({ ...draft, currency: e.target.value.toUpperCase() })}
-          />
+          <input required disabled={locked} maxLength={3} value={draft.currency} readOnly />
         </label>
         <label className="full">
           {tr("ชื่อที่แสดง")}

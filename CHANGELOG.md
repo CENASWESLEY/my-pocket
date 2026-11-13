@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+- Rebuild the investment summary around native USD: portfolio value, realized trading profit plus net income, unrealized profit and total profit, with retained gains after closing positions. Chart values stay USD; dated THB reference conversion is optional display only.
+- Default new CSV imports and journal entries to USD. Safely correct the original untagged all-THB CSV import with an on-device pre-migration backup, preserving executions, IDs, notes, review flags and reimport identity. Mixed currencies and bank/FX cash require explicit review.
+- Add a separately stored USD platform checkpoint with calculated-versus-observed differences. Reference figures never post trades, fees or balancing cash; missing market prices and unresolved quantities remain visibly provisional.
+
 - Make cumulative realized profit the leading investment metric. Fully sold stocks now display retained realized profit rather than a zero remaining market value. Add an expandable sale-by-sale proceeds, disposed-cost and profit breakdown with full USD precision and direct entry editing, using the same FIFO/average ledger engine without posting duplicate income.
 
-- Show THB as the main investment amount with USD alongside, using dated ECB reference rates via Frankfurter. Keep the original execution currency and provide a guarded correction for mistaken import labels.
+- Offer dated ECB reference rates via Frankfurter for optional THB secondary amounts. Keep the original USD execution amounts and a guarded correction for mistaken import labels.
 - Add FIFO alongside legacy weighted-average accounting, explicit last-execution valuation estimates, and cash/cost/profit reconciliation diagnostics.
 - Track confirmed SCB–Dime owned-account transfers separately from spending. Link existing broker funding without posting duplicate deposits and show the native broker cash statement in Accounts.
 - Add an optional reviewed cash/FX CSV interchange template with exact duplicate exclusion and possible-duplicate warnings. Dime PDF parsing awaits a verified sample; transaction confirmations from email are not required for this scope.

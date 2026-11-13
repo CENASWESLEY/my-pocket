@@ -41,6 +41,8 @@ export interface RealizedTrade {
 }
 
 export interface InvestmentLedger {
+  /** Observed broker/platform totals, never posted as cash or a trade. All amounts USD. */
+  portfolioReference?: PortfolioReference;
   referenceFx?: { usdThb: number; date: string; fetchedAt: string; source: "ECB via Frankfurter" };
   /** Omitted in old backups: retain their weighted-average calculation. */
   costMethod?: "average" | "fifo";
@@ -50,4 +52,16 @@ export interface InvestmentLedger {
   openingCash?: Record<string, number>;
   entries: InvestmentEntry[];
   assets: InvestmentAsset[];
+}
+
+export interface PortfolioReference {
+  currency: "USD";
+  capturedDate: string;
+  source: string;
+  cash: number;
+  securities: number;
+  realized: number;
+  unrealized: number;
+  dividends: number;
+  note: string;
 }
