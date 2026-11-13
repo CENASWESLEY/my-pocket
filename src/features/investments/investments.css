@@ -128,6 +128,16 @@
   color: var(--muted);
   margin: 0;
 }
+.broker-review-note {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.broker-review-note strong {
+  font-size: 13px;
+}
+.broker-review-note p {
+  margin-top: 6px;
+}
 .broker-reconciliation details,
 .broker-workspace details,
 .broker-account-statement details {

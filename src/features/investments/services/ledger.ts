@@ -133,6 +133,9 @@ export function isInvestmentLedger(value: unknown): value is InvestmentLedger {
         currencies.test(a.currency) &&
         typeof a.name === "string" &&
         typeof a.note === "string" &&
+        (a.reviewRequired === undefined || typeof a.reviewRequired === "boolean") &&
+        (a.reviewReason === undefined ||
+          (typeof a.reviewReason === "string" && a.reviewReason.length <= 2000)) &&
         ((a.price === undefined && a.priceDate === undefined) ||
           (finite(a.price) &&
             a.price >= 0 &&
@@ -442,6 +445,7 @@ export function portfolioSummary(ledger: InvestmentLedger, currency: string) {
     .reduce((s, e) => s + e.commission, 0);
   const estimated = holdings.some((p) => p.quantity !== 0 && p.valuationSource === "last-trade");
   const hasShortHistory = holdings.some((p) => p.shortEntries.length > 0);
+  const reviewRequired = holdings.some((p) => p.reviewRequired);
   return {
     cash,
     securities,
@@ -454,12 +458,13 @@ export function portfolioSummary(ledger: InvestmentLedger, currency: string) {
     cashFees,
     estimated,
     hasShortHistory,
+    reviewRequired,
     realizedIncludingIncome: realized + dividends - cashFees,
     profit: realized + unrealized + dividends - cashFees,
     unknownCostProceeds,
     minCash,
     unpriced,
-    partial: holdings.some((p) => p.incomplete) || unpriced,
+    partial: holdings.some((p) => p.incomplete) || unpriced || reviewRequired,
     returnFromFlows: cash + securities - capital,
   };
 }

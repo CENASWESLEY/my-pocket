@@ -28,7 +28,7 @@ export function PortfolioReconciliation({
       <div className="panel-heading">
         <div>
           <h2>{tr("ตรวจสอบยอดพอร์ต")}</h2>
-          <p>{tr("คำนวณจากราคาซื้อขายจริง · แยกเงินทุนออกจากผลตอบแทน")}</p>
+          <p>{tr("คำนวณจากสมุดรายการ · แยกเงินทุนออกจากผลตอบแทน")}</p>
         </div>
         <span className="broker-status">{tr(warnings ? "มีจุดรอตรวจ" : "ยอดจากสมุดรายการ")}</span>
       </div>
@@ -56,6 +56,17 @@ export function PortfolioReconciliation({
         </div>
       </div>
       <div className="broker-health">
+        {rows
+          .filter((p) => p.reviewRequired)
+          .map((p) => (
+            <div className="broker-review-note" key={p.symbol}>
+              <strong>
+                {p.symbol}
+                {" · " + tr("ข้อมูลยังไม่ยืนยัน")}
+              </strong>
+              <p>{hidden ? "••••" : p.reviewReason || tr("รอตรวจหน่วย / จำนวน / ค่าธรรมเนียม")}</p>
+            </div>
+          ))}
         <p>
           {tr(
             s.estimated
@@ -78,7 +89,7 @@ export function PortfolioReconciliation({
           </p>
         )}
         {s.partial && (
-          <p>{tr("มีต้นทุนหรือราคาที่ไม่ครบ กำไรที่แสดงจึงยังยืนยันทั้งพอร์ตไม่ได้")}</p>
+          <p>{tr("มีข้อมูลรอตรวจหรือต้นทุนที่ไม่ครบ กำไรที่แสดงจึงยังยืนยันทั้งพอร์ตไม่ได้")}</p>
         )}
       </div>
       <details>

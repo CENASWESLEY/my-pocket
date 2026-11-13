@@ -14,6 +14,47 @@ const quote = {
   fetchedAt: "2026-01-02T00:00:00Z",
   source: "ECB via Frankfurter" as const,
 };
+test("uncertain units or fees make the portfolio provisional without inventing a sale or changing raw records", () => {
+  const entries = parseInvestmentCsv(
+    "Symbol,Side,Qty,Fill Price,Commission,Closing Time\nX,Buy,0.2,10,0,2026-01-01",
+    "USD",
+  ).entries;
+  const clean = { entries, assets: [] };
+  const ledger = {
+    ...clean,
+    assets: [
+      {
+        symbol: "X",
+        currency: "USD",
+        name: "X",
+        note: "",
+        reviewRequired: true,
+        reviewReason: "Units and fees need checking",
+      },
+    ],
+  };
+  assert.equal(isInvestmentLedger(ledger), true);
+  const before = portfolioSummary(clean, "USD"),
+    after = portfolioSummary(ledger, "USD");
+  assert.equal(after.reviewRequired, true);
+  assert.equal(after.partial, true);
+  assert.equal(after.cash, before.cash);
+  assert.equal(after.value, before.value);
+  assert.deepEqual(ledger.entries, entries);
+  assert.equal(ledger.entries.length, 1);
+  assert.equal(ledger.entries[0].side, "Buy");
+  assert.equal(ledger.entries[0].quantity, 0.2);
+  assert.equal(isInvestmentLedger(JSON.parse(JSON.stringify(ledger))), true);
+  assert.equal(
+    isInvestmentLedger({ ...ledger, assets: [{ ...ledger.assets[0], reviewRequired: "true" }] }),
+    false,
+  );
+  assert.equal(
+    portfolioSummary({ ...ledger, assets: [{ ...ledger.assets[0], reviewRequired: false }] }, "USD")
+      .reviewRequired,
+    false,
+  );
+});
 test("dual-currency reporting uses one dated reference rate without changing native profit or inventing missing rates", () => {
   assert.deepEqual(dualCurrency(-12.5, "USD", quote), { thb: -437.5, usd: -12.5 });
   assert.deepEqual(dualCurrency(350, "THB", quote), { thb: 350, usd: 10 });

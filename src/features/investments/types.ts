@@ -20,6 +20,8 @@ export interface InvestmentAsset {
   note: string;
   price?: number;
   priceDate?: string;
+  reviewRequired?: boolean;
+  reviewReason?: string;
 }
 
 export interface InvestmentLedger {

@@ -772,5 +772,13 @@
   "แปลงแสดงทั้งกราฟด้วยเรตอ้างอิงเดียว ไม่ใช่กำไร FX ย้อนหลัง": "The whole chart uses one reference rate for display, not historical FX profit",
   "นำเข้าเงินสด CSV เพิ่มเติม": "Import additional cash CSV",
   "กำไรซื้อขายตามไฟล์ · รอตรวจจำนวนหุ้น": "Recorded trading profit · Review share history",
-  "กำไรรวมตามไฟล์ · รอตรวจจำนวนหุ้น": "Recorded total profit · Review share history"
+  "กำไรรวมตามไฟล์ · รอตรวจจำนวนหุ้น": "Recorded total profit · Review share history",
+  "มูลค่าจาก CSV · มีรายการรอตรวจ": "CSV portfolio value · Contains unverified records",
+  "ยังรวมรายการรอตรวจจาก CSV": "Includes unverified CSV records",
+  "รอตรวจหน่วย / จำนวน / ค่าธรรมเนียม": "Review units / quantity / fees",
+  "ข้อมูลหุ้นนี้ยังรอตรวจหน่วย จำนวน หรือค่าธรรมเนียม": "This asset needs units, quantity or fee verification",
+  "เหตุผลที่รอตรวจ": "Reason for review",
+  "ข้อมูลยังไม่ยืนยัน": "Unverified records",
+  "คำนวณจากสมุดรายการ · แยกเงินทุนออกจากผลตอบแทน": "Calculated from the ledger · Contributions separated from returns",
+  "มีข้อมูลรอตรวจหรือต้นทุนที่ไม่ครบ กำไรที่แสดงจึงยังยืนยันทั้งพอร์ตไม่ได้": "Unverified records or incomplete cost basis prevent confirmation of total portfolio profit"
 }

@@ -82,13 +82,21 @@ export function BrokerStatement({ state, hidden }: { state: FinanceState; hidden
             <strong>{format(stats.value)}</strong>
           </div>
           <div>
-            <span>{tr("กำไรทั้งหมด")}</span>
+            <span>
+              {tr(stats.reviewRequired ? "กำไรรวมตามไฟล์ · รอตรวจจำนวนหุ้น" : "กำไรทั้งหมด")}
+            </span>
             <strong className={stats.profit < 0 ? "negative" : "positive"}>
               {format(stats.profit)}
             </strong>
           </div>
         </div>
         <p className="footnote">
+          {stats.reviewRequired && (
+            <>
+              {tr("มีข้อมูลรอตรวจหรือต้นทุนที่ไม่ครบ กำไรที่แสดงจึงยังยืนยันทั้งพอร์ตไม่ได้")}
+              {" · "}
+            </>
+          )}
           {tr(
             stats.estimated
               ? "มูลค่าสินทรัพย์ประมาณการจากราคาซื้อขายล่าสุด ไม่ใช่ราคาตลาดปัจจุบัน"

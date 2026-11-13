@@ -85,7 +85,7 @@ export function InvestmentWorkspace({
           ? p.quantity !== 0
           : filter === "closed"
             ? p.quantity === 0 && p.entries.length > 0
-            : p.incomplete)) &&
+            : p.incomplete || p.reviewRequired || p.shortEntries.length > 0)) &&
       `${p.symbol} ${p.name} ${p.note}`.toLowerCase().includes(query.toLowerCase()),
   );
   const entries = ledger.entries
@@ -255,7 +255,13 @@ export function InvestmentWorkspace({
         <div className="invest-metrics">
           <div className="invest-featured">
             <span>
-              {tr(stats.estimated ? "มูลค่าพอร์ตประมาณการ" : "มูลค่าพอร์ตตามราคาที่บันทึก")}
+              {tr(
+                stats.reviewRequired
+                  ? "มูลค่าจาก CSV · มีรายการรอตรวจ"
+                  : stats.estimated
+                    ? "มูลค่าพอร์ตประมาณการ"
+                    : "มูลค่าพอร์ตตามราคาที่บันทึก",
+              )}
             </span>
             <strong>
               <DualAmount
@@ -278,7 +284,11 @@ export function InvestmentWorkspace({
               </span>
               <span>
                 {tr(
-                  stats.partial ? tr("รวมเฉพาะส่วนที่คำนวณได้") : tr("ราคาซื้อขาย / ราคาที่บันทึก"),
+                  stats.reviewRequired
+                    ? tr("ยังรวมรายการรอตรวจจาก CSV")
+                    : stats.partial
+                      ? tr("รวมเฉพาะส่วนที่คำนวณได้")
+                      : tr("ราคาซื้อขาย / ราคาที่บันทึก"),
                 )}
               </span>
             </div>
@@ -286,7 +296,7 @@ export function InvestmentWorkspace({
           <div className="metric">
             <span>
               {tr(
-                stats.hasShortHistory
+                stats.hasShortHistory || stats.reviewRequired
                   ? "กำไรซื้อขายตามไฟล์ · รอตรวจจำนวนหุ้น"
                   : "กำไรที่รับรู้จากซื้อขาย",
               )}
@@ -306,7 +316,7 @@ export function InvestmentWorkspace({
           <div className="metric metric-highlight">
             <span>
               {tr(
-                stats.hasShortHistory
+                stats.hasShortHistory || stats.reviewRequired
                   ? "กำไรรวมตามไฟล์ · รอตรวจจำนวนหุ้น"
                   : stats.partial
                     ? "กำไรรวมที่คำนวณได้"
@@ -540,6 +550,9 @@ export function InvestmentWorkspace({
                           {tr(p.currency)}
                         </small>
                         {tr(p.note && <small className="invest-note-preview">{tr(p.note)}</small>)}
+                        {p.reviewRequired && (
+                          <small>{tr("รอตรวจหน่วย / จำนวน / ค่าธรรมเนียม")}</small>
+                        )}
                       </span>
                       <span className="invest-stock-qty">
                         <strong>
@@ -656,6 +669,8 @@ export function InvestmentWorkspace({
                       note: detail.note,
                       price: detail.price,
                       priceDate: detail.priceDate,
+                      reviewRequired: detail.reviewRequired,
+                      reviewReason: detail.reviewReason,
                     })
                   }
                 >
@@ -1354,6 +1369,25 @@ function AssetEditor({
           />
         </label>
         <p className="footnote full">{tr("เว้นราคาเพื่อกลับไปใช้ราคาซื้อขายล่าสุดในไฟล์")}</p>
+        <label className="full account-checkbox">
+          <input
+            type="checkbox"
+            checked={draft.reviewRequired ?? false}
+            onChange={(e) => setDraft({ ...draft, reviewRequired: e.target.checked })}
+          />
+          {tr("ข้อมูลหุ้นนี้ยังรอตรวจหน่วย จำนวน หรือค่าธรรมเนียม")}
+        </label>
+        {draft.reviewRequired && (
+          <label className="full">
+            {tr("เหตุผลที่รอตรวจ")}
+            <textarea
+              rows={2}
+              maxLength={2000}
+              value={draft.reviewReason ?? ""}
+              onChange={(e) => setDraft({ ...draft, reviewReason: e.target.value })}
+            />
+          </label>
+        )}
         <label className="full">
           {tr("บันทึกของหุ้นนี้")}
           <textarea
