@@ -20,7 +20,6 @@ import {
 } from "../services/ledger";
 import { ManualHoldingsWorkspace } from "./investment-workspace";
 import { PortfolioChart } from "./portfolio-chart";
-import { BrokerWorkspace } from "./broker-workspace";
 import { PortfolioReconciliation } from "./portfolio-reconciliation";
 import { InvestmentCurrency, DualAmount } from "./dual-amount";
 import { FxControls } from "./fx-controls";
@@ -199,8 +198,8 @@ export function InvestmentWorkspace({
             )}
           </p>
         )}
-        <details className="invest-calculation-settings">
-          <summary>{tr("ตั้งค่าการคำนวณและสกุลเงิน")}</summary>
+        <section className="invest-calculation-settings">
+          <h2>{tr("ตั้งค่าการคำนวณและสกุลเงิน")}</h2>
           <div className="invest-currency">
             <p>{tr("ซื้อขายและคำนวณกำไรใน USD · THB ใช้แสดงเสริมเท่านั้น")}</p>
             <label>
@@ -230,7 +229,7 @@ export function InvestmentWorkspace({
               </select>
             </label>
           </div>
-        </details>
+        </section>
         <FxControls
           ledger={ledger}
           onSave={onSave}
@@ -254,12 +253,6 @@ export function InvestmentWorkspace({
           <summary>{tr("ตรวจสูตรและรายละเอียดการกระทบยอด")}</summary>
           <PortfolioReconciliation ledger={ledger} currency={currency} hidden={hidden} />
         </details>
-        <BrokerWorkspace
-          ledger={ledger}
-          transactions={transactions}
-          hidden={hidden}
-          onSave={onSave}
-        />
         <details className="invest-audit">
           <summary>{tr("เงินสดเริ่มต้นและการคำนวณมูลค่าพอร์ต")}</summary>
           <p>
@@ -632,7 +625,8 @@ export function InvestmentWorkspace({
               {tr(detail.note && <p className="invest-detail-note">{detail.note}</p>)}
               <div className="panel-heading">
                 <h3>
-                  {tr("ประวัติ ")}
+                  {tr("Statement · รายการซื้อขายหุ้น")}
+                  {" · "}
                   {tr(detail.entries.length)}
                   {tr(" รายการ")}
                 </h3>

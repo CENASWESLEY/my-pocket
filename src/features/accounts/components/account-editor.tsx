@@ -53,7 +53,15 @@ export function AccountEditor({
         snapshot.assets = assetAmount;
       }
     }
-    const next = { ...account, name: name.trim(), number: number.trim(), snapshot };
+    const next = {
+      ...account,
+      name: name.trim(),
+      number: number.trim(),
+      snapshot,
+      entries: statementManaged
+        ? account.entries
+        : account.entries?.map((e) => ({ ...e, includedInSnapshot: true })),
+    };
     if (!isFinancialAccount(next)) {
       setError(tr("ตรวจชื่อ เลขบัญชี และวันที่ให้ถูกต้อง เลขบัญชีใช้ตัวเลข เว้นวรรค หรือขีดได้"));
       return;
@@ -62,10 +70,7 @@ export function AccountEditor({
     else setError(tr("บันทึกไม่ได้ กรุณาตรวจพื้นที่จัดเก็บหรือสำรองข้อมูลก่อนลองใหม่"));
   }
   return (
-    <Modal
-      title={tr(`แก้ไขบัญชี ${account.provider === "scb" ? "SCB" : "Dime"}`)}
-      onClose={onClose}
-    >
+    <Modal title={tr("แก้ไขบัญชี") + " " + account.name} onClose={onClose}>
       <form className="form-grid account-form" onSubmit={submit} onChange={() => setError("")}>
         <label className="full">
           {tr("ชื่อบัญชี")}
@@ -126,7 +131,7 @@ export function AccountEditor({
                 {tr("ยอดนี้เป็นค่าประมาณ")}
               </label>
               {tr(
-                account.provider === "dime" && (
+                account.provider === "dime" && !account.purpose && (
                   <fieldset className="account-breakdown-fields full">
                     <legend>{tr("แยกเงินสดและสินทรัพย์ (ไม่บังคับ)")}</legend>
                     <div className="form-grid">

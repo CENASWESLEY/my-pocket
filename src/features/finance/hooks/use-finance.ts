@@ -7,6 +7,7 @@ import type { FinanceState } from "../types";
 import { applyScbCategories } from "@/features/import/services/scb";
 import { classifyBrokerTransfers } from "@/features/investments/services/broker";
 import { normalizeLegacyUsdLedger } from "@/features/investments/services/usd-report";
+import { markScbCounterparts } from "@/features/accounts/services/kkp";
 
 function normalizeInvestmentCurrency(state: FinanceState): FinanceState {
   const ledger = state.investmentLedger;
@@ -30,8 +31,8 @@ export function useFinance() {
       const stored = loadFinanceState();
       if (stored) {
         setState(stored);
-        const classified = classifyBrokerTransfers(
-          applyScbCategories(normalizeInvestmentCurrency(stored)),
+        const classified = markScbCounterparts(
+          classifyBrokerTransfers(applyScbCategories(normalizeInvestmentCurrency(stored))),
         );
         if (classified !== stored) {
           try {
@@ -55,8 +56,8 @@ export function useFinance() {
   /** Commit one validated aggregate; preserve the current state when persistence fails. */
   const update = useCallback((next: FinanceState) => {
     try {
-      const classified = classifyBrokerTransfers(
-        applyScbCategories(normalizeInvestmentCurrency(next)),
+      const classified = markScbCounterparts(
+        classifyBrokerTransfers(applyScbCategories(normalizeInvestmentCurrency(next))),
       );
       saveFinanceState(classified);
       setState(classified);

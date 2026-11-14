@@ -149,6 +149,14 @@ export function FinanceApp() {
   const flows = useMemo(() => externalCashflow(transactions), [transactions]);
   const chart = useMemo(() => dailyBalances(state, period), [state, period]);
   const latest = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date))[0]?.date;
+  const accountDataLatest = [
+    latest,
+    ...(state.dimeSave?.records.map((r) => r.date) ?? []),
+    ...(state.accounts?.flatMap((a) => (a.snapshot ? [a.snapshot.asOf] : [])) ?? []),
+  ]
+    .filter((d): d is string => !!d)
+    .sort()
+    .at(-1);
   // Hydrate into the latest actual data month once, without resetting user filters after edits.
   useEffect(() => {
     if (!ready || periodInitialized.current) return;
@@ -644,6 +652,7 @@ export function FinanceApp() {
                       onSave={(accounts) =>
                         commit({ ...state, accounts }, tr("บันทึกข้อมูลบัญชีแล้ว"))
                       }
+                      onSaveState={(next) => commit(next, tr("บันทึกข้อมูลบัญชีแล้ว"))}
                       onNavigate={navigate}
                       onEditTransaction={setEditing}
                     />
@@ -854,7 +863,9 @@ export function FinanceApp() {
               )}
             </span>
             <span>
-              {tr(latest ? tr(`ข้อมูลล่าสุด ${latest}`) : tr("ยังไม่มีรายการ"))}
+              {tr(
+                accountDataLatest ? tr(`ข้อมูลล่าสุด ${accountDataLatest}`) : tr("ยังไม่มีรายการ"),
+              )}
               <span className="footer-separator">{tr("|")}</span>
               {tr("MarkPocket")}
             </span>

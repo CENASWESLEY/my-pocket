@@ -26,7 +26,7 @@ test("legacy personal backups expose empty account shells without invented asset
   delete state.accounts;
   assert.equal(isFinanceState(state), true);
   const views = getAccountViews(state);
-  assert.equal(views.length, 2);
+  assert.equal(views.length, 4);
   assert.ok(views.every((view) => view.snapshot === null));
 });
 
@@ -84,7 +84,12 @@ test("investment account total is independent of holdings and never creates tran
       color: "#888888",
     },
   ];
-  assert.equal(getAccountViews(state)[1].snapshot?.balance, 300000);
+  assert.equal(getAccountViews(state)[1].snapshot, null);
+  assert.equal(
+    state.accounts[0].snapshot?.balance,
+    300000,
+    "legacy combined Dime balance remains stored, not relabeled as Save",
+  );
   assert.equal(state.transactions.length, 0);
   assert.equal(state.openingBalance, 0);
 });

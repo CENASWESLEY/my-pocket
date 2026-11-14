@@ -27,7 +27,9 @@ export function BrokerStatement({ state, hidden }: { state: FinanceState; hidden
       ...Object.keys(ledger?.openingCash ?? {}),
     ]),
   ].sort();
-  const [currency, setCurrency] = useState(currencies[0] ?? "THB");
+  const [currency, setCurrency] = useState(
+    currencies.includes("USD") ? "USD" : (currencies[0] ?? "USD"),
+  );
   const years = [
     ...new Set(
       (ledger?.entries ?? []).filter((e) => e.currency === currency).map((e) => e.time.slice(0, 4)),

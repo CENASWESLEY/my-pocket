@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Separate Accounts into SCB, Dime Save, Dime USD cash and Dime asset value, preserving legacy combined Dime snapshots without counting them again. Support dated THB estimates and manual entries independently of native USD trade accounting.
+- Read encrypted KKP Dime Save THB PDFs locally, verify every debit/credit against running and printed closing balances, retain source pages, and deduplicate repeated or overlapping imports. Match SCB internal transfers only with beneficiary suffix and unique opposite amount/date evidence.
+- Replace the duplicated bank transaction list on Accounts with the Dime Save statement and account-specific detail views. Remove Dime cash movements from Investments, expose calculation settings directly, and label per-stock trading statements.
+
 - Remove native button frames and hover fills from clickable overview metrics in standard and glass modes. Give page sections, notices, toolbars and import panels a consistent spacing flow while preserving metric drilldown navigation.
 
 - Make overview totals open their contributing transaction lists with validated month/year/all-history and metric payloads in the URL. Preserve scope on reload and browser history, reset unrelated list filters, and explain opening carry for closing balances.

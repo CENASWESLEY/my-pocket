@@ -457,3 +457,75 @@
     font-size: 16px;
   }
 }
+.account-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.account-card-actions button {
+  min-height: 40px;
+  padding: 8px 14px;
+  background: rgb(255 255 255 / 28%);
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.account-card-actions button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 55%);
+}
+.account-detail-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.account-detail-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.save-import-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.save-import-controls label {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+}
+.save-import-controls input {
+  min-height: 44px;
+}
+.save-privacy {
+  margin-top: 18px;
+}
+.save-year {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+  font-size: 12px;
+}
+.save-import-preview {
+  display: grid;
+  gap: 16px;
+}
+.dime-save-statement .broker-table {
+  min-width: 900px;
+}
+.accounts-workspace > .panel > .button {
+  margin: 12px 12px 0 0;
+}
+.accounts-workspace > .panel > .footnote {
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .save-import-controls > label,
+  .save-import-controls > .button {
+    width: 100%;
+  }
+}

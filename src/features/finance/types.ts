@@ -82,11 +82,21 @@ export interface AccountSnapshot {
 
 /** Private account metadata; never seeded with a real person's numbers in source. */
 export interface FinancialAccount {
-  id: "scb-main" | "dime-main";
+  id: "scb-main" | "dime-main" | "dime-usd" | "dime-assets";
   provider: "scb" | "dime";
   name: string;
   number: string;
   snapshot?: AccountSnapshot;
+  entries?: AccountAdjustment[];
+  purpose?: "save" | "usd" | "assets";
+}
+export interface AccountAdjustment {
+  id: string;
+  date: string;
+  direction: "in" | "out";
+  amount: number;
+  note: string;
+  includedInSnapshot?: boolean;
 }
 
 /** Versioned aggregate persisted through the repository, separate from UI state. */
@@ -103,6 +113,7 @@ export interface FinanceState {
   rules: CategoryRule[];
   statements?: StatementRecord[];
   accounts?: FinancialAccount[];
+  dimeSave?: import("@/features/accounts/services/kkp").DimeSaveLedger;
 }
 
 /** Immutable bank provenance, kept apart from editable financial classifications. */

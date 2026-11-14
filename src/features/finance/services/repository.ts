@@ -3,6 +3,7 @@ import type { FinanceState } from "../types";
 import { validIsoDate } from "./csv";
 import { isFinancialAccount } from "@/features/accounts/services/accounts";
 import { isInvestmentLedger } from "@/features/investments/services/ledger";
+import { isDimeSaveLedger } from "@/features/accounts/services/kkp";
 
 /** Reject corrupted or incompatible backups before replacing personal records. */
 export function isFinanceState(value: unknown): value is FinanceState {
@@ -18,10 +19,11 @@ export function isFinanceState(value: unknown): value is FinanceState {
     ["demo", "personal"].includes(state.mode) &&
     safeMoney(state.salary) &&
     safeMoney(state.openingBalance) &&
+    (state.dimeSave === undefined || isDimeSaveLedger(state.dimeSave)) &&
     (state.investmentLedger === undefined || isInvestmentLedger(state.investmentLedger)) &&
     (state.accounts === undefined ||
       (Array.isArray(state.accounts) &&
-        state.accounts.length <= 2 &&
+        state.accounts.length <= 4 &&
         state.accounts.every(isFinancialAccount) &&
         new Set(state.accounts.map((account) => account.id)).size === state.accounts.length)) &&
     Array.isArray(state.transactions) &&
