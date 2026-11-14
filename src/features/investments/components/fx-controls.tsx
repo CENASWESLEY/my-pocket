@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { tr } from "@/lib/i18n";
 import type { InvestmentLedger } from "../types";
-import { fetchReferenceFx, relabelLedgerCurrency } from "../services/fx";
+import { displayFx, fetchReferenceFx, relabelLedgerCurrency } from "../services/fx";
+import { manualFxQuote } from "../services/fx-quote";
 export function FxControls({
   ledger,
   onSave,
@@ -23,6 +24,14 @@ export function FxControls({
     ),
     [to, setTo] = useState("USD");
   const controller = useRef<AbortController | null>(null);
+  const [manualRate, setManualRate] = useState(
+    String(ledger.manualFx?.usdThb ?? ledger.referenceFx?.usdThb ?? ""),
+  );
+  const [manualDate, setManualDate] = useState(
+    ledger.manualFx?.date ?? new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }),
+  );
+  const quote = displayFx(ledger);
+  const manual = ledger.fxMode === "manual";
   async function refresh() {
     controller.current?.abort();
     const request = new AbortController();
@@ -44,13 +53,14 @@ export function FxControls({
       new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
     if (
       showThb &&
+      !manual &&
       (!ledger.referenceFx || day(ledger.referenceFx.fetchedAt) !== day(new Date().toISOString()))
     )
       void refresh();
     return () => controller.current?.abort();
     // Cancel pending work whenever the ledger changes so a quote cannot overwrite a newer trade.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ledger, showThb]);
+  }, [ledger, showThb, manual]);
   const currencies = [
     ...new Set([
       ...ledger.entries.map((e) => e.currency),
@@ -67,19 +77,23 @@ export function FxControls({
         </label>
         {showThb && (
           <p>
-            {ledger.referenceFx ? (
+            {quote ? (
               <>
                 {"1 USD = " +
-                  ledger.referenceFx.usdThb.toLocaleString("en-US", { maximumFractionDigits: 6 }) +
+                  quote.usdThb.toLocaleString("en-US", { maximumFractionDigits: 6 }) +
                   " THB · " +
-                  ledger.referenceFx.date +
+                  quote.date +
                   " · "}
-                <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">
-                  {ledger.referenceFx.source}
-                </a>
+                {manual ? (
+                  tr("กรอกเอง")
+                ) : (
+                  <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">
+                    {quote.source}
+                  </a>
+                )}
               </>
             ) : (
-              tr("กำลังรอเรตอ้างอิง USD/THB")
+              tr(manual ? "กรอกและบันทึกเรตเพื่อแสดงยอดประมาณเป็นบาท" : "กำลังรอเรตอ้างอิง USD/THB")
             )}
           </p>
         )}
@@ -91,12 +105,70 @@ export function FxControls({
           </small>
         )}
       </div>
-      {showThb && (
+      {showThb && !manual && (
         <button className="button secondary" disabled={busy} onClick={() => void refresh()}>
           {tr(busy ? "กำลังอัปเดตเรต…" : "อัปเดตเรตอ้างอิง")}
         </button>
       )}
       {error && <p role="status">{error}</p>}
+      {showThb && (
+        <div className="fx-source-controls">
+          <label>
+            {tr("อัตราแลกเปลี่ยน")}
+            <select
+              value={manual ? "manual" : "auto"}
+              onChange={(e) => {
+                controller.current?.abort();
+                onSave({ ...ledger, fxMode: e.target.value as "auto" | "manual" });
+                setError("");
+              }}
+            >
+              <option value="auto">{tr("อัตโนมัติ · เรตอ้างอิงรายวัน")}</option>
+              <option value="manual">{tr("กรอกเอง · เช่นเรตใน Dime")}</option>
+            </select>
+          </label>
+          {manual ? (
+            <form
+              className="fx-manual-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                try {
+                  if (!/^\d+(\.\d{1,6})?$/.test(manualRate.trim())) throw new Error("Invalid rate");
+                  const manualFx = manualFxQuote(Number(manualRate), manualDate);
+                  if (onSave({ ...ledger, fxMode: "manual", manualFx })) setError("");
+                } catch {
+                  setError(
+                    tr("กรอกเรตมากกว่า 0 และวันที่ให้ถูกต้อง ใช้ทศนิยมได้ไม่เกิน 6 ตำแหน่ง"),
+                  );
+                }
+              }}
+            >
+              <label>
+                {tr("1 USD เท่ากับกี่ THB")}
+                <input
+                  required
+                  inputMode="decimal"
+                  placeholder="33.00"
+                  value={manualRate}
+                  onChange={(e) => setManualRate(e.target.value)}
+                />
+              </label>
+              <label>
+                {tr("วันที่ของเรต")}
+                <input
+                  required
+                  type="date"
+                  value={manualDate}
+                  onChange={(e) => setManualDate(e.target.value)}
+                />
+              </label>
+              <button className="button secondary">{tr("บันทึกเรต")}</button>
+            </form>
+          ) : (
+            <p>{tr("API ฟรี ไม่ต้องใช้คีย์ เป็นเรตอ้างอิงรายวัน ไม่ใช่ราคาตลาดเรียลไทม์")}</p>
+          )}
+        </div>
+      )}
       {currencies.some((c) => c !== "USD") && (
         <details>
           <summary>{tr("แก้สกุลเงินที่เคยเลือกตอนนำเข้า")}</summary>

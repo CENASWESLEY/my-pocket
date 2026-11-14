@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dualCurrency, relabelLedgerCurrency } from "@/features/investments/services/fx";
-import { isReferenceFx } from "@/features/investments/services/fx-quote";
+import { displayFx, dualCurrency, relabelLedgerCurrency } from "@/features/investments/services/fx";
+import { isReferenceFx, isManualFx, manualFxQuote } from "@/features/investments/services/fx-quote";
 import {
   parseInvestmentCsv,
   mergeInvestmentEntries,
@@ -14,6 +14,39 @@ const quote = {
   fetchedAt: "2026-01-02T00:00:00Z",
   source: "ECB via Frankfurter" as const,
 };
+
+test("manual THB reference is explicit, reversible and never changes USD accounting or overwrites the automatic cache", () => {
+  const l = {
+    entries: parseInvestmentCsv(
+      "Symbol,Side,Qty,Fill Price,Commission,Closing Time\nX,Buy,1,10,0,2026-01-01\nX,Sell,1,12,0,2026-01-02",
+    ).entries,
+    assets: [],
+    referenceFx: quote,
+  };
+  const manualFx = manualFxQuote(33, "2026-01-03", "2026-01-03T00:00:00Z");
+  const manual = { ...l, manualFx, fxMode: "manual" as const, displayThb: true };
+  assert.ok(isManualFx(manualFx));
+  assert.ok(isInvestmentLedger(JSON.parse(JSON.stringify(manual))));
+  assert.equal(displayFx(manual), manualFx);
+  assert.equal(displayFx({ ...manual, fxMode: "auto" }), quote);
+  assert.equal(displayFx({ ...l, fxMode: "manual" }), undefined);
+  assert.equal(dualCurrency(2, "USD", displayFx(manual))?.thb, 66);
+  assert.deepEqual(portfolioSummary(manual, "USD"), portfolioSummary(l, "USD"));
+  assert.deepEqual(manual.referenceFx, quote);
+});
+
+test("invalid manual rates, dates and display settings are rejected before replacing a backup", () => {
+  for (const value of [0, -1, NaN, Infinity, 1e6])
+    assert.throws(() => manualFxQuote(value, "2026-01-01"));
+  assert.throws(() => manualFxQuote(33, "2026-02-30"));
+  const l = { entries: [], assets: [] };
+  assert.equal(isInvestmentLedger({ ...l, displayThb: "true" }), false);
+  assert.equal(isInvestmentLedger({ ...l, fxMode: "live" }), false);
+  assert.equal(
+    isInvestmentLedger({ ...l, manualFx: { ...quote, source: "Manual", usdThb: 0 } }),
+    false,
+  );
+});
 test("uncertain units or fees make the portfolio provisional without inventing a sale or changing raw records", () => {
   const entries = parseInvestmentCsv(
     "Symbol,Side,Qty,Fill Price,Commission,Closing Time\nX,Buy,0.2,10,0,2026-01-01",

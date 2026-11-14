@@ -1,6 +1,6 @@
 import { parseCsvRows, validIsoDate } from "@/features/finance/services/csv";
 import type { InvestmentAsset, InvestmentEntry, InvestmentLedger, RealizedTrade } from "../types";
-import { isReferenceFx } from "./fx-quote";
+import { isReferenceFx, isManualFx } from "./fx-quote";
 import { isPortfolioReference } from "./portfolio-reference";
 
 export const SIDES = {
@@ -82,6 +82,9 @@ export function isInvestmentLedger(value: unknown): value is InvestmentLedger {
   const ledger = value as InvestmentLedger;
   if (!Array.isArray(ledger.entries) || !ledger.entries.every(isInvestmentEntry)) return false;
   return (
+    (ledger.displayThb === undefined || typeof ledger.displayThb === "boolean") &&
+    (ledger.fxMode === undefined || ledger.fxMode === "auto" || ledger.fxMode === "manual") &&
+    (ledger.manualFx === undefined || isManualFx(ledger.manualFx)) &&
     (ledger.portfolioReference === undefined || isPortfolioReference(ledger.portfolioReference)) &&
     (ledger.referenceFx === undefined || isReferenceFx(ledger.referenceFx)) &&
     (ledger.costMethod === undefined ||

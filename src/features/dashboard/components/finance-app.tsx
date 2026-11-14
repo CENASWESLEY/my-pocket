@@ -33,6 +33,12 @@ import { AccountsWorkspace } from "@/features/accounts/components/accounts-works
 import { OverviewChart } from "./overview-chart";
 import { StatementReport } from "@/features/import/components/statement-report";
 import { PeriodSelector } from "./period-selector";
+import {
+  metricDrilldown,
+  metricLocation,
+  readMetricLocation,
+  type MetricScope,
+} from "@/features/finance/services/metric-drilldown";
 const SECTION_TITLES: Record<
   Section,
   {
@@ -122,6 +128,11 @@ export function FinanceApp() {
     [hidden, setHidden] = useState(false),
     [moreOpen, setMoreOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ mode: "month", month: DEMO_MONTH });
+  const [metricScope, setMetricScope] = useState<MetricScope | null>(null);
+  const drilldown = useMemo(
+    () => (metricScope ? metricDrilldown(state, period, metricScope) : null),
+    [state, period, metricScope],
+  );
   const periodInitialized = useRef(false);
   const [editing, setEditing] = useState<Transaction | null>(null),
     [budgetOpen, setBudgetOpen] = useState(false),
@@ -142,6 +153,12 @@ export function FinanceApp() {
   useEffect(() => {
     if (!ready || periodInitialized.current) return;
     periodInitialized.current = true;
+    const payload = readMetricLocation(location.hash);
+    if (payload) {
+      setPeriod(payload.period);
+      setMetricScope(payload.metric);
+      return;
+    }
     if (latest)
       setPeriod((current) => ({
         ...current,
@@ -166,7 +183,15 @@ export function FinanceApp() {
     setAppearanceReady(true);
     /** Restore safe hash navigation on refresh and browser Back. */
     function readHash() {
-      const hash = location.hash.slice(1);
+      const payload = readMetricLocation(location.hash);
+      if (payload) {
+        setSection("transactions");
+        setPeriod(payload.period);
+        setMetricScope(payload.metric);
+        return;
+      }
+      setMetricScope(null);
+      const hash = location.hash.slice(1).split("?")[0];
       if ([...NAVIGATION.map((item) => item.id), "settings"].includes(hash as Section))
         setSection(hash as Section);
     }
@@ -200,10 +225,22 @@ export function FinanceApp() {
   }, [toast]);
   /** Navigate through browser-visible locations and close the small-screen menu. */
   function navigate(next: Section) {
+    setMetricScope(null);
     setSection(next);
     setMoreOpen(false);
     location.hash = next;
     window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function openMetric(metric: MetricScope) {
+    setMetricScope(metric);
+    setSection("transactions");
+    setMoreOpen(false);
+    location.hash = metricLocation(period, metric);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function changePeriod(next: Period) {
+    setPeriod(next);
+    if (metricScope) location.hash = metricLocation(next, metricScope);
   }
   /** Persist an aggregate and announce success only after browser storage succeeds. */
   function commit(next: FinanceState, message = tr("บันทึกข้อมูลแล้ว")): boolean {
@@ -452,7 +489,7 @@ export function FinanceApp() {
                   ...state.transactions.map((item) => item.date),
                   ...(state.statements ?? []).flatMap((item) => [item.periodStart, item.periodEnd]),
                 ]}
-                onChange={setPeriod}
+                onChange={changePeriod}
               />
             ),
           )}
@@ -476,6 +513,7 @@ export function FinanceApp() {
                       <div className="metrics">
                         <Metric
                           label="เงินเข้า · ไม่รวมโอนภายใน"
+                          onClick={() => openMetric("in")}
                           value={flows.externalIn}
                           hidden={hidden}
                           icon="incoming"
@@ -488,6 +526,7 @@ export function FinanceApp() {
                         />
                         <Metric
                           label="เงินออก · ไม่รวมโอนภายใน"
+                          onClick={() => openMetric("out")}
                           value={flows.externalOut}
                           hidden={hidden}
                           icon="outgoing"
@@ -503,6 +542,9 @@ export function FinanceApp() {
                             state.statements?.length
                               ? tr("ยอดเงินสดท้ายช่วง")
                               : tr("จัดสรรลงทุนจริง")
+                          }
+                          onClick={() =>
+                            openMetric(state.statements?.length ? "balance" : "investment")
                           }
                           value={
                             state.statements?.length
@@ -520,6 +562,7 @@ export function FinanceApp() {
                         />
                         <Metric
                           label="เงินเหลือในช่วงนี้"
+                          onClick={() => openMetric("net")}
                           value={flows.externalNet}
                           hidden={hidden}
                           icon="wallet"
@@ -609,6 +652,44 @@ export function FinanceApp() {
                 {tr(
                   section === "transactions" && (
                     <>
+                      {drilldown && (
+                        <div className="metric-drilldown-banner" role="status">
+                          <div>
+                            <strong>
+                              {tr(
+                                {
+                                  in: "เงินเข้า · ไม่รวมโอนภายใน",
+                                  out: "เงินออก · ไม่รวมโอนภายใน",
+                                  net: "เงินเหลือในช่วงนี้",
+                                  balance: "ยอดเงินสดท้ายช่วง",
+                                  investment: "จัดสรรลงทุนจริง",
+                                }[metricScope!],
+                              )}
+                              {" · "}
+                              {money(drilldown.value, hidden, true)}
+                            </strong>
+                            <p>
+                              {tr("รายการที่ใช้คำนวณยอดจากหน้าภาพรวม ช่วงเวลาตรงกับตัวเลือกด้านบน")}
+                            </p>
+                            {metricScope === "balance" && (
+                              <p>
+                                {tr("ยอดยกมาก่อนช่วง")} {money(drilldown.carry, hidden, true)}
+                                {" + "}
+                                {tr("เงินเคลื่อนไหวในช่วงที่เลือก")}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            className="button secondary"
+                            onClick={() => navigate("transactions")}
+                          >
+                            {tr("แสดงทุกประเภทในช่วงนี้")}
+                          </button>
+                          <button className="text-button" onClick={() => navigate("overview")}>
+                            {tr("กลับหน้าภาพรวม")}
+                          </button>
+                        </div>
+                      )}
                       <div className="section-actions">
                         <p className="muted">{tr("เลือกดินสอเพื่อแก้รายการและเพิ่มโน้ต")}</p>
                         <button
@@ -633,8 +714,12 @@ export function FinanceApp() {
                         </button>
                       </div>
                       <TransactionList
+                        initialDirection={
+                          metricScope === "in" || metricScope === "out" ? metricScope : "all"
+                        }
+                        key={`${metricScope ?? "all"}-${period.mode}-${period.month}`}
                         groupByMonth={period.mode !== "month"}
-                        transactions={transactions}
+                        transactions={drilldown?.rows ?? transactions}
                         hidden={hidden}
                         onEdit={setEditing}
                       />
@@ -892,6 +977,7 @@ function Metric({
   note,
   positive = false,
   tone,
+  onClick,
 }: {
   label: string;
   value: number;
@@ -900,10 +986,14 @@ function Metric({
   note: string;
   positive?: boolean;
   tone?: "positive" | "negative" | "remaining" | "closing-balance";
+  onClick: () => void;
 }) {
   return (
-    <div
-      className={`metric ${tone === "remaining" || tone === "closing-balance" ? "metric-unframed" : ""}`}
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={tr("ดูรายการที่ใช้คำนวณ") + " " + tr(label)}
+      className={`metric metric-link ${tone === "remaining" || tone === "closing-balance" ? "metric-unframed" : ""}`}
     >
       <span>
         {tr(label)}
@@ -916,6 +1006,6 @@ function Metric({
         <i className={positive ? "metric-dot positive-dot" : "metric-dot"} />
         {tr(note)}
       </small>
-    </div>
+    </button>
   );
 }

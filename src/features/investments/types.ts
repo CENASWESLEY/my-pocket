@@ -41,6 +41,9 @@ export interface RealizedTrade {
 }
 
 export interface InvestmentLedger {
+  displayThb?: boolean;
+  fxMode?: "auto" | "manual";
+  manualFx?: FxQuote & { source: "Manual" };
   /** Observed broker/platform totals, never posted as cash or a trade. All amounts USD. */
   portfolioReference?: PortfolioReference;
   referenceFx?: { usdThb: number; date: string; fetchedAt: string; source: "ECB via Frankfurter" };
@@ -52,6 +55,13 @@ export interface InvestmentLedger {
   openingCash?: Record<string, number>;
   entries: InvestmentEntry[];
   assets: InvestmentAsset[];
+}
+
+export interface FxQuote {
+  usdThb: number;
+  date: string;
+  fetchedAt: string;
+  source: "ECB via Frankfurter" | "Manual";
 }
 
 export interface PortfolioReference {

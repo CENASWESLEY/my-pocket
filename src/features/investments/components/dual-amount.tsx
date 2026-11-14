@@ -1,8 +1,8 @@
 "use client";
 import { createContext, useContext, type ReactNode } from "react";
-import type { InvestmentLedger } from "../types";
+import type { FxQuote } from "../types";
 import { dualCurrency } from "../services/fx";
-const QuoteContext = createContext<{ quote?: InvestmentLedger["referenceFx"]; showThb: boolean }>({
+const QuoteContext = createContext<{ quote?: FxQuote; showThb: boolean }>({
   showThb: false,
 });
 export function InvestmentCurrency({
@@ -10,7 +10,7 @@ export function InvestmentCurrency({
   showThb = false,
   children,
 }: {
-  quote?: InvestmentLedger["referenceFx"];
+  quote?: FxQuote;
   showThb?: boolean;
   children: ReactNode;
 }) {
@@ -47,9 +47,7 @@ export function DualAmount({
       <span>
         {format(value, currency)} <span className="amount-unit">{currency}</span>
       </span>
-      {showThb && currency === "USD" && pair?.thb !== undefined && (
-        <small>≈ {format(pair.thb, "THB")} THB</small>
-      )}
+      {showThb && currency === "USD" && <small>≈ {format(pair?.thb, "THB")} THB</small>}
     </span>
   );
 }

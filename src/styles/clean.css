@@ -261,3 +261,40 @@
     min-width: 680px;
   }
 }
+:root .metric-link {
+  appearance: none;
+  text-align: left;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+:root .metric-link:hover {
+  background-color: var(--surface-soft);
+}
+:root .metric-link:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+.metric-drilldown-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.metric-drilldown-banner > div {
+  flex: 1;
+  min-width: 200px;
+}
+.metric-drilldown-banner strong {
+  font-size: 14px;
+}
+.metric-drilldown-banner p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 6px 0 0;
+}

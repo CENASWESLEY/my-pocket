@@ -26,6 +26,7 @@ import { InvestmentCurrency, DualAmount } from "./dual-amount";
 import { FxControls } from "./fx-controls";
 import { RealizedProfitPanel } from "./realized-profit-panel";
 import { UsdOverview } from "./usd-overview";
+import { displayFx } from "../services/fx";
 const num = (n: number, hidden = false, digits = 12) =>
   hidden ? "••••" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n);
 const amount = (n: number | undefined, currency: string, hidden: boolean) =>
@@ -57,7 +58,7 @@ export function InvestmentWorkspace({
   onSaveHoldings: (holdings: Holding[]) => void;
 }) {
   const currency = "USD";
-  const [showThb, setShowThb] = useState(false);
+  const showThb = ledger.displayThb ?? true;
   const [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
     [tab, setTab] = useState("assets"),
@@ -161,7 +162,7 @@ export function InvestmentWorkspace({
   const exportEntries = (rows: InvestmentEntry[], name = "moneta-investments") =>
     downloadFile(`${name}.csv`, exportInvestmentCsv(rows), "text/csv;charset=utf-8");
   return (
-    <InvestmentCurrency quote={ledger.referenceFx} showThb={showThb}>
+    <InvestmentCurrency quote={displayFx(ledger)} showThb={showThb}>
       <div className="investment-workspace">
         <div className="invest-toolbar">
           <div className="invest-label">
@@ -229,14 +230,14 @@ export function InvestmentWorkspace({
               </select>
             </label>
           </div>
-          <FxControls
-            ledger={ledger}
-            onSave={onSave}
-            showThb={showThb}
-            onShowThb={setShowThb}
-            onRelabel={(next) => onSave(next)}
-          />
         </details>
+        <FxControls
+          ledger={ledger}
+          onSave={onSave}
+          showThb={showThb}
+          onShowThb={(displayThb) => onSave({ ...ledger, displayThb })}
+          onRelabel={(next) => onSave(next)}
+        />
         <UsdOverview ledger={ledger} hidden={hidden} onSave={onSave} />
         <PortfolioChart ledger={ledger} currency={currency} hidden={hidden} />
         <RealizedProfitPanel

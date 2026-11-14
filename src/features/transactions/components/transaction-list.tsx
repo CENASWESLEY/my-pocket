@@ -17,6 +17,7 @@ export function TransactionList({
   initialView = "calendar",
   viewPreferenceKey = "moneta.transaction-view.v1",
   statement = false,
+  initialDirection = "all",
 }: {
   transactions: Transaction[];
   hidden: boolean;
@@ -27,6 +28,7 @@ export function TransactionList({
   initialView?: "calendar" | "row";
   viewPreferenceKey?: string;
   statement?: boolean;
+  initialDirection?: "all" | "in" | "out";
 }) {
   const [view, setView] = useState<"calendar" | "row">(initialView);
   const [viewReady, setViewReady] = useState(false);
@@ -50,7 +52,7 @@ export function TransactionList({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [review, setReview] = useState(false);
-  const [direction, setDirection] = useState("all");
+  const [direction, setDirection] = useState<string>(initialDirection);
   const items = useMemo(
     () =>
       transactions

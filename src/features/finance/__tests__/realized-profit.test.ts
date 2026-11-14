@@ -5,13 +5,56 @@ import {
   portfolioSummary,
   positions,
 } from "@/features/investments/services/ledger";
-import { realizedTradeHistory } from "@/features/investments/services/realized";
+import { realizedTradeHistory, saleTurnover } from "@/features/investments/services/realized";
 const parse = (rows: string[]) =>
   parseInvestmentCsv(
     ["Symbol,Side,Qty,Fill Price,Commission,Closing Time", ...rows].join("\n"),
     "USD",
   ).entries;
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
+
+test("reinvesting the same capital produces cumulative sale turnover without inventing new funding or profit", () => {
+  const ledger = {
+    entries: parse([
+      "$CASH,Deposit,100,,0,2025-01-01",
+      "X,Buy,1,100,0,2025-01-02",
+      "X,Sell,1,110,0,2025-01-03",
+      "X,Buy,1,110,0,2026-01-02",
+      "X,Sell,1,120,0,2026-01-03",
+    ]),
+    assets: [],
+  };
+  const before = JSON.stringify(ledger),
+    sales = saleTurnover(ledger, "USD"),
+    s = portfolioSummary(ledger, "USD");
+  assert.equal(sales.rows.length, 2);
+  near(sales.net, 230);
+  near(s.capital, 100);
+  near(s.realized, 20);
+  near(s.cash, 120);
+  near(saleTurnover(ledger, "USD", "2026").net, 120);
+  assert.equal(JSON.stringify(ledger), before);
+});
+
+test("sale provenance counts each actual Sell once, retains fees and legitimate identical fills, and excludes short-cover buys", () => {
+  const ledger = {
+    entries: parse([
+      "X,Sell,1,20,1,2026-01-01",
+      "X,Sell,1,20,1,2026-01-01",
+      "X,Buy,2,18,1,2026-01-02",
+      "Y,Sell,1,40,2,2026-01-03",
+    ]),
+    assets: [],
+  };
+  const sales = saleTurnover(ledger, "USD", "2026", "X");
+  assert.equal(sales.rows.length, 2);
+  near(sales.gross, 40);
+  near(sales.fees, 2);
+  near(sales.net, 38);
+  assert.ok(sales.rows.every((e) => e.side === "Sell"));
+  assert.equal(saleTurnover(ledger, "THB").rows.length, 0);
+  assert.equal(saleTurnover(ledger, "USD", "2025").net, 0);
+});
 test("a fully sold stock retains sale proceeds, matched purchase cost and profit independently of its zero market value", () => {
   const ledger = {
     entries: parse(["X,Buy,2.5,80,1,2026-01-01", "X,Sell,2.5,100,2,2026-01-02"]),

@@ -1,7 +1,10 @@
-import type { InvestmentLedger } from "../types";
+import type { InvestmentLedger, FxQuote } from "../types";
 import { entryKey } from "./ledger";
 import { isReferenceFx } from "./fx-quote";
 export const FX_URL = "https://api.frankfurter.dev/v2/providers/ecb/rate/usd/thb";
+export function displayFx(ledger: InvestmentLedger): FxQuote | undefined {
+  return ledger.fxMode === "manual" ? ledger.manualFx : ledger.referenceFx;
+}
 /** Only a public currency pair leaves the device; portfolio values remain local. */
 export async function fetchReferenceFx(signal?: AbortSignal) {
   const timeout = AbortSignal.timeout(10000);
@@ -21,11 +24,7 @@ export async function fetchReferenceFx(signal?: AbortSignal) {
     throw new Error("Invalid FX quote");
   return quote;
 }
-export function dualCurrency(
-  value: number,
-  currency: string,
-  fx?: InvestmentLedger["referenceFx"],
-) {
+export function dualCurrency(value: number, currency: string, fx?: FxQuote) {
   if (currency === "USD") return { thb: fx ? value * fx.usdThb : undefined, usd: value };
   if (currency === "THB") return { thb: value, usd: fx ? value / fx.usdThb : undefined };
   return null;

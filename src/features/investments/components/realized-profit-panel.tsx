@@ -2,8 +2,9 @@
 import { useMemo, useState } from "react";
 import { tr } from "@/lib/i18n";
 import type { InvestmentLedger } from "../types";
-import { assetKey } from "../services/ledger";
-import { realizedTradeHistory, type RealizedTrade } from "../services/realized";
+import { assetKey, exportInvestmentCsv, portfolioSummary } from "../services/ledger";
+import { downloadFile } from "@/features/finance/services/repository";
+import { realizedTradeHistory, saleTurnover, type RealizedTrade } from "../services/realized";
 import { DualAmount } from "./dual-amount";
 
 export function RealizedProfitPanel({
@@ -32,6 +33,11 @@ export function RealizedProfitPanel({
     (r) => (year === "all" || r.time.startsWith(year)) && (symbol === "all" || r.symbol === symbol),
   );
   const known = rows.filter((r) => r.profit !== undefined);
+  const sales = useMemo(
+    () => saleTurnover(ledger, currency, year, symbol),
+    [ledger, currency, year, symbol],
+  );
+  const capital = useMemo(() => portfolioSummary(ledger, currency).capital, [ledger, currency]);
   const money = (n: number | undefined) => (
     <DualAmount value={n} currency={currency} hidden={hidden} nativeDigits={precision ? 12 : 2} />
   );
@@ -89,9 +95,20 @@ export function RealizedProfitPanel({
           {tr("แสดงทศนิยม USD เต็ม")}
         </label>
       </div>
+      <div className="realized-turnover-note">
+        <strong>{tr("ยอดขายสะสมรวมเงินต้นที่หมุนซื้อขายซ้ำ")}</strong>
+        <p>
+          {tr(
+            "เงินก้อนเดิมใช้ซื้อแล้วขายได้หลายรอบ ยอดขายรวมจึงสูงกว่าเงินเติมพอร์ต ไม่ใช่เงินใหม่ที่ได้รับหรือกำไรทั้งหมด",
+          )}
+        </p>
+        <span>
+          {tr("เงินทุนสุทธิทั้งพอร์ต")} {money(capital)}
+        </span>
+      </div>
       <div className="realized-totals">
         <div>
-          <span>{tr("เงินขายสุทธิของส่วนที่ปิด")}</span>
+          <span>{tr("ยอดขายสะสมที่จับคู่ต้นทุนแล้ว")}</span>
           <strong>{money(known.reduce((s, r) => s + r.netProceeds, 0))}</strong>
         </div>
         <b>−</b>
@@ -114,6 +131,74 @@ export function RealizedProfitPanel({
         {" · "}
         {tr(ledger.costMethod === "fifo" ? "FIFO · ซื้อก่อนขายก่อน" : "ต้นทุนเฉลี่ยถ่วงน้ำหนัก")}
       </p>
+      <details className="realized-sales-audit">
+        <summary>
+          {tr("ที่มาของยอดขายสะสม · รายการ Sell จริง")}
+          {" ("}
+          {sales.rows.length}
+          {")"}
+        </summary>
+        <div className="realized-detail-actions">
+          <p>
+            {tr(
+              "รวมจำนวนหุ้น × ราคาขาย − ค่าธรรมเนียม จากรายการ Sell ตามปีและหุ้นที่เลือก ไม่รวมรายการ Buy",
+            )}
+          </p>
+          <button
+            className="button secondary"
+            disabled={!sales.rows.length}
+            onClick={() =>
+              downloadFile(
+                "markpocket-sales.csv",
+                exportInvestmentCsv(sales.rows),
+                "text/csv;charset=utf-8",
+              )
+            }
+          >
+            {tr("ส่งออกรายการขายที่เลือก")}
+          </button>
+        </div>
+        <p className="realized-sales-total">
+          {tr("ยอดขายสุทธิจาก Sell จริง")} {money(sales.net)}
+        </p>
+        {rows.some((r) => r.positionSide === "short" || r.profit === undefined) && (
+          <p className="footnote">
+            {tr(
+              "ตารางกำไรด้านบนจับคู่ตามวันที่ปิดสถานะ รวมรอบซื้อคืน Short ตามไฟล์ และรวมเฉพาะต้นทุนที่คำนวณได้ จึงอาจต่างจากยอด Sell จริงของช่วงที่เลือก",
+            )}
+          </p>
+        )}
+        <div className="broker-table-scroll">
+          <table className="broker-table">
+            <thead>
+              <tr>
+                {[
+                  "วันที่ขาย / ปิดสถานะ",
+                  "หุ้น",
+                  "จำนวนที่ขาย / ปิด",
+                  "ราคาขายต่อหน่วย",
+                  "ค่าธรรมเนียม",
+                  "ยอดขายสุทธิจาก Sell จริง",
+                ].map((h) => (
+                  <th key={h}>{tr(h)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sales.rows.map((e) => (
+                <tr key={e.id}>
+                  <td>{e.time.replace("T", " ")}</td>
+                  <td>{e.symbol}</td>
+                  <td>{count(e.quantity)}</td>
+                  <td>{money(e.price)}</td>
+                  <td>{money(e.commission)}</td>
+                  <td>{money(e.quantity * e.price - e.commission)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
       {rows.some((r) => r.profit === undefined) && (
         <p className="source-note">
           {tr("บางรายการต้นทุนไม่ครบ แสดงเงินขายไว้ให้ตรวจ แต่ยังไม่รวมกำไรของรายการนั้น")}

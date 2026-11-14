@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Make overview totals open their contributing transaction lists with validated month/year/all-history and metric payloads in the URL. Preserve scope on reload and browser history, reset unrelated list filters, and explain opening carry for closing balances.
+
+- Explain cumulative sale turnover separately from net contributed capital and profit. Add a filter-aware provenance table and CSV export of actual Sell executions; preserve the existing cost matching and realized profit.
+- Show approximate THB below USD by default, with persisted visibility and automatic daily ECB reference or a dated manual rate. Keep both cached sources separate and leave USD accounting unchanged.
+
 - Rebuild the investment summary around native USD: portfolio value, realized trading profit plus net income, unrealized profit and total profit, with retained gains after closing positions. Chart values stay USD; dated THB reference conversion is optional display only.
 - Default new CSV imports and journal entries to USD. Safely correct the original untagged all-THB CSV import with an on-device pre-migration backup, preserving executions, IDs, notes, review flags and reimport identity. Mixed currencies and bank/FX cash require explicit review.
 - Add a separately stored USD platform checkpoint with calculated-versus-observed differences. Reference figures never post trades, fees or balancing cash; missing market prices and unresolved quantities remain visibly provisional.
