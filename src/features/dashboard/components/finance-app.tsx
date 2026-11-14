@@ -506,7 +506,7 @@ export function FinanceApp() {
                 {tr("กำลังเปิดพื้นที่การเงินของคุณ\u2026")}
               </div>
             ) : (
-              <>
+              <div className="page-content">
                 {tr(
                   section === "overview" && (
                     <>
@@ -839,7 +839,7 @@ export function FinanceApp() {
                 {tr(
                   section === "settings" && <SettingsWorkspace state={state} onReplace={commit} />,
                 )}
-              </>
+              </div>
             ),
           )}
           <footer className="page-footer">

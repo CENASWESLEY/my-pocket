@@ -263,6 +263,10 @@
 }
 :root .metric-link {
   appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   text-align: left;
   color: inherit;
   font-family: inherit;
@@ -270,7 +274,7 @@
   width: 100%;
 }
 :root .metric-link:hover {
-  background-color: var(--surface-soft);
+  background-color: transparent;
 }
 :root .metric-link:focus-visible {
   outline: 2px solid var(--text);
@@ -281,9 +285,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: 0;
+  border: 0;
 }
 .metric-drilldown-banner > div {
   flex: 1;
@@ -297,4 +300,46 @@
   font-size: 12px;
   line-height: 1.8;
   margin: 6px 0 0;
+}
+
+/* Keep page sections in one spacing flow, including conditional notices and toolbars. */
+.page-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.page-content > * {
+  margin-block: 0;
+  min-width: 0;
+}
+.page-content .section-actions {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.page-content .panel-heading {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.page-content .import-workspace {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+}
+.page-content .import-intro {
+  padding-bottom: 0;
+}
+.page-content .import-intro + .panel {
+  margin-top: 0;
+}
+:root[data-glass="true"] .metrics > .metric-link {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (max-width: 700px) {
+  .page-content {
+    gap: 20px;
+  }
 }

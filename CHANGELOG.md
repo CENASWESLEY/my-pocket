@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove native button frames and hover fills from clickable overview metrics in standard and glass modes. Give page sections, notices, toolbars and import panels a consistent spacing flow while preserving metric drilldown navigation.
+
 - Make overview totals open their contributing transaction lists with validated month/year/all-history and metric payloads in the URL. Preserve scope on reload and browser history, reset unrelated list filters, and explain opening carry for closing balances.
 
 - Explain cumulative sale turnover separately from net contributed capital and profit. Add a filter-aware provenance table and CSV export of actual Sell executions; preserve the existing cost matching and realized profit.
