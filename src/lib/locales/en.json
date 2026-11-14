@@ -346,6 +346,7 @@
   "ยังไม่ระบุ": "Not specified",
   "ยังไม่ใช่อัตราออม รายการโอนต้องตรวจเพิ่ม": "Not a savings rate yet. Review transfer purposes first.",
   "ยังไม่ได้ระบุเลขบัญชี": "Account number not specified",
+  "จำนวน / ราคา": "Quantity / price",
   "ยืนยัน": "Confirm",
   "ยืนยันนำเข้า": "Confirm import",
   "ยืนยันลบ": "Confirm deletion",

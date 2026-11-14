@@ -159,6 +159,37 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.dated-statement {
+  min-width: 0;
+}
+.dated-statement .transaction-view-switch {
+  margin-bottom: 24px;
+}
+.dated-statement .transaction-rows td {
+  overflow-wrap: anywhere;
+}
+.statement-card-fields {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.statement-card-fields > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.statement-card-fields dt {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.statement-card-fields dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 .transaction-date-group th {
   background: var(--surface-soft);
   padding-block: 11px;

@@ -26,6 +26,7 @@ import { FxControls } from "./fx-controls";
 import { RealizedProfitPanel } from "./realized-profit-panel";
 import { UsdOverview } from "./usd-overview";
 import { displayFx } from "../services/fx";
+import { DatedStatement } from "@/features/transactions/components/dated-statement";
 const num = (n: number, hidden = false, digits = 12) =>
   hidden ? "••••" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n);
 const amount = (n: number | undefined, currency: string, hidden: boolean) =>
@@ -731,7 +732,7 @@ function OpeningCashForm({
     </form>
   );
 }
-/** Compact, responsive history shared by portfolio and stock detail views. */
+/** Date-grouped history shared by portfolio and stock detail views. */
 function EntryList({
   entries,
   hidden,
@@ -741,52 +742,37 @@ function EntryList({
   hidden: boolean;
   onEdit: (e: InvestmentEntry) => void;
 }) {
-  const [limit, setLimit] = useState(30);
   return (
-    <>
-      <div className="invest-entry-list">
-        {tr(
-          entries.slice(0, limit).map((e) => (
-            <button className="invest-entry" key={e.id} onClick={() => onEdit(e)}>
-              <span className={`invest-side side-${e.side.toLowerCase()}`}>
-                {tr(SIDES[e.side])}
-              </span>
-              <span className="invest-entry-name">
-                <strong>{tr(e.symbol)}</strong>
-                <small>{tr(e.time.replace("T", " "))}</small>
-                {tr(e.note && <small className="invest-note-preview">{tr(e.note)}</small>)}
-              </span>
-              <span className="invest-entry-number">
-                <strong>
-                  {tr(
-                    e.side === "Buy" || e.side === "Sell" || e.side === "Opening"
-                      ? num(e.quantity, hidden) + " × " + amount(e.price, e.currency, hidden)
-                      : amount(e.quantity, e.currency, hidden),
-                  )}
-                </strong>
-                <small>
-                  {tr(
-                    e.side === "Buy" || e.side === "Sell" || e.side === "Opening"
-                      ? tr(`ค่าธรรมเนียม ${amount(e.commission, e.currency, hidden)}`)
-                      : e.currency,
-                  )}
-                </small>
-              </span>
-              <Icon name="edit" size={16} />
-            </button>
-          )),
-        )}
-      </div>
-      {tr(
-        entries.length > limit && (
-          <button className="button secondary invest-more" onClick={() => setLimit(limit + 30)}>
-            {tr("ดูเพิ่ม (")}
-            {tr(entries.length - limit)}
-            {tr(")")}
-          </button>
-        ),
-      )}
-    </>
+    <DatedStatement
+      preferenceKey="markpocket.investment-history-view.v1"
+      columns={[
+        { key: "symbol", label: "หุ้น" },
+        { key: "time", label: "เวลา" },
+        { key: "side", label: "ประเภท" },
+        { key: "value", label: "จำนวน / ราคา", numeric: true },
+        { key: "commission", label: "ค่าธรรมเนียม", numeric: true },
+        { key: "note", label: "บันทึก" },
+      ]}
+      rows={entries.map((e) => ({
+        id: e.id,
+        date: e.time.slice(0, 10),
+        time: e.time.slice(11),
+        title: `${e.symbol} · ${tr(SIDES[e.side])}`,
+        onSelect: () => onEdit(e),
+        cells: [
+          <strong key="symbol">{e.symbol}</strong>,
+          e.time.slice(11) || "—",
+          <span key="side" className={`invest-side side-${e.side.toLowerCase()}`}>
+            {tr(SIDES[e.side])}
+          </span>,
+          e.side === "Buy" || e.side === "Sell" || e.side === "Opening"
+            ? num(e.quantity, hidden) + " × " + amount(e.price, e.currency, hidden)
+            : amount(e.quantity, e.currency, hidden),
+          amount(e.commission, e.currency, hidden),
+          hidden && e.note ? "••••" : e.note || "—",
+        ],
+      }))}
+    />
   );
 }
 /** Stage a whole file and inspect currency, errors, and duplicate occurrences before commit. */

@@ -239,8 +239,8 @@
   letter-spacing: 0;
 }
 .invest-calculation-settings {
-  border-bottom: 0;
-  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 24px;
 }
 .invest-calculation-settings > summary {
   cursor: pointer;
@@ -418,9 +418,9 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 16px 0;
+  padding: 24px 0;
   border-top: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
 }
 .invest-fx-controls strong {
   font-size: 13px;

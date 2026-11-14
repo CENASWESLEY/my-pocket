@@ -18,6 +18,7 @@ import {
   type AccountView,
 } from "../services/accounts";
 import { AccountEditor } from "./account-editor";
+import { DatedStatement } from "@/features/transactions/components/dated-statement";
 import { DimeSaveStatement } from "./dime-save-statement";
 import { BrokerStatement } from "@/features/investments/components/broker-statement";
 import { positions } from "@/features/investments/services/ledger";
@@ -246,32 +247,29 @@ export function AccountsWorkspace({
           </button>
         </div>
         {current.account.entries?.length ? (
-          <div className="broker-table-scroll">
-            <table className="broker-table">
-              <thead>
-                <tr>
-                  <th>{tr("วันที่")}</th>
-                  <th>{tr("บันทึก")}</th>
-                  <th>{tr("จำนวนเงิน")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...current.account.entries].reverse().map((e) => (
-                  <tr key={e.id}>
-                    <td>{e.date}</td>
-                    <td>
-                      {e.note}
-                      {e.includedInSnapshot ? " · " + tr("รวมในยอดตั้งต้นแล้ว") : ""}
-                    </td>
-                    <td className={e.direction === "in" ? "positive" : "negative"}>
-                      {e.direction === "in" ? "+" : "−"}
-                      {money(e.amount, hidden, true)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DatedStatement
+            key={current.account.id}
+            preferenceKey={`markpocket.manual-${current.account.id}-view.v1`}
+            columns={[
+              { key: "note", label: "บันทึก" },
+              { key: "amount", label: "จำนวนเงิน", numeric: true },
+            ]}
+            rows={[...current.account.entries].reverse().map((e) => ({
+              id: e.id,
+              date: e.date,
+              title: e.note || tr(e.direction === "in" ? "เงินเข้า" : "เงินออก"),
+              cells: [
+                <span key="note">
+                  {e.note || "—"}
+                  {e.includedInSnapshot ? " · " + tr("รวมในยอดตั้งต้นแล้ว") : ""}
+                </span>,
+                <span key="amount" className={e.direction === "in" ? "positive" : "negative"}>
+                  {e.direction === "in" ? "+" : "−"}
+                  {money(e.amount, hidden, true)}
+                </span>,
+              ],
+            }))}
+          />
         ) : (
           <p className="footnote">{tr("ยังไม่มีรายการที่บันทึกเอง")}</p>
         )}

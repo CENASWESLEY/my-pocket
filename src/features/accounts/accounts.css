@@ -514,9 +514,6 @@
   display: grid;
   gap: 16px;
 }
-.dime-save-statement .broker-table {
-  min-width: 900px;
-}
 .accounts-workspace > .panel > .button {
   margin: 12px 12px 0 0;
 }
@@ -524,6 +521,10 @@
   margin-top: 10px;
 }
 @media (max-width: 600px) {
+  .dime-save-statement .account-flow-totals strong {
+    font-size: 16px;
+    white-space: nowrap;
+  }
   .save-import-controls > label,
   .save-import-controls > .button {
     width: 100%;

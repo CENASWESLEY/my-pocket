@@ -12,6 +12,7 @@ import {
 } from "../services/kkp";
 import { Modal } from "@/components/ui/modal";
 import { createEmptyState } from "@/features/finance/data/demo";
+import { DatedStatement } from "@/features/transactions/components/dated-statement";
 export function DimeSaveStatement({
   state,
   hidden,
@@ -195,41 +196,32 @@ export function DimeSaveStatement({
               {" " + tr("รายการ")}
             </span>
           </label>
-          <div className="broker-table-scroll">
-            <table className="broker-table">
-              <thead>
-                <tr>
-                  {[
-                    "วันที่",
-                    "รายละเอียด",
-                    "ช่องทาง",
-                    "เงินเข้า",
-                    "เงินออก",
-                    "ยอดคงเหลือ",
-                    "หลักฐาน",
-                  ].map((h) => (
-                    <th key={h}>{tr(h)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.date}</td>
-                    <td>{r.description}</td>
-                    <td>{r.channel}</td>
-                    <td className="positive">{r.credit ? money(r.credit, hidden, true) : "—"}</td>
-                    <td className="negative">{r.debit ? money(r.debit, hidden, true) : "—"}</td>
-                    <td>{money(r.balance, hidden, true)}</td>
-                    <td>
-                      {tr("หน้า")}
-                      {" " + r.page + " · " + r.row}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DatedStatement
+            preferenceKey="markpocket.dime-save-view.v1"
+            columns={[
+              { key: "description", label: "รายละเอียด" },
+              { key: "channel", label: "ช่องทาง" },
+              { key: "credit", label: "เงินเข้า", numeric: true },
+              { key: "debit", label: "เงินออก", numeric: true },
+              { key: "balance", label: "ยอดคงเหลือ", numeric: true },
+            ]}
+            rows={rows.map((r) => ({
+              id: r.id,
+              date: r.date,
+              title: r.description,
+              cells: [
+                r.description,
+                r.channel,
+                <span key="in" className="positive">
+                  {r.credit ? money(r.credit, hidden, true) : "—"}
+                </span>,
+                <span key="out" className="negative">
+                  {r.debit ? money(r.debit, hidden, true) : "—"}
+                </span>,
+                money(r.balance, hidden, true),
+              ],
+            }))}
+          />
         </>
       )}
       {stage && (
