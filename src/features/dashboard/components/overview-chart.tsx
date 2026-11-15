@@ -13,8 +13,9 @@ import {
   YAxis,
 } from "recharts";
 import type { DailyBalance, Transaction } from "@/features/finance/types";
-import { externalCashDelta } from "@/features/finance/services/calculations";
-import { money } from "@/lib/format";
+import { overviewSeries } from "@/features/finance/services/chart-series";
+import { money, chartDate } from "@/lib/format";
+import { DAY_AXIS_KEY } from "@/lib/chart-axis";
 /** Switch between balances, daily cash flow and cumulative in/out without changing the selected period. */
 export function OverviewChart({
   data,
@@ -26,35 +27,15 @@ export function OverviewChart({
   hidden: boolean;
 }) {
   const [view, setView] = useState<"balance" | "flows" | "cumulative">("balance");
-  const rows = useMemo(() => {
-    const daily = new Map<
-      string,
-      {
-        incoming: number;
-        outgoing: number;
-      }
-    >();
-    for (const t of transactions) {
-      const row = daily.get(t.date) || { incoming: 0, outgoing: 0 };
-      const delta = externalCashDelta(t);
-      if (delta > 0) row.incoming += delta;
-      else row.outgoing -= delta;
-      daily.set(t.date, row);
-    }
-    let cumulativeIn = 0,
-      cumulativeOut = 0;
-    return data.map((d) => {
-      const row = daily.get(d.day) || { incoming: 0, outgoing: 0 };
-      cumulativeIn += row.incoming;
-      cumulativeOut += row.outgoing;
-      return { ...d, ...row, cumulativeIn, cumulativeOut };
-    });
-  }, [data, transactions]);
+  const rows = useMemo(() => overviewSeries(data, transactions), [data, transactions]);
+  const showYear = rows[0]?.day.slice(0, 4) !== rows.at(-1)?.day.slice(0, 4);
   const axis = (
     <>
       <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 6" />
       <XAxis
-        dataKey="label"
+        dataKey={DAY_AXIS_KEY}
+        allowDuplicatedCategory={false}
+        tickFormatter={(day) => chartDate(String(day), showYear)}
         tickLine={false}
         axisLine={false}
         minTickGap={28}
@@ -75,14 +56,18 @@ export function OverviewChart({
           borderRadius: 12,
           color: "var(--text)",
         }}
-        labelFormatter={(_, p) => p?.[0]?.payload?.day || ""}
+        labelFormatter={(day) => (day ? chartDate(String(day)) : "")}
         formatter={(v, name) => [
           money(Number(v), hidden, true),
           name === "balance"
             ? tr("เงินสดคงเหลือ")
-            : name === "incoming" || name === "cumulativeIn"
-              ? tr("เงินเข้า")
-              : tr("เงินออก"),
+            : name === "cumulativeIn"
+              ? tr("เงินเข้าสะสม")
+              : name === "cumulativeOut"
+                ? tr("เงินออกสะสม")
+                : name === "incoming"
+                  ? tr("เงินเข้า")
+                  : tr("เงินออก"),
         ]}
       />
     </>
@@ -153,7 +138,7 @@ export function OverviewChart({
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           {tr(
             view === "balance" ? (
-              <AreaChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+              <AreaChart key={view} data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                 <defs>
                   <linearGradient id="overviewOrange" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--balance)" stopOpacity={0.2} />
@@ -171,7 +156,7 @@ export function OverviewChart({
                 />
               </AreaChart>
             ) : (
-              <LineChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+              <LineChart key={view} data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                 {tr(axis)}
                 <Line
                   type="monotone"

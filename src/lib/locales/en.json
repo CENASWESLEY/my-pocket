@@ -968,5 +968,7 @@
   "กู้คืนรายการ": "Restore entry",
   "ไม่มีรายการในถังขยะ": "No entries in trash",
   "ย้ายรายการไปถังขยะแล้ว": "Entry moved to trash",
-  "กู้คืนรายการและอัปเดตยอดรวมแล้ว": "Entry restored and totals updated"
+  "กู้คืนรายการและอัปเดตยอดรวมแล้ว": "Entry restored and totals updated",
+  "เงินเข้าสะสม": "Cumulative inflow",
+  "เงินออกสะสม": "Cumulative outflow"
 }

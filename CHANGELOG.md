@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use full ISO dates/months as chart lookup keys and format visible ticks separately, fixing tooltips that jumped to an earlier year with the same day/month label. Preserve cumulative amounts across month/year boundaries, show full tooltip dates, distinguish cumulative flow labels, and reset hover state when changing chart views.
+
 - Add recoverable deletion for saved personal transaction notes and non-bank CSV entries, with immediate undo and a persistent transaction trash included in JSON backups. Recalculate active totals and restore exact original entries without touching bank statements or investment trades.
 
 - Add bulk categorization in Analytics with per-entry, per-group and displayed-period selection. Commit one validated update, preserve original cash movements and source evidence, and refresh category totals immediately.

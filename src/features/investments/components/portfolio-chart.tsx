@@ -13,6 +13,8 @@ import {
 import type { InvestmentLedger } from "../types";
 import { portfolioTimeline } from "../services/ledger";
 import { DualAmount } from "./dual-amount";
+import { DAY_AXIS_KEY } from "@/lib/chart-axis";
+import { chartDate } from "@/lib/format";
 /** Plot cash and portfolio accounting at transaction dates using only then-known execution prices. */
 export function PortfolioChart({
   ledger,
@@ -79,7 +81,11 @@ export function PortfolioChart({
               aria-label={tr(`กราฟ${labels[view]}`)}
             >
               <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <AreaChart data={data} margin={{ top: 16, right: 12, left: 0, bottom: 8 }}>
+                <AreaChart
+                  key={view}
+                  data={data}
+                  margin={{ top: 16, right: 12, left: 0, bottom: 8 }}
+                >
                   <defs>
                     <linearGradient id="portfolioOrange" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.3} />
@@ -88,7 +94,14 @@ export function PortfolioChart({
                   </defs>
                   <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 6" />
                   <XAxis
-                    dataKey="day"
+                    dataKey={DAY_AXIS_KEY}
+                    allowDuplicatedCategory={false}
+                    tickFormatter={(day) =>
+                      chartDate(
+                        String(day),
+                        data[0]?.day.slice(0, 4) !== data.at(-1)?.day.slice(0, 4),
+                      )
+                    }
                     tickLine={false}
                     axisLine={false}
                     tick={{ fill: "var(--muted)", fontSize: 10 }}
@@ -106,6 +119,7 @@ export function PortfolioChart({
                     }
                   />
                   <Tooltip
+                    labelFormatter={(day) => (day ? chartDate(String(day)) : "")}
                     contentStyle={{
                       background: "var(--surface)",
                       border: "1px solid var(--line)",

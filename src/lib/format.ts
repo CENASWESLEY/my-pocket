@@ -19,6 +19,16 @@ export function shortDate(iso: string): string {
   }).format(new Date(`${iso}T12:00:00+07:00`));
 }
 
+/** Keep the year visible on charts spanning multiple years and in every tooltip. */
+export function chartDate(iso: string, includeYear = true): string {
+  return new Intl.DateTimeFormat(uiLocale(), {
+    day: "numeric",
+    month: "short",
+    ...(includeYear ? { year: "numeric" as const } : {}),
+    timeZone: "Asia/Bangkok",
+  }).format(new Date(`${iso}T12:00:00+07:00`));
+}
+
 /** Label a selected calendar month using the Thai Buddhist calendar. */
 export function monthLabel(month: string): string {
   return new Intl.DateTimeFormat(uiLocale(), {

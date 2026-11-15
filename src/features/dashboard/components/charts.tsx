@@ -14,7 +14,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { money, monthLabel } from "@/lib/format";
+import { money, monthLabel, chartDate } from "@/lib/format";
+import { DAY_AXIS_KEY, MONTH_AXIS_KEY } from "@/lib/chart-axis";
 import { categoryTotals, yearlyCashflowHistory } from "@/features/finance/services/calculations";
 import type { DailyBalance, Transaction } from "@/features/finance/types";
 /** Plot the derived running cash balance; gradients encode data, not decoration. */
@@ -39,7 +40,11 @@ export function CashflowChart({ data, hidden }: { data: DailyBalance[]; hidden: 
           </defs>
           <CartesianGrid stroke="var(--line)" vertical={false} strokeDasharray="3 5" />
           <XAxis
-            dataKey="label"
+            dataKey={DAY_AXIS_KEY}
+            allowDuplicatedCategory={false}
+            tickFormatter={(day) =>
+              chartDate(String(day), data[0]?.day.slice(0, 4) !== data.at(-1)?.day.slice(0, 4))
+            }
             tickLine={false}
             axisLine={false}
             minTickGap={35}
@@ -62,7 +67,7 @@ export function CashflowChart({ data, hidden }: { data: DailyBalance[]; hidden: 
               borderRadius: 12,
             }}
             formatter={(value) => [money(Number(value), hidden), tr("ยอดเงินสด")]}
-            labelFormatter={(_, payload) => payload?.[0]?.payload?.day ?? ""}
+            labelFormatter={(day) => (day ? chartDate(String(day)) : "")}
           />
           <Area
             type="monotone"
@@ -120,7 +125,11 @@ export function HistoryChart({
             <BarChart data={data} barGap={5} margin={{ top: 10, left: 0, right: 10, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 5" />
               <XAxis
-                dataKey="label"
+                dataKey={MONTH_AXIS_KEY}
+                allowDuplicatedCategory={false}
+                tickFormatter={(month) =>
+                  data.find((row) => row.month === month)?.label ?? String(month)
+                }
                 interval={0}
                 tickLine={false}
                 axisLine={false}
@@ -144,9 +153,7 @@ export function HistoryChart({
                   money(Number(value), hidden),
                   name === "externalIn" ? tr("เงินเข้า") : tr("เงินออก"),
                 ]}
-                labelFormatter={(_, payload) =>
-                  payload?.[0]?.payload?.month ? monthLabel(payload[0].payload.month) : ""
-                }
+                labelFormatter={(month) => (month ? monthLabel(String(month)) : "")}
               />
               <Bar
                 dataKey="externalIn"
