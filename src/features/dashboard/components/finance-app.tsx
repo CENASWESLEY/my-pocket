@@ -22,6 +22,12 @@ import type {
 import { money, monthLabel } from "@/lib/format";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { TransactionEditor } from "@/features/transactions/components/transaction-editor";
+import { TransactionTrash } from "@/features/transactions/components/transaction-trash";
+import {
+  canTrashTransaction,
+  trashTransaction,
+  restoreTransaction,
+} from "@/features/finance/services/transaction-trash";
 import { categorizeTransactions } from "@/features/finance/services/bulk-category";
 import { AllocationPanel } from "@/features/budget/components/allocation-panel";
 import { BudgetEditor } from "@/features/budget/components/budget-editor";
@@ -130,6 +136,8 @@ export function FinanceApp() {
     [moreOpen, setMoreOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ mode: "month", month: DEMO_MONTH });
   const [metricScope, setMetricScope] = useState<MetricScope | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [undoTrashId, setUndoTrashId] = useState<string | null>(null);
   const drilldown = useMemo(
     () => (metricScope ? metricDrilldown(state, period, metricScope) : null),
     [state, period, metricScope],
@@ -229,9 +237,15 @@ export function FinanceApp() {
   }, [glass, appearanceReady]);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 3500);
+    const timer = setTimeout(
+      () => {
+        setToast("");
+        setUndoTrashId(null);
+      },
+      undoTrashId ? 10000 : 3500,
+    );
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast, undoTrashId]);
   /** Navigate through browser-visible locations and close the small-screen menu. */
   function navigate(next: Section) {
     setMetricScope(null);
@@ -254,8 +268,23 @@ export function FinanceApp() {
   /** Persist an aggregate and announce success only after browser storage succeeds. */
   function commit(next: FinanceState, message = tr("บันทึกข้อมูลแล้ว")): boolean {
     const saved = update(next);
-    if (saved) setToast(message);
+    if (saved) {
+      setToast(message);
+      setUndoTrashId(null);
+    }
     return saved;
+  }
+  function deleteTransaction(id: string) {
+    const next = trashTransaction(state, id);
+    if (next === state) return;
+    if (commit(next, tr("ย้ายรายการไปถังขยะแล้ว"))) {
+      setUndoTrashId(next.deletedTransactions![0].id);
+      setEditing(null);
+    }
+  }
+  function restoreDeletedTransaction(id: string) {
+    const next = restoreTransaction(state, id);
+    if (next !== state) commit(next, tr("กู้คืนรายการและอัปเดตยอดรวมแล้ว"));
   }
   /** Save a user correction and optionally remember an exact-description rule. */
   function saveTransaction(transaction: Transaction, remember: boolean) {
@@ -702,26 +731,32 @@ export function FinanceApp() {
                       )}
                       <div className="section-actions">
                         <p className="muted">{tr("เลือกดินสอเพื่อแก้รายการและเพิ่มโน้ต")}</p>
-                        <button
-                          className="button secondary"
-                          onClick={() =>
-                            setEditing({
-                              id: crypto.randomUUID(),
-                              date: `${period.month}-01`,
-                              description: "",
-                              amount: 0,
-                              kind: "expense",
-                              categoryId: "uncategorized",
-                              note: "",
-                              reviewed: false,
-                              accountId: "manual",
-                              source: "manual",
-                            })
-                          }
-                        >
-                          <Icon name="plus" size={16} />
-                          {tr("เพิ่มรายการ")}
-                        </button>
+                        <div className="transaction-actions">
+                          <button className="button secondary" onClick={() => setTrashOpen(true)}>
+                            <Icon name="trash" size={16} />
+                            {tr("ถังขยะรายการ")} ({state.deletedTransactions?.length ?? 0})
+                          </button>
+                          <button
+                            className="button secondary"
+                            onClick={() =>
+                              setEditing({
+                                id: crypto.randomUUID(),
+                                date: `${period.month}-01`,
+                                description: "",
+                                amount: 0,
+                                kind: "expense",
+                                categoryId: "uncategorized",
+                                note: "",
+                                reviewed: false,
+                                accountId: "manual",
+                                source: "manual",
+                              })
+                            }
+                          >
+                            <Icon name="plus" size={16} />
+                            {tr("เพิ่มรายการ")}
+                          </button>
+                        </div>
                       </div>
                       <TransactionList
                         initialDirection={
@@ -963,6 +998,11 @@ export function FinanceApp() {
           <TransactionEditor
             key={editing.id}
             transaction={editing}
+            onDelete={
+              state.transactions.some((t) => t.id === editing.id) && canTrashTransaction(editing)
+                ? () => deleteTransaction(editing.id)
+                : undefined
+            }
             onSave={(transaction, remember) => {
               if (state.transactions.some((item) => item.id === transaction.id))
                 saveTransaction(transaction, remember);
@@ -989,11 +1029,28 @@ export function FinanceApp() {
           <BudgetEditor state={state} onSave={saveBudget} onClose={() => setBudgetOpen(false)} />
         ),
       )}
+      {trashOpen && (
+        <TransactionTrash
+          state={state}
+          hidden={hidden}
+          onRestore={restoreDeletedTransaction}
+          onClose={() => setTrashOpen(false)}
+        />
+      )}
       {tr(
         toast && (
           <div className="toast" role="status">
             <Icon name="check" size={17} />
             {tr(toast)}
+            {undoTrashId &&
+              state.deletedTransactions?.some((entry) => entry.id === undoTrashId) && (
+                <button
+                  className="text-button"
+                  onClick={() => restoreDeletedTransaction(undoTrashId)}
+                >
+                  {tr("ย้อนกลับ")}
+                </button>
+              )}
           </div>
         ),
       )}

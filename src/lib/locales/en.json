@@ -959,5 +959,14 @@
   "จัดหมวดหมู่ด้วยตนเองแบบหลายรายการ": "Manually categorized in bulk",
   "จัดหมวดหมู่หลายรายการและอัปเดตยอดรวมแล้ว": "Categories and totals updated",
   "บันทึกไม่สำเร็จ รายการที่เลือกยังอยู่ กรุณาลองอีกครั้ง": "Could not save. Your selection is retained; please try again.",
-  "เปลี่ยนเฉพาะรายการในช่วงที่แสดง ประเภทปรับตามหมวด โดยคงยอดเงินและทิศทางเดิม": "Only entries in the displayed period are changed. Type follows the category; amounts and money direction stay unchanged."
+  "เปลี่ยนเฉพาะรายการในช่วงที่แสดง ประเภทปรับตามหมวด โดยคงยอดเงินและทิศทางเดิม": "Only entries in the displayed period are changed. Type follows the category; amounts and money direction stay unchanged.",
+  "ถังขยะรายการ": "Transaction trash",
+  "ย้อนกลับ": "Undo",
+  "รายการที่ลบจะย้ายไปถังขยะ และกู้คืนได้ภายหลัง": "Deleted entries move to trash and can be restored later.",
+  "รายการในถังขยะไม่รวมในยอดและกราฟ กู้คืนเพื่อกลับมาใช้งานได้": "Entries in trash are excluded from totals and charts. Restore them to include them again.",
+  "มีรายการนี้อยู่แล้ว จึงไม่กู้คืนซ้ำ": "This entry is already active; it cannot be restored twice.",
+  "กู้คืนรายการ": "Restore entry",
+  "ไม่มีรายการในถังขยะ": "No entries in trash",
+  "ย้ายรายการไปถังขยะแล้ว": "Entry moved to trash",
+  "กู้คืนรายการและอัปเดตยอดรวมแล้ว": "Entry restored and totals updated"
 }

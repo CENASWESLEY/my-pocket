@@ -104,6 +104,7 @@ export interface FinanceState {
   version: 1;
   mode: "demo" | "personal";
   transactions: Transaction[];
+  deletedTransactions?: { id: string; transaction: Transaction; deletedAt: string }[];
   salary: number;
   openingBalance: number;
   allocations: Allocation[];

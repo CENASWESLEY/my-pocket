@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add recoverable deletion for saved personal transaction notes and non-bank CSV entries, with immediate undo and a persistent transaction trash included in JSON backups. Recalculate active totals and restore exact original entries without touching bank statements or investment trades.
+
 - Add bulk categorization in Analytics with per-entry, per-group and displayed-period selection. Commit one validated update, preserve original cash movements and source evidence, and refresh category totals immediately.
 
 - Use a shared Calendar/row statement layout grouped by month and full calendar date across Dime Save, broker transfers, stock cash movements, manual account entries and stock trading history. Hide the PDF evidence column without discarding source records, and use one divider between investment calculation settings and supplemental THB display.

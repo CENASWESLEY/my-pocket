@@ -223,6 +223,51 @@
 .row-edit:hover strong {
   text-decoration: underline;
 }
+.transaction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.transaction-delete {
+  margin-right: auto;
+  min-height: 44px;
+}
+.modal-actions:has(.transaction-delete) {
+  flex-wrap: wrap;
+}
+.transaction-trash-list {
+  display: grid;
+  margin-top: 20px;
+}
+.transaction-trash-list > article {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.transaction-trash-list > article > div {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.transaction-trash-list strong {
+  display: block;
+  font-size: 14px;
+}
+.transaction-trash-list small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.toast > .text-button {
+  color: inherit;
+  text-decoration: underline;
+  min-height: 44px;
+  flex-shrink: 0;
+}
 .internal-transfer-label {
   border: 1px solid var(--line);
   border-radius: 6px;

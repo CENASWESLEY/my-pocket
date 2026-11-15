@@ -1,5 +1,5 @@
 import { STORAGE_KEY } from "../config";
-import type { FinanceState } from "../types";
+import type { FinanceState, Transaction } from "../types";
 import { validIsoDate } from "./csv";
 import { isFinancialAccount } from "@/features/accounts/services/accounts";
 import { isInvestmentLedger } from "@/features/investments/services/ledger";
@@ -14,20 +14,9 @@ export function isFinanceState(value: unknown): value is FinanceState {
     typeof amount === "number" && Number.isSafeInteger(amount) && amount >= 0;
   /** Reject impossible calendar dates rather than allowing Date rollover. */
   const safeDate = (date: unknown) => typeof date === "string" && validIsoDate(date);
-  return (
-    state.version === 1 &&
-    ["demo", "personal"].includes(state.mode) &&
-    safeMoney(state.salary) &&
-    safeMoney(state.openingBalance) &&
-    (state.dimeSave === undefined || isDimeSaveLedger(state.dimeSave)) &&
-    (state.investmentLedger === undefined || isInvestmentLedger(state.investmentLedger)) &&
-    (state.accounts === undefined ||
-      (Array.isArray(state.accounts) &&
-        state.accounts.length <= 4 &&
-        state.accounts.every(isFinancialAccount) &&
-        new Set(state.accounts.map((account) => account.id)).size === state.accounts.length)) &&
-    Array.isArray(state.transactions) &&
-    state.transactions.every(
+  const validTransactions = (items: Transaction[]): boolean =>
+    Array.isArray(items) &&
+    items.every(
       (item) =>
         item &&
         typeof item.id === "string" &&
@@ -50,7 +39,33 @@ export function isFinanceState(value: unknown): value is FinanceState {
             Number.isInteger(item.bank.page) &&
             Number.isInteger(item.bank.row))),
     ) &&
-    new Set(state.transactions.map((item) => item.id)).size === state.transactions.length &&
+    new Set(items.map((item) => item.id)).size === items.length;
+  return (
+    state.version === 1 &&
+    ["demo", "personal"].includes(state.mode) &&
+    safeMoney(state.salary) &&
+    safeMoney(state.openingBalance) &&
+    (state.dimeSave === undefined || isDimeSaveLedger(state.dimeSave)) &&
+    (state.investmentLedger === undefined || isInvestmentLedger(state.investmentLedger)) &&
+    (state.accounts === undefined ||
+      (Array.isArray(state.accounts) &&
+        state.accounts.length <= 4 &&
+        state.accounts.every(isFinancialAccount) &&
+        new Set(state.accounts.map((account) => account.id)).size === state.accounts.length)) &&
+    validTransactions(state.transactions) &&
+    (state.deletedTransactions === undefined ||
+      (Array.isArray(state.deletedTransactions) &&
+        state.deletedTransactions.every(
+          (entry) =>
+            entry &&
+            typeof entry.id === "string" &&
+            !!entry.id &&
+            typeof entry.deletedAt === "string" &&
+            Number.isFinite(Date.parse(entry.deletedAt)) &&
+            validTransactions([entry.transaction]),
+        ) &&
+        new Set(state.deletedTransactions.map((entry) => entry.id)).size ===
+          state.deletedTransactions.length)) &&
     Array.isArray(state.allocations) &&
     state.allocations.length > 0 &&
     state.allocations.every(

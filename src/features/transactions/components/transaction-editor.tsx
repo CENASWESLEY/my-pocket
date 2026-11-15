@@ -6,15 +6,18 @@ import { CATEGORIES, KIND_LABELS } from "@/features/finance/config";
 import type { Transaction, TransactionKind } from "@/features/finance/types";
 import { money, parseBaht } from "@/lib/format";
 import { validIsoDate } from "@/features/finance/services/csv";
+import { Icon } from "@/components/ui/icon";
 /** Edit a transaction with exact money validation, original-source visibility, and rule opt-in. */
 export function TransactionEditor({
   transaction,
   onSave,
   onClose,
+  onDelete,
 }: {
   transaction: Transaction;
   onSave: (transaction: Transaction, remember: boolean) => void;
   onClose: () => void;
+  onDelete?: () => void;
 }) {
   const [draft, setDraft] = useState(transaction);
   const [amount, setAmount] = useState((transaction.amount / 100).toFixed(2));
@@ -163,6 +166,16 @@ export function TransactionEditor({
           ),
         )}
         <div className="modal-actions full">
+          {onDelete && (
+            <button
+              type="button"
+              className="text-button negative transaction-delete"
+              onClick={onDelete}
+            >
+              <Icon name="trash" size={16} />
+              {tr("ลบรายการ")}
+            </button>
+          )}
           <button type="button" className="button secondary" onClick={onClose}>
             {tr("ยกเลิก")}
           </button>
@@ -170,6 +183,9 @@ export function TransactionEditor({
             {tr("บันทึกการแก้ไข")}
           </button>
         </div>
+        {onDelete && (
+          <p className="source-note full">{tr("รายการที่ลบจะย้ายไปถังขยะ และกู้คืนได้ภายหลัง")}</p>
+        )}
       </form>
     </Modal>
   );
