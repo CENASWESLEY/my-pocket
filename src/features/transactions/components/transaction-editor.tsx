@@ -7,6 +7,7 @@ import type { Transaction, TransactionKind } from "@/features/finance/types";
 import { money, parseBaht } from "@/lib/format";
 import { validIsoDate } from "@/features/finance/services/csv";
 import { Icon } from "@/components/ui/icon";
+import { cashDelta } from "@/features/finance/services/calculations";
 /** Edit a transaction with exact money validation, original-source visibility, and rule opt-in. */
 export function TransactionEditor({
   transaction,
@@ -116,11 +117,34 @@ export function TransactionEditor({
           {tr("หมวดหมู่")}
           <select
             value={draft.categoryId}
-            onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}
+            onChange={(event) => {
+              const categoryId = event.target.value;
+              const kind =
+                categoryId === "family"
+                  ? "income"
+                  : categoryId === "gaming"
+                    ? "expense"
+                    : draft.kind;
+              const direction =
+                !draft.bank && (categoryId === "family" || categoryId === "gaming")
+                  ? kind === "income"
+                    ? "in"
+                    : "out"
+                  : draft.direction;
+              setDraft({ ...draft, categoryId, kind, direction });
+            }}
           >
             {tr(
               CATEGORIES.map((item) => (
-                <option key={item.id} value={item.id}>
+                <option
+                  key={item.id}
+                  value={item.id}
+                  disabled={
+                    !!draft.bank &&
+                    ((item.id === "family" && cashDelta(draft) < 0) ||
+                      (item.id === "gaming" && cashDelta(draft) > 0))
+                  }
+                >
                   {tr(item.label)}
                 </option>
               )),

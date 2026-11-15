@@ -182,11 +182,13 @@ export function yearlyCashflowHistory(transactions: Transaction[], year: string)
   }));
 }
 
-/** Partition external incoming cash once; salary never also appears in other inflows. */
+/** Partition external receipts once into salary, family support and other inflows. */
 export function inflowBreakdown(transactions: Transaction[]) {
   const salary: Transaction[] = [],
+    family: Transaction[] = [],
     other: Transaction[] = [];
   let salaryTotal = 0,
+    familyTotal = 0,
     otherTotal = 0;
   for (const item of transactions) {
     const incoming = externalCashDelta(item);
@@ -194,12 +196,15 @@ export function inflowBreakdown(transactions: Transaction[]) {
     if (item.categoryId === "salary") {
       salary.push(item);
       salaryTotal += incoming;
+    } else if (item.categoryId === "family") {
+      family.push(item);
+      familyTotal += incoming;
     } else {
       other.push(item);
       otherTotal += incoming;
     }
   }
-  return { salary, other, salaryTotal, otherTotal };
+  return { salary, family, other, salaryTotal, familyTotal, otherTotal };
 }
 
 /** Allocate by largest remainder so all integer-satang targets sum to salary. */

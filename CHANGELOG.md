@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show monthly inflow/outflow line totals in annual/all-history Overview views while retaining daily lines for a selected month and continuous cumulative lines. Add Game top-ups and Family support categories to transaction editing, filtering, CSV imports and bulk categorization; partition family receipts separately in Analytics.
+
 - Use full ISO dates/months as chart lookup keys and format visible ticks separately, fixing tooltips that jumped to an earlier year with the same day/month label. Preserve cumulative amounts across month/year boundaries, show full tooltip dates, distinguish cumulative flow labels, and reset hover state when changing chart views.
 
 - Add recoverable deletion for saved personal transaction notes and non-bank CSV entries, with immediate undo and a persistent transaction trash included in JSON backups. Recalculate active totals and restore exact original entries without touching bank statements or investment trades.

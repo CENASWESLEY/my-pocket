@@ -2,7 +2,7 @@ import { CATEGORIES } from "../config";
 import type { Transaction, TransactionKind } from "../types";
 import { cashDelta } from "./calculations";
 
-const income = new Set(["salary", "other-income"]);
+const income = new Set(["salary", "other-income", "family"]);
 const expenses = new Set([
   "housing",
   "food",
@@ -11,6 +11,7 @@ const expenses = new Set([
   "bills",
   "health",
   "leisure",
+  "gaming",
 ]);
 
 /** A purpose correction cannot turn a bank debit into income or a credit into spending. */

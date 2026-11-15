@@ -970,5 +970,9 @@
   "ย้ายรายการไปถังขยะแล้ว": "Entry moved to trash",
   "กู้คืนรายการและอัปเดตยอดรวมแล้ว": "Entry restored and totals updated",
   "เงินเข้าสะสม": "Cumulative inflow",
-  "เงินออกสะสม": "Cumulative outflow"
+  "เงินออกสะสม": "Cumulative outflow",
+  "เติมเกม": "Game top-ups",
+  "เงินจากครอบครัว": "Family support",
+  "ยอดรวมเงินเข้าและเงินออกรายเดือน · ไม่รวมโอนภายใน": "Monthly inflow and outflow totals · Excluding internal transfers",
+  "กราฟเส้นเงินเข้าออกรายเดือน ไม่รวมโอนภายใน": "Monthly inflow and outflow lines, excluding internal transfers"
 }

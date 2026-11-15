@@ -20,3 +20,19 @@ export function overviewSeries(data: DailyBalance[], transactions: Transaction[]
     return { ...d, ...row, cumulativeIn, cumulativeOut };
   });
 }
+
+/** Monthly totals for annual/all-history flow lines, including zero-activity months. */
+export function monthlyFlowSeries(rows: ReturnType<typeof overviewSeries>) {
+  const months = new Map<string, ReturnType<typeof overviewSeries>[number]>();
+  for (const row of rows) {
+    const month = row.day.slice(0, 7);
+    const previous = months.get(month);
+    months.set(month, {
+      ...row,
+      day: `${month}-01`,
+      incoming: (previous?.incoming ?? 0) + row.incoming,
+      outgoing: (previous?.outgoing ?? 0) + row.outgoing,
+    });
+  }
+  return [...months.values()];
+}

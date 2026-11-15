@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import { overviewSeries } from "../services/chart-series";
+import { overviewSeries, monthlyFlowSeries } from "../services/chart-series";
 import { dailyBalances, selectPeriod } from "../services/calculations";
 import { createEmptyState } from "../data/demo";
 import { DAY_AXIS_KEY, MONTH_AXIS_KEY } from "@/lib/chart-axis";
@@ -39,6 +39,25 @@ const rows = overviewSeries(
   dailyBalances(state, { mode: "all", month: "2026-02" }),
   state.transactions,
 );
+
+test("annual and all-history flow lines aggregate each calendar month without mixing years or dropping zero-activity months", () => {
+  const months = monthlyFlowSeries(rows);
+  assert.equal(months.length, 13);
+  assert.equal(months.find((r) => r.day === "2025-02-01")!.incoming, 1600000);
+  assert.equal(months.find((r) => r.day === "2026-02-01")!.incoming, 2000000);
+  assert.equal(months.find((r) => r.day === "2026-02-01")!.outgoing, 400000);
+  assert.equal(months.find((r) => r.day === "2026-01-01")!.incoming, 0);
+  assert.equal(
+    months.reduce((s, r) => s + r.incoming, 0),
+    rows.at(-1)!.cumulativeIn,
+  );
+  assert.equal(
+    months.reduce((s, r) => s + r.outgoing, 0),
+    rows.at(-1)!.cumulativeOut,
+  );
+  assert.equal(months.at(-1)!.cumulativeIn, rows.at(-1)!.cumulativeIn);
+  assert.deepEqual(monthlyFlowSeries([]), []);
+});
 
 test("cumulative flows carry across months and years, excluding internal transfers while balances retain their physical movement", () => {
   const feb = rows.find((r) => r.day === "2026-02-15")!;

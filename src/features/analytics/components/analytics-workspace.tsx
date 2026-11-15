@@ -314,6 +314,13 @@ export function AnalyticsWorkspace({
                 total: inflows.otherTotal,
                 color: "#39b79c",
               },
+              {
+                id: "family",
+                label: "เงินจากครอบครัว",
+                records: inflows.family,
+                total: inflows.familyTotal,
+                color: "#5bb8aa",
+              },
             ].map((group) => (
               <details className="category-detail" key={group.id}>
                 <summary>

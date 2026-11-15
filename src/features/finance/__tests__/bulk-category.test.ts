@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { categorizeTransactions, canCategorizeTogether } from "../services/bulk-category";
-import { cashDelta, summarize, externalCashflow } from "../services/calculations";
+import { cashDelta, summarize, externalCashflow, inflowBreakdown } from "../services/calculations";
 import { applyScbCategories } from "@/features/import/services/scb";
 import { createEmptyState } from "../data/demo";
 import type { Transaction } from "../types";
@@ -76,4 +76,44 @@ test("bulk categorization validates the whole selection and preserves cash direc
   const [salary] = categorizeTransactions([credit], ["credit"], "salary");
   assert.equal(salary.kind, "income");
   assert.equal(salary.categoryId, "salary");
+});
+
+test("game top-ups are expenses and family support is income, separately partitioned from salary and other receipts", () => {
+  const credit: Transaction = {
+    ...pending,
+    id: "family",
+    direction: "in",
+    kind: "unclassified",
+    amount: 800000,
+  };
+  const salary: Transaction = {
+    ...credit,
+    id: "salary",
+    categoryId: "salary",
+    kind: "income",
+    amount: 2600000,
+  };
+  const other: Transaction = {
+    ...credit,
+    id: "other",
+    categoryId: "other-income",
+    kind: "income",
+    amount: 10000,
+  };
+  const gaming = categorizeTransactions([pending], [pending.id], "gaming")[0];
+  const family = categorizeTransactions([credit], [credit.id], "family")[0];
+  assert.equal(gaming.kind, "expense");
+  assert.equal(family.kind, "income");
+  assert.equal(canCategorizeTogether([pending], "family"), false);
+  assert.equal(canCategorizeTogether([credit], "gaming"), false);
+  const groups = inflowBreakdown([family, salary, other, gaming]);
+  assert.deepEqual(groups.family, [family]);
+  assert.equal(
+    groups.salaryTotal + groups.familyTotal + groups.otherTotal,
+    externalCashflow([family, salary, other, gaming]).externalIn,
+  );
+  assert.equal(
+    groups.other.some((t) => t.id === family.id),
+    false,
+  );
 });

@@ -612,7 +612,12 @@ export function FinanceApp() {
                           }
                         />
                       </div>
-                      <OverviewChart data={chart} transactions={transactions} hidden={hidden} />
+                      <OverviewChart
+                        data={chart}
+                        transactions={transactions}
+                        hidden={hidden}
+                        period={period}
+                      />
                       {tr(
                         !!state.statements?.length && (
                           <div className="info-note">

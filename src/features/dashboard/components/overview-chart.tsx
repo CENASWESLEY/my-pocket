@@ -1,5 +1,5 @@
 "use client";
-import { tr } from "@/lib/i18n";
+import { tr, uiLocale } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import {
   Area,
@@ -12,22 +12,27 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { DailyBalance, Transaction } from "@/features/finance/types";
-import { overviewSeries } from "@/features/finance/services/chart-series";
-import { money, chartDate } from "@/lib/format";
+import type { DailyBalance, Transaction, Period } from "@/features/finance/types";
+import { overviewSeries, monthlyFlowSeries } from "@/features/finance/services/chart-series";
+import { money, chartDate, monthLabel } from "@/lib/format";
 import { DAY_AXIS_KEY } from "@/lib/chart-axis";
 /** Switch between balances, daily cash flow and cumulative in/out without changing the selected period. */
 export function OverviewChart({
   data,
   transactions,
   hidden,
+  period,
 }: {
   data: DailyBalance[];
   transactions: Transaction[];
   hidden: boolean;
+  period: Period;
 }) {
   const [view, setView] = useState<"balance" | "flows" | "cumulative">("balance");
   const rows = useMemo(() => overviewSeries(data, transactions), [data, transactions]);
+  const monthlyRows = useMemo(() => monthlyFlowSeries(rows), [rows]);
+  const monthlyFlows = view === "flows" && period.mode !== "month";
+  const plottedRows = monthlyFlows ? monthlyRows : rows;
   const showYear = rows[0]?.day.slice(0, 4) !== rows.at(-1)?.day.slice(0, 4);
   const axis = (
     <>
@@ -35,7 +40,15 @@ export function OverviewChart({
       <XAxis
         dataKey={DAY_AXIS_KEY}
         allowDuplicatedCategory={false}
-        tickFormatter={(day) => chartDate(String(day), showYear)}
+        tickFormatter={(day) =>
+          monthlyFlows
+            ? new Intl.DateTimeFormat(uiLocale(), {
+                month: "short",
+                ...(showYear ? { year: "numeric" as const } : {}),
+                timeZone: "Asia/Bangkok",
+              }).format(new Date(`${day}T12:00:00+07:00`))
+            : chartDate(String(day), showYear)
+        }
         tickLine={false}
         axisLine={false}
         minTickGap={28}
@@ -56,7 +69,9 @@ export function OverviewChart({
           borderRadius: 12,
           color: "var(--text)",
         }}
-        labelFormatter={(day) => (day ? chartDate(String(day)) : "")}
+        labelFormatter={(day) =>
+          day ? (monthlyFlows ? monthLabel(String(day).slice(0, 7)) : chartDate(String(day))) : ""
+        }
         formatter={(v, name) => [
           money(Number(v), hidden, true),
           name === "balance"
@@ -82,7 +97,11 @@ export function OverviewChart({
               view === "balance"
                 ? tr("ยอดคงเหลือตามรายการ รวมการย้ายเงินเข้า\u2013ออกบัญชี")
                 : view === "flows"
-                  ? tr("เงินเข้าและเงินออกในแต่ละวัน \u00B7 ไม่รวมโอนภายใน")
+                  ? tr(
+                      monthlyFlows
+                        ? "ยอดรวมเงินเข้าและเงินออกรายเดือน · ไม่รวมโอนภายใน"
+                        : "เงินเข้าและเงินออกในแต่ละวัน · ไม่รวมโอนภายใน",
+                    )
                   : tr("ยอดเงินเข้าและเงินออกสะสม \u00B7 ไม่รวมโอนภายใน"),
             )}
           </p>
@@ -131,7 +150,11 @@ export function OverviewChart({
           view === "balance"
             ? tr("กราฟเงินสดคงเหลือ")
             : view === "flows"
-              ? tr("กราฟเส้นเงินเข้าออกในแต่ละวัน ไม่รวมโอนภายใน")
+              ? tr(
+                  monthlyFlows
+                    ? "กราฟเส้นเงินเข้าออกรายเดือน ไม่รวมโอนภายใน"
+                    : "กราฟเส้นเงินเข้าออกในแต่ละวัน ไม่รวมโอนภายใน",
+                )
               : tr("กราฟเส้นเงินเข้าออกสะสม ไม่รวมโอนภายใน"),
         )}
       >
@@ -156,7 +179,11 @@ export function OverviewChart({
                 />
               </AreaChart>
             ) : (
-              <LineChart key={view} data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+              <LineChart
+                key={`${view}-${period.mode}`}
+                data={plottedRows}
+                margin={{ top: 18, right: 12, left: 0, bottom: 8 }}
+              >
                 {tr(axis)}
                 <Line
                   type="monotone"
