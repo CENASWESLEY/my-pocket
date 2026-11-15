@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { tr, yearOffset } from "@/lib/i18n";
-import { CATEGORIES } from "@/features/finance/config";
+import { useCategories } from "@/features/finance/components/category-provider";
+import { categoryLabel } from "@/features/finance/services/categories";
+import { getCategory } from "@/features/finance/config";
 import { canCategorizeTogether } from "@/features/finance/services/bulk-category";
 import { Icon } from "@/components/ui/icon";
 import {
@@ -37,6 +39,7 @@ export function AnalyticsWorkspace({
   onEdit: (transaction: Transaction) => void;
   onBulkCategorize: (ids: string[], categoryId: string) => boolean;
 }) {
+  const catalog = useCategories();
   const [bulk, setBulk] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [targetCategory, setTargetCategory] = useState("");
@@ -55,7 +58,7 @@ export function AnalyticsWorkspace({
   }
   const selection = bulk ? { selectedIds, toggleGroup } : undefined;
   const recordProps = { hidden, onEdit, selection };
-  const categories = categoryTotals(transactions),
+  const categories = categoryTotals(transactions, catalog),
     summary = summarize(transactions);
   const flows = externalCashflow(transactions);
   const inflows = inflowBreakdown(transactions);
@@ -174,7 +177,7 @@ export function AnalyticsWorkspace({
               className="analytics-bulk-toolbar"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!canCategorizeTogether(selectedRecords, targetCategory)) return;
+                if (!canCategorizeTogether(selectedRecords, targetCategory, catalog)) return;
                 if (onBulkCategorize([...selectedIds], targetCategory)) {
                   setSelected(new Set());
                   setBulkMessage(
@@ -210,15 +213,16 @@ export function AnalyticsWorkspace({
                   }}
                 >
                   <option value="">{tr("เลือกหมวดหมู่")}</option>
-                  {CATEGORIES.map((c) => (
+                  {catalog.map((c) => (
                     <option
                       key={c.id}
                       value={c.id}
                       disabled={
-                        selectedRecords.length > 0 && !canCategorizeTogether(selectedRecords, c.id)
+                        selectedRecords.length > 0 &&
+                        !canCategorizeTogether(selectedRecords, c.id, catalog)
                       }
                     >
-                      {tr(c.label)}
+                      {categoryLabel(c)}
                     </option>
                   ))}
                 </select>
@@ -226,7 +230,7 @@ export function AnalyticsWorkspace({
               <button
                 type="submit"
                 className="button primary"
-                disabled={!canCategorizeTogether(selectedRecords, targetCategory)}
+                disabled={!canCategorizeTogether(selectedRecords, targetCategory, catalog)}
               >
                 {tr("บันทึกหมวดที่เลือก")}
               </button>
@@ -260,6 +264,7 @@ export function AnalyticsWorkspace({
                       <details key={item.id} className="category-detail">
                         <summary>
                           <span>
+                            <i className="category-group-dot" style={{ background: item.color }} />
                             {tr(item.label)}
                             <small>
                               {tr(
@@ -302,10 +307,10 @@ export function AnalyticsWorkspace({
             {[
               {
                 id: "salary",
-                label: "เงินเดือน",
+                label: categoryLabel(getCategory("salary", catalog)),
                 records: inflows.salary,
                 total: inflows.salaryTotal,
-                color: "#17a999",
+                color: getCategory("salary", catalog).color,
               },
               {
                 id: "other",
@@ -316,10 +321,10 @@ export function AnalyticsWorkspace({
               },
               {
                 id: "family",
-                label: "เงินจากครอบครัว",
+                label: categoryLabel(getCategory("family", catalog)),
                 records: inflows.family,
                 total: inflows.familyTotal,
-                color: "#5bb8aa",
+                color: getCategory("family", catalog).color,
               },
             ].map((group) => (
               <details className="category-detail" key={group.id}>
@@ -382,6 +387,7 @@ function AnalyticsRecords({
   onEdit: (t: Transaction) => void;
   selection?: { selectedIds: Set<string>; toggleGroup: (records: Transaction[]) => void };
 }) {
+  const catalog = useCategories();
   const selectedCount = transactions.filter((t) => selection?.selectedIds.has(t.id)).length;
   return (
     <div className="analytics-records">
@@ -426,6 +432,7 @@ function AnalyticsRecords({
               >
                 <span>
                   <strong>{t.source === "demo" ? tr(t.description) : t.description}</strong>
+                  <small>{categoryLabel(getCategory(t.categoryId, catalog))}</small>
                   <small>
                     {tr(shortDate(t.date))} {tr(Number(t.date.slice(0, 4)) + yearOffset())}{" "}
                     {tr(t.bank?.time || "")}

@@ -38,6 +38,8 @@ export interface Category {
   label: string;
   color: string;
   icon: string;
+  labelEn?: string;
+  kind: TransactionKind;
 }
 export interface Allocation {
   id: string;
@@ -104,6 +106,8 @@ export interface FinanceState {
   version: 1;
   mode: "demo" | "personal";
   transactions: Transaction[];
+  /** Shared category definitions. Transactions and rules reference stable IDs only. */
+  categories?: Category[];
   deletedTransactions?: { id: string; transaction: Transaction; deletedAt: string }[];
   salary: number;
   openingBalance: number;

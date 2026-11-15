@@ -23,28 +23,71 @@ export const KIND_LABELS: Record<TransactionKind, string> = {
   investment: "ลงทุน",
   transfer: "โอนภายใน",
 };
-export const CATEGORIES: Category[] = [
-  { id: "wallet", label: "Wallet / ตัวกลาง (รอตรวจ)", color: "#8f9fc2", icon: "wallet" },
-  { id: "loans", label: "ยืม / คืนเงิน (รอตรวจ)", color: "#e6a078", icon: "transfer" },
-  { id: "cash", label: "ถอนเงินสด (รอตรวจ)", color: "#a0b0b2", icon: "wallet" },
-  { id: "salary", label: "เงินเดือน", color: "#17a999", icon: "briefcase" },
-  { id: "other-income", label: "รายได้อื่น", color: "#39b79c", icon: "wallet" },
-  { id: "family", label: "เงินจากครอบครัว", color: "#5bb8aa", icon: "users" },
-  { id: "housing", label: "ที่อยู่อาศัย", color: "#50bcd3", icon: "home" },
-  { id: "food", label: "อาหารและเครื่องดื่ม", color: "#aa80ee", icon: "food" },
-  { id: "transport", label: "การเดินทาง", color: "#efb269", icon: "car" },
-  { id: "shopping", label: "ของใช้และช้อปปิ้ง", color: "#ee8ca3", icon: "shopping" },
-  { id: "bills", label: "บิลและสมาชิก", color: "#6c8ce5", icon: "receipt" },
-  { id: "health", label: "สุขภาพ", color: "#65b6ab", icon: "heart" },
-  { id: "leisure", label: "ไลฟ์สไตล์", color: "#d4a4ef", icon: "sparkles" },
-  { id: "gaming", label: "เติมเกม", color: "#8b7cf8", icon: "gamepad" },
-  { id: "investment", label: "เงินลงทุน", color: "#9b77ef", icon: "trending" },
-  { id: "savings", label: "โอนออมเงิน", color: "#74b1ed", icon: "flag" },
-  { id: "transfer", label: "โอนระหว่างบัญชี", color: "#a7a7b0", icon: "transfer" },
-  { id: "uncategorized", label: "ยังไม่จัดหมวด", color: "#b5b5bd", icon: "help" },
+export const DEFAULT_CATEGORIES: Category[] = [
+  {
+    id: "wallet",
+    label: "Wallet / ตัวกลาง (รอตรวจ)",
+    color: "#8f9fc2",
+    icon: "wallet",
+    kind: "unclassified",
+  },
+  {
+    id: "loans",
+    label: "ยืม / คืนเงิน (รอตรวจ)",
+    color: "#e6a078",
+    icon: "transfer",
+    kind: "unclassified",
+  },
+  {
+    id: "cash",
+    label: "ถอนเงินสด (รอตรวจ)",
+    color: "#a0b0b2",
+    icon: "wallet",
+    kind: "unclassified",
+  },
+  { id: "salary", label: "เงินเดือน", color: "#17a999", icon: "briefcase", kind: "income" },
+  { id: "other-income", label: "รายได้อื่น", color: "#39b79c", icon: "wallet", kind: "income" },
+  { id: "family", label: "เงินจากครอบครัว", color: "#5bb8aa", icon: "users", kind: "income" },
+  { id: "housing", label: "ที่อยู่อาศัย", color: "#50bcd3", icon: "home", kind: "expense" },
+  { id: "food", label: "อาหารและเครื่องดื่ม", color: "#aa80ee", icon: "food", kind: "expense" },
+  { id: "transport", label: "การเดินทาง", color: "#efb269", icon: "car", kind: "expense" },
+  {
+    id: "shopping",
+    label: "ของใช้และช้อปปิ้ง",
+    color: "#ee8ca3",
+    icon: "shopping",
+    kind: "expense",
+  },
+  { id: "bills", label: "บิลและสมาชิก", color: "#6c8ce5", icon: "receipt", kind: "expense" },
+  { id: "health", label: "สุขภาพ", color: "#65b6ab", icon: "heart", kind: "expense" },
+  { id: "leisure", label: "ไลฟ์สไตล์", color: "#d4a4ef", icon: "sparkles", kind: "expense" },
+  { id: "gaming", label: "เติมเกม", color: "#8b7cf8", icon: "gamepad", kind: "expense" },
+  { id: "investment", label: "เงินลงทุน", color: "#9b77ef", icon: "trending", kind: "investment" },
+  { id: "savings", label: "โอนออมเงิน", color: "#74b1ed", icon: "flag", kind: "transfer" },
+  {
+    id: "transfer",
+    label: "โอนระหว่างบัญชี",
+    color: "#a7a7b0",
+    icon: "transfer",
+    kind: "transfer",
+  },
+  {
+    id: "uncategorized",
+    label: "ยังไม่จัดหมวด",
+    color: "#b5b5bd",
+    icon: "help",
+    kind: "unclassified",
+  },
 ];
 
 /** Resolve a category safely, including deleted or imported unknown identifiers. */
-export function getCategory(id: string): Category {
-  return CATEGORIES.find((category) => category.id === id) ?? CATEGORIES[CATEGORIES.length - 1];
+export function getCategory(
+  id: string,
+  categories: readonly Category[] = DEFAULT_CATEGORIES,
+): Category {
+  return (
+    categories.find((category) => category.id === id) ??
+    categories.find((category) => category.id === "uncategorized") ??
+    DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1]
+  );
 }

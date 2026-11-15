@@ -1,29 +1,22 @@
-import { CATEGORIES } from "../config";
-import type { Transaction, TransactionKind } from "../types";
+import { DEFAULT_CATEGORIES, getCategory } from "../config";
+import type { Category, Transaction } from "../types";
 import { cashDelta } from "./calculations";
 
-const income = new Set(["salary", "other-income", "family"]);
-const expenses = new Set([
-  "housing",
-  "food",
-  "transport",
-  "shopping",
-  "bills",
-  "health",
-  "leisure",
-  "gaming",
-]);
-
 /** A purpose correction cannot turn a bank debit into income or a credit into spending. */
-export function canCategorizeTogether(records: Transaction[], categoryId: string): boolean {
+export function canCategorizeTogether(
+  records: Transaction[],
+  categoryId: string,
+  categories: readonly Category[] = DEFAULT_CATEGORIES,
+): boolean {
+  const category = categories.find((c) => c.id === categoryId);
   return (
     records.length > 0 &&
-    CATEGORIES.some((c) => c.id === categoryId) &&
+    !!category &&
     records.every(
       (t) =>
         t.kind !== "transfer" &&
-        (!income.has(categoryId) || cashDelta(t) > 0) &&
-        (!expenses.has(categoryId) || cashDelta(t) < 0),
+        (category?.kind !== "income" || cashDelta(t) > 0) &&
+        (!["expense", "investment"].includes(category?.kind ?? "") || cashDelta(t) < 0),
     )
   );
 }
@@ -34,24 +27,17 @@ export function categorizeTransactions(
   ids: string[],
   categoryId: string,
   updatedAt = new Date().toISOString(),
+  categories: readonly Category[] = DEFAULT_CATEGORIES,
 ): Transaction[] {
   const selected = new Set(ids);
   const records = transactions.filter((t) => selected.has(t.id));
   if (
     selected.size !== ids.length ||
     records.length !== selected.size ||
-    !canCategorizeTogether(records, categoryId)
+    !canCategorizeTogether(records, categoryId, categories)
   )
     throw new Error("Invalid bulk category selection");
-  const kind: TransactionKind = income.has(categoryId)
-    ? "income"
-    : expenses.has(categoryId)
-      ? "expense"
-      : categoryId === "investment"
-        ? "investment"
-        : categoryId === "transfer" || categoryId === "savings"
-          ? "transfer"
-          : "unclassified";
+  const kind = getCategory(categoryId, categories).kind;
   return transactions.map((t) =>
     selected.has(t.id)
       ? {

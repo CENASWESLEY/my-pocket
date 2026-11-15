@@ -2,12 +2,14 @@
 import { tr, getLanguage } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { CATEGORIES, getCategory } from "@/features/finance/config";
+import { getCategory } from "@/features/finance/config";
 import type { Transaction } from "@/features/finance/types";
 import { money } from "@/lib/format";
 import { cashDelta } from "@/features/finance/services/calculations";
 import { DatedStatement } from "./dated-statement";
 import { LEDGER_COLUMNS, ledgerRow } from "./ledger-presentation";
+import { useCategories } from "@/features/finance/components/category-provider";
+import { categoryLabel } from "@/features/finance/services/categories";
 /** Search and filter transactions without mutating their underlying source records. */
 export function TransactionList({
   transactions,
@@ -32,6 +34,7 @@ export function TransactionList({
   statement?: boolean;
   initialDirection?: "all" | "in" | "out";
 }) {
+  const categories = useCategories();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [review, setReview] = useState(false);
@@ -41,7 +44,7 @@ export function TransactionList({
       transactions
         .filter(
           (item) =>
-            `${item.description} ${item.source === "demo" ? tr(item.description) : ""} ${item.note} ${getCategory(item.categoryId).label} ${tr(getCategory(item.categoryId).label)}`
+            `${item.description} ${item.source === "demo" ? tr(item.description) : ""} ${item.note} ${getCategory(item.categoryId, categories).label} ${categoryLabel(getCategory(item.categoryId, categories))}`
               .toLowerCase()
               .includes(query.toLowerCase()) &&
             (category === "all" || item.categoryId === category) &&
@@ -57,14 +60,14 @@ export function TransactionList({
             (b.bank?.time ?? "").localeCompare(a.bank?.time ?? "") ||
             (b.bank?.row ?? 0) - (a.bank?.row ?? 0),
         ),
-    [transactions, query, category, review, direction, getLanguage()],
+    [transactions, query, category, review, direction, categories, getLanguage()],
   );
   const visible = compact ? items.slice(0, 5) : items;
   const columns = [...LEDGER_COLUMNS];
   if (statement)
     columns.splice(4, 0, { key: "balance", label: "คงเหลือตามต้นฉบับ", numeric: true });
   const rows = visible.map((item) => {
-    const category = getCategory(item.categoryId);
+    const category = getCategory(item.categoryId, categories);
     const transfer = item.kind === "transfer";
     const incoming = cashDelta(item) > 0;
     const row = ledgerRow({
@@ -74,7 +77,7 @@ export function TransactionList({
       title: item.source === "demo" ? tr(item.description) : item.description,
       subtitle: (
         <>
-          {tr(category.label)}
+          {categoryLabel(category)}
           {item.note ? " · " + item.note : ""}
         </>
       ),
@@ -170,9 +173,9 @@ export function TransactionList({
                   >
                     <option value="all">{tr("ทุกหมวดหมู่")}</option>
                     {tr(
-                      CATEGORIES.map((item) => (
+                      categories.map((item) => (
                         <option key={item.id} value={item.id}>
-                          {tr(item.label)}
+                          {categoryLabel(item)}
                         </option>
                       )),
                     )}

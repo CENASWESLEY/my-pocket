@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { money, monthLabel, chartDate } from "@/lib/format";
 import { DAY_AXIS_KEY, MONTH_AXIS_KEY } from "@/lib/chart-axis";
+import { useCategories } from "@/features/finance/components/category-provider";
 import { categoryTotals, yearlyCashflowHistory } from "@/features/finance/services/calculations";
 import type { DailyBalance, Transaction } from "@/features/finance/types";
 /** Plot the derived running cash balance; gradients encode data, not decoration. */
@@ -251,7 +252,8 @@ export function HistoryChart({
 }
 /** Render category proportions alongside the textual breakdown supplied by the page. */
 export function CategoryChart({ transactions }: { transactions: Transaction[] }) {
-  const data = categoryTotals(transactions);
+  const categories = useCategories();
+  const data = categoryTotals(transactions, categories);
   return (
     <div className="category-chart" role="img" aria-label={tr("สัดส่วนรายจ่ายตามหมวด")}>
       <ResponsiveContainer width="100%" height="100%">

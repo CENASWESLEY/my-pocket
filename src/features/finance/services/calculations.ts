@@ -1,6 +1,7 @@
+import { categoryLabel } from "./categories";
 import { uiLocale } from "@/lib/i18n";
-import type { DailyBalance, FinanceState, Period, Summary, Transaction } from "../types";
-import { getCategory } from "../config";
+import type { Category, DailyBalance, FinanceState, Period, Summary, Transaction } from "../types";
+import { DEFAULT_CATEGORIES, getCategory } from "../config";
 
 /** Preserve bank cash movement even when its purpose is unknown or an internal transfer. */
 export function cashDelta(item: Transaction): number {
@@ -127,13 +128,19 @@ export function dailyBalances(state: FinanceState, period: Period): DailyBalance
 }
 
 /** Aggregate actual expense categories and sort by the greatest cash consumption. */
-export function categoryTotals(transactions: Transaction[]) {
+export function categoryTotals(
+  transactions: Transaction[],
+  categories: readonly Category[] = DEFAULT_CATEGORIES,
+) {
   const totals = new Map<string, number>();
   for (const item of transactions)
     if (item.kind === "expense")
       totals.set(item.categoryId, (totals.get(item.categoryId) ?? 0) + item.amount);
   return [...totals]
-    .map(([id, amount]) => ({ ...getCategory(id), amount }))
+    .map(([id, amount]) => {
+      const category = getCategory(id, categories);
+      return { ...category, label: categoryLabel(category), amount };
+    })
     .sort((a, b) => b.amount - a.amount);
 }
 

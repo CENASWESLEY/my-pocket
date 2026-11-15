@@ -1,6 +1,6 @@
-import { ACCOUNT_ID, CATEGORIES } from "../config";
+import { ACCOUNT_ID, DEFAULT_CATEGORIES } from "../config";
 import { parseBaht } from "@/lib/format";
-import type { CategoryRule, ImportResult, Transaction, TransactionKind } from "../types";
+import type { Category, CategoryRule, ImportResult, Transaction, TransactionKind } from "../types";
 
 /** Parse RFC-4180-style CSV, including quotes, embedded newlines, and UTF-8 BOM. */
 export function parseCsvRows(text: string): string[][] {
@@ -52,6 +52,7 @@ export function importCsv(
   text: string,
   existing: Transaction[],
   rules: CategoryRule[] = [],
+  categories: readonly Category[] = DEFAULT_CATEGORIES,
 ): ImportResult {
   const rows = parseCsvRows(text);
   if (rows.length < 2) throw new Error("ไฟล์ต้องมีหัวตารางและอย่างน้อยหนึ่งรายการ");
@@ -97,7 +98,7 @@ export function importCsv(
     const requestedCategory = get("category");
     const categoryId =
       rule?.categoryId ??
-      (CATEGORIES.some((item) => item.id === requestedCategory)
+      (categories.some((item) => item.id === requestedCategory)
         ? requestedCategory
         : kind === "income"
           ? "other-income"

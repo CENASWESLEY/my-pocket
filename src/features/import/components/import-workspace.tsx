@@ -13,6 +13,7 @@ import type {
 } from "@/features/finance/types";
 import { ScbImport } from "./scb-import";
 import { money, shortDate } from "@/lib/format";
+import { categoryCatalog } from "@/features/finance/services/categories";
 /** Stage CSV records for explicit review; PDF capability stays honest until tested. */
 export function ImportWorkspace({
   state,
@@ -56,6 +57,7 @@ export function ImportWorkspace({
         await file.text(),
         state.mode === "personal" ? state.transactions : [],
         state.mode === "personal" ? state.rules : [],
+        categoryCatalog(state),
       );
       setPreview(parsed);
     } catch (reason) {

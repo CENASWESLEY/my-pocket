@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { NAVIGATION, THEME_KEY, GLASS_KEY, DEMO_MONTH } from "@/features/finance/config";
 import { createEmptyState } from "@/features/finance/data/demo";
+import { CategoryProvider, useCategories } from "@/features/finance/components/category-provider";
+import { categoryCatalog } from "@/features/finance/services/categories";
 import { useFinance } from "@/features/finance/hooks/use-finance";
 import {
   dailyBalances,
@@ -102,6 +104,16 @@ function Brand() {
 }
 /** Compose feature modules; presentation state stays separate from finance records. */
 export function FinanceApp() {
+  const finance = useFinance();
+  const categories = useMemo(() => categoryCatalog(finance.state), [finance.state.categories]);
+  return (
+    <CategoryProvider categories={categories}>
+      <FinanceWorkspace {...finance} />
+    </CategoryProvider>
+  );
+}
+
+function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typeof useFinance>) {
   const [language, setLanguage] = useState<Language>("th");
   const [languageReady, setLanguageReady] = useState(false);
   function changeLanguage(next: Language) {
@@ -127,7 +139,6 @@ export function FinanceApp() {
       /* Optional preference. */
     }
   }, [language, languageReady]);
-  const { state, ready, update, storageError } = useFinance();
   const [section, setSection] = useState<Section>("overview"),
     [theme, setTheme] = useState<Theme>("light"),
     [glass, setGlass] = useState(false),
@@ -150,6 +161,7 @@ export function FinanceApp() {
     () => selectPeriod(state.transactions, period),
     [state.transactions, period],
   );
+  const categories = useCategories();
   const monthlyTransactions = useMemo(
     () => selectPeriod(state.transactions, { mode: "month", month: period.month }),
     [state.transactions, period.month],
@@ -318,7 +330,11 @@ export function FinanceApp() {
   function importTransactions(items: Transaction[]) {
     const base =
       state.mode === "demo"
-        ? { ...createEmptyState(), investmentLedger: state.investmentLedger }
+        ? {
+            ...createEmptyState(),
+            categories: state.categories,
+            investmentLedger: state.investmentLedger,
+          }
         : state;
     if (
       commit(
@@ -343,7 +359,11 @@ export function FinanceApp() {
   function importStatements(items: Transaction[], statements: StatementRecord[]) {
     const base =
       state.mode === "demo"
-        ? { ...createEmptyState(), investmentLedger: state.investmentLedger }
+        ? {
+            ...createEmptyState(),
+            categories: state.categories,
+            investmentLedger: state.investmentLedger,
+          }
         : state;
     const combined = [...(base.statements ?? []), ...statements].sort((a, b) =>
       a.periodStart.localeCompare(b.periodStart),
@@ -791,6 +811,8 @@ export function FinanceApp() {
                                 state.transactions,
                                 ids,
                                 categoryId,
+                                undefined,
+                                categories,
                               ),
                             },
                             tr("จัดหมวดหมู่หลายรายการและอัปเดตยอดรวมแล้ว"),

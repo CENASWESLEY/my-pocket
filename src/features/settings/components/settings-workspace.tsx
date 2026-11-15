@@ -8,6 +8,10 @@ import { exportCsv } from "@/features/finance/services/csv";
 import { downloadFile, isFinanceState } from "@/features/finance/services/repository";
 import type { FinanceState } from "@/features/finance/types";
 import { parseBaht } from "@/lib/format";
+import { CategorySettings } from "./category-settings";
+import { useCategories } from "@/features/finance/components/category-provider";
+import { getCategory } from "@/features/finance/config";
+import { categoryLabel } from "@/features/finance/services/categories";
 /** Manage portable backups and explicit, confirmed workspace replacement. */
 export function SettingsWorkspace({
   state,
@@ -16,6 +20,7 @@ export function SettingsWorkspace({
   state: FinanceState;
   onReplace: (state: FinanceState) => boolean;
 }) {
+  const categories = useCategories();
   const [pending, setPending] = useState<{
       state: FinanceState;
       title: string;
@@ -66,6 +71,7 @@ export function SettingsWorkspace({
   }
   return (
     <div className="settings-grid">
+      <CategorySettings state={state} onSave={onReplace} />
       <section className="panel">
         <div className="panel-heading">
           <div>
@@ -171,6 +177,7 @@ export function SettingsWorkspace({
               <div className="settings-row" key={rule.description}>
                 <div>
                   <strong>{tr(rule.description)}</strong>
+                  <p>{categoryLabel(getCategory(rule.categoryId, categories))}</p>
                   <p>{tr("ใช้กับการนำเข้าใหม่ที่ชื่อรายการตรงกัน")}</p>
                 </div>
                 <button

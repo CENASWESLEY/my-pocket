@@ -86,7 +86,11 @@ export function DimeSaveStatement({
     if (!stage) return;
     const base =
       state.mode === "demo"
-        ? { ...createEmptyState(), investmentLedger: state.investmentLedger }
+        ? {
+            ...createEmptyState(),
+            categories: state.categories,
+            investmentLedger: state.investmentLedger,
+          }
         : state;
     const accounts = new Map((base.accounts ?? []).map((a) => [a.id, a]));
     stage.accounts.forEach((a) =>

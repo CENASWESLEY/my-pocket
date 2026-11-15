@@ -2,13 +2,15 @@
 import { tr } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
-import { CATEGORIES, KIND_LABELS } from "@/features/finance/config";
+import { getCategory, KIND_LABELS } from "@/features/finance/config";
 import type { Transaction, TransactionKind } from "@/features/finance/types";
 import { money, parseBaht } from "@/lib/format";
 import { validIsoDate } from "@/features/finance/services/csv";
 import { Icon } from "@/components/ui/icon";
 import { DownSelect } from "@/components/ui/down-select";
 import { cashDelta } from "@/features/finance/services/calculations";
+import { useCategories } from "@/features/finance/components/category-provider";
+import { categoryLabel } from "@/features/finance/services/categories";
 /** Edit a transaction with exact money validation, original-source visibility, and rule opt-in. */
 export function TransactionEditor({
   transaction,
@@ -21,6 +23,7 @@ export function TransactionEditor({
   onClose: () => void;
   onDelete?: () => void;
 }) {
+  const categories = useCategories();
   const [draft, setDraft] = useState(transaction);
   const [amount, setAmount] = useState((transaction.amount / 100).toFixed(2));
   const [remember, setRemember] = useState(false);
@@ -115,27 +118,23 @@ export function TransactionEditor({
             label={tr("หมวดหมู่")}
             value={draft.categoryId}
             onChange={(categoryId) => {
-              const kind =
-                categoryId === "family"
-                  ? "income"
-                  : categoryId === "gaming"
-                    ? "expense"
-                    : draft.kind;
-              const direction =
-                !draft.bank && (categoryId === "family" || categoryId === "gaming")
-                  ? kind === "income"
-                    ? "in"
-                    : "out"
-                  : draft.direction;
+              const kind = getCategory(categoryId, categories).kind;
+              const direction = draft.bank
+                ? draft.direction
+                : kind === "income"
+                  ? "in"
+                  : kind === "expense" || kind === "investment"
+                    ? "out"
+                    : (draft.direction ?? (cashDelta(draft) > 0 ? "in" : "out"));
               setDraft({ ...draft, categoryId, kind, direction });
             }}
-            options={CATEGORIES.map((item) => ({
+            options={categories.map((item) => ({
               value: item.id,
-              label: tr(item.label),
+              label: categoryLabel(item),
               disabled:
                 !!draft.bank &&
-                ((item.id === "family" && cashDelta(draft) < 0) ||
-                  (item.id === "gaming" && cashDelta(draft) > 0)),
+                ((item.kind === "income" && cashDelta(draft) < 0) ||
+                  (["expense", "investment"].includes(item.kind) && cashDelta(draft) > 0)),
             }))}
           />
         </label>
