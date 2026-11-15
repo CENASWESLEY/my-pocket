@@ -61,7 +61,7 @@ export function AnalyticsWorkspace({
   const categories = categoryTotals(transactions, catalog),
     summary = summarize(transactions);
   const flows = externalCashflow(transactions);
-  const inflows = inflowBreakdown(transactions);
+  const inflows = inflowBreakdown(transactions, catalog);
   const year = period.month.slice(0, 4);
   const years = [
     ...new Set(
@@ -304,29 +304,7 @@ export function AnalyticsWorkspace({
             ),
           )}
           <div className="inflow-groups" aria-label={tr("แยกเงินเข้าแต่ละประเภท")}>
-            {[
-              {
-                id: "salary",
-                label: categoryLabel(getCategory("salary", catalog)),
-                records: inflows.salary,
-                total: inflows.salaryTotal,
-                color: getCategory("salary", catalog).color,
-              },
-              {
-                id: "other",
-                label: "เงินเข้าอื่น",
-                records: inflows.other,
-                total: inflows.otherTotal,
-                color: "#39b79c",
-              },
-              {
-                id: "family",
-                label: categoryLabel(getCategory("family", catalog)),
-                records: inflows.family,
-                total: inflows.familyTotal,
-                color: getCategory("family", catalog).color,
-              },
-            ].map((group) => (
+            {inflows.groups.map((group) => (
               <details className="category-detail" key={group.id}>
                 <summary>
                   <span>

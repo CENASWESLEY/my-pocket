@@ -64,18 +64,24 @@ test("salary and other incoming cash are disjoint, preserve records and reconcil
     record("out", "2026-01-05", 1000, "out", "salary", "expense"),
   ];
   const snapshot = structuredClone(rows);
-  const groups = inflowBreakdown(rows);
+  const { groups } = inflowBreakdown(rows);
   assert.deepEqual(
-    groups.salary.map((row) => row.id),
+    groups.find((g) => g.id === "salary")!.records.map((row) => row.id),
     ["salary"],
   );
   assert.deepEqual(
-    groups.other.map((row) => row.id),
+    groups.filter((g) => g.id !== "salary").flatMap((g) => g.records.map((row) => row.id)),
     ["family", "unknown"],
   );
-  assert.equal(groups.salaryTotal, 3000000);
-  assert.equal(groups.otherTotal, 805000);
-  assert.equal(groups.salaryTotal + groups.otherTotal, externalCashflow(rows).externalIn);
+  assert.equal(groups.find((g) => g.id === "salary")!.total, 3000000);
+  assert.equal(
+    groups.filter((g) => g.id !== "salary").reduce((sum, g) => sum + g.total, 0),
+    805000,
+  );
+  assert.equal(
+    groups.reduce((sum, g) => sum + g.total, 0),
+    externalCashflow(rows).externalIn,
+  );
   assert.deepEqual(rows, snapshot);
-  assert.equal(groups.salary[0], rows[0]);
+  assert.equal(groups.find((g) => g.id === "salary")!.records[0], rows[0]);
 });

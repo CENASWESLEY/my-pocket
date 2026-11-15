@@ -106,14 +106,14 @@ test("game top-ups are expenses and family support is income, separately partiti
   assert.equal(family.kind, "income");
   assert.equal(canCategorizeTogether([pending], "family"), false);
   assert.equal(canCategorizeTogether([credit], "gaming"), false);
-  const groups = inflowBreakdown([family, salary, other, gaming]);
-  assert.deepEqual(groups.family, [family]);
+  const { groups } = inflowBreakdown([family, salary, other, gaming]);
+  assert.deepEqual(groups.find((g) => g.id === "family")!.records, [family]);
   assert.equal(
-    groups.salaryTotal + groups.familyTotal + groups.otherTotal,
+    groups.reduce((sum, g) => sum + g.total, 0),
     externalCashflow([family, salary, other, gaming]).externalIn,
   );
   assert.equal(
-    groups.other.some((t) => t.id === family.id),
+    groups.find((g) => g.id === "other-income")!.records.some((t) => t.id === family.id),
     false,
   );
 });

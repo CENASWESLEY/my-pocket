@@ -189,29 +189,27 @@ export function yearlyCashflowHistory(transactions: Transaction[], year: string)
   }));
 }
 
-/** Partition external receipts once into salary, family support and other inflows. */
-export function inflowBreakdown(transactions: Transaction[]) {
-  const salary: Transaction[] = [],
-    family: Transaction[] = [],
-    other: Transaction[] = [];
-  let salaryTotal = 0,
-    familyTotal = 0,
-    otherTotal = 0;
+/** Partition external receipts by the shared catalog, including user-created categories. */
+export function inflowBreakdown(
+  transactions: Transaction[],
+  categories: readonly Category[] = DEFAULT_CATEGORIES,
+) {
+  const groups = new Map<string, Category & { records: Transaction[]; total: number }>();
   for (const item of transactions) {
     const incoming = externalCashDelta(item);
     if (incoming <= 0) continue;
-    if (item.categoryId === "salary") {
-      salary.push(item);
-      salaryTotal += incoming;
-    } else if (item.categoryId === "family") {
-      family.push(item);
-      familyTotal += incoming;
-    } else {
-      other.push(item);
-      otherTotal += incoming;
+    const category = getCategory(item.categoryId, categories);
+    let group = groups.get(category.id);
+    if (!group) {
+      group = { ...category, label: categoryLabel(category), records: [], total: 0 };
+      groups.set(category.id, group);
     }
+    group.records.push(item);
+    group.total += incoming;
   }
-  return { salary, family, other, salaryTotal, familyTotal, otherTotal };
+  return {
+    groups: [...groups.values()].sort((a, b) => b.total - a.total || a.id.localeCompare(b.id)),
+  };
 }
 
 /** Allocate by largest remainder so all integer-satang targets sum to salary. */
