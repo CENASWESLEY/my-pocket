@@ -8,6 +8,7 @@ import { portfolioSummary, SIDES } from "../services/ledger";
 import type { InvestmentEntry } from "../types";
 import { InvestmentCurrency, DualAmount } from "./dual-amount";
 import { DatedStatement } from "@/features/transactions/components/dated-statement";
+import { LEDGER_COLUMNS, ledgerRow } from "@/features/transactions/components/ledger-presentation";
 
 const delta = (e: InvestmentEntry) =>
   e.side === "Buy"
@@ -113,22 +114,23 @@ export function BrokerStatement({ state, hidden }: { state: FinanceState; hidden
             <summary>{tr("หลักฐานเงินโอน SCB ↔ Dime (THB)")}</summary>
             <DatedStatement
               preferenceKey="markpocket.dime-transfer-view.v1"
-              columns={[
-                { key: "direction", label: "ประเภท" },
-                { key: "amount", label: "จำนวนเงิน", numeric: true },
-                { key: "status", label: "สถานะ" },
-              ]}
-              rows={transfers.map(({ transaction: t, direction, funding }) => ({
-                id: t.id,
-                date: t.date,
-                time: t.bank?.time ?? undefined,
-                title: tr(direction === "in" ? "SCB → Dime" : "Dime → SCB"),
-                cells: [
-                  tr(direction === "in" ? "SCB → Dime" : "Dime → SCB"),
-                  money(t.amount, hidden, true),
-                  tr(funding ? "เชื่อมหลักฐานแล้ว ไม่เพิ่มเงินฝากซ้ำ" : "ยังไม่จับคู่"),
-                ],
-              }))}
+              columns={LEDGER_COLUMNS}
+              rows={transfers.map(({ transaction: t, direction, funding }) =>
+                ledgerRow({
+                  id: t.id,
+                  date: t.date,
+                  time: t.bank?.time ?? undefined,
+                  title: tr(direction === "in" ? "SCB → Dime" : "Dime → SCB"),
+                  subtitle: t.description,
+                  detail: tr(funding ? "เชื่อมหลักฐานแล้ว ไม่เพิ่มเงินฝากซ้ำ" : "ยังไม่จับคู่"),
+                  type: tr("โอนภายใน"),
+                  internal: true,
+                  amount: <>↔ {money(t.amount, hidden, true)}</>,
+                  tone: "muted",
+                  status: tr(funding ? "ตรวจแล้ว" : "รอตรวจ"),
+                  confirmed: !!funding,
+                }),
+              )}
             />
           </details>
         )}
@@ -150,28 +152,26 @@ export function BrokerStatement({ state, hidden }: { state: FinanceState; hidden
           </label>
           <DatedStatement
             preferenceKey="markpocket.dime-stock-view.v1"
-            columns={[
-              { key: "symbol", label: "หุ้น" },
-              { key: "time", label: "เวลา" },
-              { key: "side", label: "ประเภท" },
-              { key: "flow", label: "กระแสเงินสด", numeric: true },
-              { key: "note", label: "บันทึก" },
-            ]}
-            rows={rows.map(({ e }) => ({
-              id: e.id,
-              date: e.time.slice(0, 10),
-              time: e.time.slice(11),
-              title: `${e.symbol} · ${tr(SIDES[e.side])}`,
-              cells: [
-                e.symbol,
-                e.time.slice(11) || "—",
-                (e.cashFlow === "fx" ? "FX · " : "") + tr(SIDES[e.side]),
-                <span key="flow" className={delta(e) < 0 ? "negative" : "positive"}>
-                  {format(delta(e))}
-                </span>,
-                hidden ? "••••" : e.note || "—",
-              ],
-            }))}
+            columns={LEDGER_COLUMNS}
+            rows={rows.map(({ e }) =>
+              ledgerRow({
+                id: e.id,
+                date: e.time.slice(0, 10),
+                time: e.time.slice(11),
+                title: `${e.symbol} · ${tr(SIDES[e.side])}`,
+                subtitle: hidden ? "••••" : e.note || tr(SIDES[e.side]),
+                type: (e.cashFlow === "fx" ? "FX · " : "") + tr(SIDES[e.side]),
+                amount: (
+                  <>
+                    {delta(e) > 0 ? "+" : ""}
+                    {format(delta(e))}
+                  </>
+                ),
+                tone: delta(e) < 0 ? "negative" : delta(e) > 0 ? "positive" : "muted",
+                status: tr("บันทึกในสมุดลงทุน"),
+                confirmed: true,
+              }),
+            )}
           />
         </details>
       </section>

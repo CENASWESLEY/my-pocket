@@ -220,8 +220,62 @@
   overflow-wrap: anywhere;
   margin-top: 3px;
 }
-.row-edit:hover strong {
+button.row-edit:hover strong {
   text-decoration: underline;
+}
+.down-select {
+  min-width: 0;
+}
+.down-select-trigger {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.down-select-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px #0003;
+  font-size: 12px;
+}
+.down-select-menu [role="option"] {
+  min-height: 40px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.down-select-menu [role="option"].active,
+.down-select-menu [aria-selected="true"] {
+  background: var(--surface-soft);
+}
+.down-select-menu [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.row-description {
+  min-height: 0;
 }
 .transaction-actions {
   display: flex;

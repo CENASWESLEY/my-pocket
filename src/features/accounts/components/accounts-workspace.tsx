@@ -19,6 +19,7 @@ import {
 } from "../services/accounts";
 import { AccountEditor } from "./account-editor";
 import { DatedStatement } from "@/features/transactions/components/dated-statement";
+import { LEDGER_COLUMNS, ledgerRow } from "@/features/transactions/components/ledger-presentation";
 import { DimeSaveStatement } from "./dime-save-statement";
 import { BrokerStatement } from "@/features/investments/components/broker-statement";
 import { positions } from "@/features/investments/services/ledger";
@@ -250,25 +251,26 @@ export function AccountsWorkspace({
           <DatedStatement
             key={current.account.id}
             preferenceKey={`markpocket.manual-${current.account.id}-view.v1`}
-            columns={[
-              { key: "note", label: "บันทึก" },
-              { key: "amount", label: "จำนวนเงิน", numeric: true },
-            ]}
-            rows={[...current.account.entries].reverse().map((e) => ({
-              id: e.id,
-              date: e.date,
-              title: e.note || tr(e.direction === "in" ? "เงินเข้า" : "เงินออก"),
-              cells: [
-                <span key="note">
-                  {e.note || "—"}
-                  {e.includedInSnapshot ? " · " + tr("รวมในยอดตั้งต้นแล้ว") : ""}
-                </span>,
-                <span key="amount" className={e.direction === "in" ? "positive" : "negative"}>
-                  {e.direction === "in" ? "+" : "−"}
-                  {money(e.amount, hidden, true)}
-                </span>,
-              ],
-            }))}
+            columns={LEDGER_COLUMNS}
+            rows={[...current.account.entries].reverse().map((e) =>
+              ledgerRow({
+                id: e.id,
+                date: e.date,
+                title: e.note || tr(e.direction === "in" ? "เงินเข้า" : "เงินออก"),
+                subtitle: tr("รายการที่บันทึกเอง"),
+                detail: e.includedInSnapshot ? tr("รวมในยอดตั้งต้นแล้ว") : undefined,
+                type: tr(e.direction === "in" ? "เงินเข้า" : "เงินออก"),
+                tone: e.direction === "in" ? "positive" : "negative",
+                amount: (
+                  <>
+                    {e.direction === "in" ? "+" : "−"}
+                    {money(e.amount, hidden, true)}
+                  </>
+                ),
+                status: tr("บันทึกเอง"),
+                confirmed: true,
+              }),
+            )}
           />
         ) : (
           <p className="footnote">{tr("ยังไม่มีรายการที่บันทึกเอง")}</p>

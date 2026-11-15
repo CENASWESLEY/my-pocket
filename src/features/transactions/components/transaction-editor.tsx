@@ -7,6 +7,7 @@ import type { Transaction, TransactionKind } from "@/features/finance/types";
 import { money, parseBaht } from "@/lib/format";
 import { validIsoDate } from "@/features/finance/services/csv";
 import { Icon } from "@/components/ui/icon";
+import { DownSelect } from "@/components/ui/down-select";
 import { cashDelta } from "@/features/finance/services/calculations";
 /** Edit a transaction with exact money validation, original-source visibility, and rule opt-in. */
 export function TransactionEditor({
@@ -98,27 +99,22 @@ export function TransactionEditor({
         </label>
         <label>
           {tr("ประเภท")}
-          <select
+          <DownSelect
+            label={tr("ประเภท")}
             value={draft.kind}
-            onChange={(event) =>
-              setDraft({ ...draft, kind: event.target.value as TransactionKind })
-            }
-          >
-            {tr(
-              Object.entries(KIND_LABELS).map(([key, value]) => (
-                <option key={key} value={key}>
-                  {tr(value)}
-                </option>
-              )),
-            )}
-          </select>
+            onChange={(kind) => setDraft({ ...draft, kind: kind as TransactionKind })}
+            options={Object.entries(KIND_LABELS).map(([value, label]) => ({
+              value,
+              label: tr(label),
+            }))}
+          />
         </label>
         <label>
           {tr("หมวดหมู่")}
-          <select
+          <DownSelect
+            label={tr("หมวดหมู่")}
             value={draft.categoryId}
-            onChange={(event) => {
-              const categoryId = event.target.value;
+            onChange={(categoryId) => {
               const kind =
                 categoryId === "family"
                   ? "income"
@@ -133,23 +129,15 @@ export function TransactionEditor({
                   : draft.direction;
               setDraft({ ...draft, categoryId, kind, direction });
             }}
-          >
-            {tr(
-              CATEGORIES.map((item) => (
-                <option
-                  key={item.id}
-                  value={item.id}
-                  disabled={
-                    !!draft.bank &&
-                    ((item.id === "family" && cashDelta(draft) < 0) ||
-                      (item.id === "gaming" && cashDelta(draft) > 0))
-                  }
-                >
-                  {tr(item.label)}
-                </option>
-              )),
-            )}
-          </select>
+            options={CATEGORIES.map((item) => ({
+              value: item.id,
+              label: tr(item.label),
+              disabled:
+                !!draft.bank &&
+                ((item.id === "family" && cashDelta(draft) < 0) ||
+                  (item.id === "gaming" && cashDelta(draft) > 0)),
+            }))}
+          />
         </label>
         <label className="full">
           {tr("โน้ตเพิ่มเติม")}

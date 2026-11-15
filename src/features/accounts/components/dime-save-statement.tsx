@@ -13,6 +13,7 @@ import {
 import { Modal } from "@/components/ui/modal";
 import { createEmptyState } from "@/features/finance/data/demo";
 import { DatedStatement } from "@/features/transactions/components/dated-statement";
+import { LEDGER_COLUMNS, ledgerRow } from "@/features/transactions/components/ledger-presentation";
 export function DimeSaveStatement({
   state,
   hidden,
@@ -198,29 +199,31 @@ export function DimeSaveStatement({
           </label>
           <DatedStatement
             preferenceKey="markpocket.dime-save-view.v1"
-            columns={[
-              { key: "description", label: "รายละเอียด" },
-              { key: "channel", label: "ช่องทาง" },
-              { key: "credit", label: "เงินเข้า", numeric: true },
-              { key: "debit", label: "เงินออก", numeric: true },
-              { key: "balance", label: "ยอดคงเหลือ", numeric: true },
-            ]}
-            rows={rows.map((r) => ({
-              id: r.id,
-              date: r.date,
-              title: r.description,
-              cells: [
-                r.description,
-                r.channel,
-                <span key="in" className="positive">
-                  {r.credit ? money(r.credit, hidden, true) : "—"}
-                </span>,
-                <span key="out" className="negative">
-                  {r.debit ? money(r.debit, hidden, true) : "—"}
-                </span>,
-                money(r.balance, hidden, true),
-              ],
-            }))}
+            columns={LEDGER_COLUMNS}
+            rows={rows.map((r) =>
+              ledgerRow({
+                id: r.id,
+                date: r.date,
+                title: r.description,
+                subtitle: r.channel,
+                detail: (
+                  <>
+                    {tr("ยอดคงเหลือ")} {money(r.balance, hidden, true)}
+                    {r.note ? ` · ${r.note}` : ""}
+                  </>
+                ),
+                type: tr(r.credit ? "เงินเข้า" : "เงินออก"),
+                amount: (
+                  <>
+                    {r.credit ? "+" : "−"}
+                    {money(r.credit || r.debit, hidden, true)}
+                  </>
+                ),
+                tone: r.credit ? "positive" : "negative",
+                status: tr("ตรวจแล้ว"),
+                confirmed: true,
+              }),
+            )}
           />
         </>
       )}

@@ -8,6 +8,7 @@ export interface StatementColumn {
   key: string;
   label: string;
   numeric?: boolean;
+  primary?: boolean;
 }
 export interface StatementRow {
   id: string;
@@ -16,6 +17,7 @@ export interface StatementRow {
   title: string;
   cells: ReactNode[];
   onSelect?: () => void;
+  card?: ReactNode;
 }
 
 /** Shared day/month layout for account movements and native-currency stock statements. */
@@ -23,12 +25,22 @@ export function DatedStatement({
   columns,
   rows,
   preferenceKey,
+  initialView = "row",
+  showViewSwitch = true,
+  showMonthHeadings = true,
+  toolbar,
+  monthSummary,
 }: {
   columns: StatementColumn[];
   rows: StatementRow[];
   preferenceKey: string;
+  initialView?: "calendar" | "row";
+  showViewSwitch?: boolean;
+  showMonthHeadings?: boolean;
+  toolbar?: ReactNode;
+  monthSummary?: (month: string) => ReactNode;
 }) {
-  const [view, setView] = useState<"calendar" | "row">("row");
+  const [view, setView] = useState<"calendar" | "row">(initialView);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     try {
@@ -59,7 +71,7 @@ export function DatedStatement({
   const dateLabel = (date: string) =>
     `${shortDate(date)} ${Number(date.slice(0, 4)) + yearOffset()}`;
   function card(row: StatementRow) {
-    const content = (
+    const content = row.card ?? (
       <>
         <strong className="transaction-entry-name">{row.cells[0]}</strong>
         {row.time && <small className="muted">{row.time}</small>}
@@ -90,36 +102,42 @@ export function DatedStatement({
   }
   return (
     <div className="dated-statement">
-      <div className="transaction-view-switch segmented" aria-label={tr("รูปแบบรายการ")}>
-        <button
-          disabled={!ready}
-          className={view === "calendar" ? "active" : ""}
-          aria-pressed={view === "calendar"}
-          onClick={() => changeView("calendar")}
-        >
-          <Icon name="layers" size={16} />
-          {tr(" Calendar")}
-        </button>
-        <button
-          disabled={!ready}
-          className={view === "row" ? "active" : ""}
-          aria-pressed={view === "row"}
-          onClick={() => changeView("row")}
-        >
-          <Icon name="list" size={16} />
-          {tr(" รายการแบบแถว")}
-        </button>
-      </div>
-      <div className="transaction-calendar">
-        {[...months].map(([month, days]) => (
-          <section className="transaction-calendar-month" key={month}>
-            <header className="transaction-month-summary">
-              <h3>{monthLabel(month)}</h3>
-              <span>
-                {[...days.values()].reduce((s, d) => s + d.length, 0)} {tr("รายการ")}
-              </span>
-            </header>
-            {view === "calendar" ? (
+      {showViewSwitch && (
+        <div className="transaction-view-switch segmented" aria-label={tr("รูปแบบรายการ")}>
+          <button
+            disabled={!ready}
+            className={view === "calendar" ? "active" : ""}
+            aria-pressed={view === "calendar"}
+            onClick={() => changeView("calendar")}
+          >
+            <Icon name="layers" size={16} />
+            {tr(" Calendar")}
+          </button>
+          <button
+            disabled={!ready}
+            className={view === "row" ? "active" : ""}
+            aria-pressed={view === "row"}
+            onClick={() => changeView("row")}
+          >
+            <Icon name="list" size={16} />
+            {tr(" รายการแบบแถว")}
+          </button>
+        </div>
+      )}
+      {toolbar}
+      {view === "calendar" ? (
+        <div className="transaction-calendar" aria-label={tr("รายการแบบการ์ดรายวัน")}>
+          {[...months].map(([month, days]) => (
+            <section className="transaction-calendar-month" key={month}>
+              {showMonthHeadings && (
+                <header className="transaction-month-summary">
+                  <h3>{monthLabel(month)}</h3>
+                  <span>
+                    {[...days.values()].reduce((s, d) => s + d.length, 0)} {tr("รายการ")}
+                  </span>
+                  {monthSummary?.(month)}
+                </header>
+              )}
               <div className="transaction-day-grid">
                 {[...days].map(([date, entries]) => (
                   <article key={date} className="transaction-day">
@@ -151,62 +169,65 @@ export function DatedStatement({
                   </article>
                 ))}
               </div>
-            ) : (
-              <div className="transaction-rows table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      {columns.map((column) => (
-                        <th
-                          scope="col"
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="transaction-rows table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {columns.map((column) => (
+                  <th
+                    scope="col"
+                    key={column.key}
+                    className={column.numeric ? "align-right" : undefined}
+                  >
+                    {tr(column.label)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            {[...months.values()]
+              .flatMap((days) => [...days])
+              .map(([date, entries]) => (
+                <tbody key={date}>
+                  <tr className="transaction-date-group">
+                    <th scope="rowgroup" colSpan={columns.length}>
+                      <time dateTime={date}>{dateLabel(date)}</time>
+                      <span>
+                        {entries.length} {tr("รายการ")}
+                      </span>
+                    </th>
+                  </tr>
+                  {entries.map((row) => (
+                    <tr key={row.id}>
+                      {columns.map((column, i) => (
+                        <td
                           key={column.key}
-                          className={column.numeric ? "align-right" : undefined}
+                          className={column.numeric ? "align-right row-money" : undefined}
                         >
-                          {tr(column.label)}
-                        </th>
+                          {(column.primary || (i === 0 && !columns.some((c) => c.primary))) &&
+                          row.onSelect ? (
+                            <button
+                              className="row-edit"
+                              onClick={row.onSelect}
+                              aria-label={tr("แก้ไข") + " " + row.title}
+                            >
+                              {row.cells[i]}
+                            </button>
+                          ) : (
+                            row.cells[i]
+                          )}
+                        </td>
                       ))}
                     </tr>
-                  </thead>
-                  {[...days].map(([date, entries]) => (
-                    <tbody key={date}>
-                      <tr className="transaction-date-group">
-                        <th scope="rowgroup" colSpan={columns.length}>
-                          <time dateTime={date}>{dateLabel(date)}</time>
-                          <span>
-                            {entries.length} {tr("รายการ")}
-                          </span>
-                        </th>
-                      </tr>
-                      {entries.map((row) => (
-                        <tr key={row.id}>
-                          {columns.map((column, i) => (
-                            <td
-                              key={column.key}
-                              className={column.numeric ? "align-right row-money" : undefined}
-                            >
-                              {i === 0 && row.onSelect ? (
-                                <button
-                                  className="row-edit"
-                                  onClick={row.onSelect}
-                                  aria-label={tr("แก้ไข") + " " + row.title}
-                                >
-                                  {row.cells[i]}
-                                </button>
-                              ) : (
-                                row.cells[i]
-                              )}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
                   ))}
-                </table>
-              </div>
-            )}
-          </section>
-        ))}
-      </div>
+                </tbody>
+              ))}
+          </table>
+        </div>
+      )}
       {!rows.length && <p className="empty-state">{tr("ยังไม่มีรายการที่ตรงกัน")}</p>}
     </div>
   );
