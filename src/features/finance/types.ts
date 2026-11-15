@@ -108,6 +108,7 @@ export interface FinanceState {
   transactions: Transaction[];
   /** Shared category definitions. Transactions and rules reference stable IDs only. */
   categories?: Category[];
+  deletedCategories?: { category: Category; replacementId: string; deletedAt: string }[];
   deletedTransactions?: { id: string; transaction: Transaction; deletedAt: string }[];
   salary: number;
   openingBalance: number;

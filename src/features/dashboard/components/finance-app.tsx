@@ -105,7 +105,10 @@ function Brand() {
 /** Compose feature modules; presentation state stays separate from finance records. */
 export function FinanceApp() {
   const finance = useFinance();
-  const categories = useMemo(() => categoryCatalog(finance.state), [finance.state.categories]);
+  const categories = useMemo(
+    () => categoryCatalog(finance.state),
+    [finance.state.categories, finance.state.deletedCategories],
+  );
   return (
     <CategoryProvider categories={categories}>
       <FinanceWorkspace {...finance} />
@@ -333,6 +336,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
         ? {
             ...createEmptyState(),
             categories: state.categories,
+            deletedCategories: state.deletedCategories,
             investmentLedger: state.investmentLedger,
           }
         : state;
@@ -362,6 +366,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
         ? {
             ...createEmptyState(),
             categories: state.categories,
+            deletedCategories: state.deletedCategories,
             investmentLedger: state.investmentLedger,
           }
         : state;

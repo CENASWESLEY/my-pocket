@@ -1,5 +1,6 @@
 "use client";
 import { tr } from "@/lib/i18n";
+import { canUseCategoryKind } from "@/features/finance/services/categories";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { readScbPdf } from "../services/scb";
@@ -51,7 +52,7 @@ export function ScbImport({
                       candidate.description.toLowerCase() === item.description.toLowerCase(),
                   )
                 : undefined;
-            return rule
+            return rule && canUseCategoryKind([item], rule.kind)
               ? {
                   ...item,
                   categoryId: rule.categoryId,

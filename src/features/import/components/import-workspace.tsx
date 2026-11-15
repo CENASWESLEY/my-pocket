@@ -58,6 +58,7 @@ export function ImportWorkspace({
         state.mode === "personal" ? state.transactions : [],
         state.mode === "personal" ? state.rules : [],
         categoryCatalog(state),
+        state.deletedCategories,
       );
       setPreview(parsed);
     } catch (reason) {

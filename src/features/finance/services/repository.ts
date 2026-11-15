@@ -4,7 +4,7 @@ import { validIsoDate } from "./csv";
 import { isFinancialAccount } from "@/features/accounts/services/accounts";
 import { isInvestmentLedger } from "@/features/investments/services/ledger";
 import { isDimeSaveLedger } from "@/features/accounts/services/kkp";
-import { categoryCatalog, isCategoryCatalog } from "./categories";
+import { categoryCatalog, isCategoryState, resolveCategoryId } from "./categories";
 
 /** Reject corrupted or incompatible backups before replacing personal records. */
 export function isFinanceState(value: unknown): value is FinanceState {
@@ -46,8 +46,7 @@ export function isFinanceState(value: unknown): value is FinanceState {
     ["demo", "personal"].includes(state.mode) &&
     safeMoney(state.salary) &&
     safeMoney(state.openingBalance) &&
-    (state.categories === undefined ||
-      (isCategoryCatalog(state.categories) && isCategoryCatalog(categoryCatalog(state)))) &&
+    isCategoryState(state) &&
     (state.dimeSave === undefined || isDimeSaveLedger(state.dimeSave)) &&
     (state.investmentLedger === undefined || isInvestmentLedger(state.investmentLedger)) &&
     (state.accounts === undefined ||
@@ -136,7 +135,11 @@ export function isFinanceState(value: unknown): value is FinanceState {
       ...(state.deletedTransactions ?? []).map((e) => e.transaction.categoryId),
       ...state.rules.map((r) => r.categoryId),
       ...state.allocations.flatMap((a) => a.categoryIds),
-    ].every((id) => !id.startsWith("custom-") || state.categories?.some((c) => c.id === id))
+    ].every(
+      (id) =>
+        !id.startsWith("custom-") ||
+        categoryCatalog(state).some((c) => c.id === resolveCategoryId(id, state)),
+    )
   );
 }
 

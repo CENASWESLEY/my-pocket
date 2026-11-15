@@ -139,7 +139,12 @@ test("backup validation rejects corrupted category definitions and dangling cust
   }
   assert.equal(isCategoryCatalog([category, { ...category }]), false);
   assert.throws(() => saveCategory(state, { ...category, id: "custom-another" }));
-  assert.throws(() => saveCategory(state, { ...category, kind: "income" }));
+  assert.equal(
+    saveCategory(state, { ...category, kind: "income" }).categories?.find(
+      (c) => c.id === category.id,
+    )?.kind,
+    "income",
+  );
   assert.equal(
     isFinanceState({
       ...createEmptyState(),
@@ -148,7 +153,7 @@ test("backup validation rejects corrupted category definitions and dangling cust
     false,
   );
   assert.equal(
-    isFinanceState({ ...state, categories: [{ ...getCategory("salary"), kind: "expense" }] }),
+    isFinanceState({ ...state, categories: [{ ...getCategory("salary"), kind: "invalid" }] }),
     false,
   );
 });

@@ -3,18 +3,8 @@ import { uiLocale } from "@/lib/i18n";
 import type { Category, DailyBalance, FinanceState, Period, Summary, Transaction } from "../types";
 import { DEFAULT_CATEGORIES, getCategory } from "../config";
 
-/** Preserve bank cash movement even when its purpose is unknown or an internal transfer. */
-export function cashDelta(item: Transaction): number {
-  if (item.bank || item.direction)
-    return (item.direction === "in" || (item.bank?.credit ?? 0) > 0 ? 1 : -1) * item.amount;
-  if (item.kind === "transfer") return 0;
-  return item.kind === "income" ? item.amount : -item.amount;
-}
-
-/** Owner-level cash flow excludes transfers; statement balances keep the original bank movement. */
-export function externalCashDelta(item: Transaction): number {
-  return item.kind === "transfer" ? 0 : cashDelta(item);
-}
+import { cashDelta, externalCashDelta } from "./cash-movement";
+export { cashDelta, externalCashDelta } from "./cash-movement";
 
 export function externalCashflow(transactions: Transaction[]) {
   return transactions.reduce(

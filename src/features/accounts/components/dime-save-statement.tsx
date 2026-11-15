@@ -89,6 +89,7 @@ export function DimeSaveStatement({
         ? {
             ...createEmptyState(),
             categories: state.categories,
+            deletedCategories: state.deletedCategories,
             investmentLedger: state.investmentLedger,
           }
         : state;

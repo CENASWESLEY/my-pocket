@@ -1008,5 +1008,20 @@
   "ครอบครัว": "Family",
   "งาน": "Work",
   "โอนเงิน": "Transfer",
-  "ท่องเที่ยว": "Travel"
+  "ท่องเที่ยว": "Travel",
+  "หมวดหมู่ที่ลบ": "Deleted categories",
+  "กู้คืนหมวดหมู่": "Restore category",
+  "กู้คืนหมวดหมู่ได้ รายการที่ย้ายไปแล้วจะคงหมวดปลายทาง": "Restore the category definition. Entries already moved stay in their destination category.",
+  "กู้คืนไม่ได้ เนื่องจากชื่อซ้ำกับหมวดหมู่ที่ใช้อยู่": "Cannot restore: another active category already uses this name.",
+  "ประเภทนี้ขัดกับทิศทางเงินหรือรายการโอนภายในที่มีอยู่": "This type conflicts with existing cash directions or internal transfers.",
+  "ลบหมวดหมู่": "Delete category",
+  "รายการและกฎที่ใช้หมวดนี้จะย้ายไปหมวดที่เลือก โดยคงจำนวนเงิน วันที่ และข้อมูลต้นฉบับ": "Entries and rules will move to the selected category. Amounts, dates and source records are preserved.",
+  "ย้ายไปหมวดหมู่": "Move to category",
+  "หมวดหมู่ปลายทาง": "Destination category",
+  "กรุณาสร้างหมวดปลายทางที่รองรับประเภทและทิศทางของรายการก่อน": "Create a destination category compatible with these entries first.",
+  "กลับไปแก้ไข": "Back to editing",
+  "ยืนยันลบหมวดหมู่": "Confirm category deletion",
+  "การเปลี่ยนประเภทจะอัปเดตรายการและกฎที่ใช้หมวดนี้ โดยคงจำนวนเงินและทิศทางเดิม ประเภทที่ขัดกับรายการเดิมเลือกไม่ได้": "Changing type updates entries and rules in this category while preserving amounts and cash directions. Incompatible types are unavailable.",
+  "หมวดสำรองนี้ใช้กับรายการที่ยังไม่จัดหมวด จึงลบไม่ได้": "This fallback category is required for uncategorized entries and cannot be deleted.",
+  "หมวดที่จำไว้ไม่ตรงกับทิศทางเงิน กรุณาตรวจสอบ": "The remembered category conflicts with the cash direction. Please review."
 }

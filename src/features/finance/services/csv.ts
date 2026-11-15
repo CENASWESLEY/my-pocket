@@ -1,6 +1,14 @@
 import { ACCOUNT_ID, DEFAULT_CATEGORIES } from "../config";
+import { resolveCategoryId } from "./categories";
 import { parseBaht } from "@/lib/format";
-import type { Category, CategoryRule, ImportResult, Transaction, TransactionKind } from "../types";
+import type {
+  Category,
+  CategoryRule,
+  FinanceState,
+  ImportResult,
+  Transaction,
+  TransactionKind,
+} from "../types";
 
 /** Parse RFC-4180-style CSV, including quotes, embedded newlines, and UTF-8 BOM. */
 export function parseCsvRows(text: string): string[][] {
@@ -53,6 +61,7 @@ export function importCsv(
   existing: Transaction[],
   rules: CategoryRule[] = [],
   categories: readonly Category[] = DEFAULT_CATEGORIES,
+  deletedCategories: FinanceState["deletedCategories"] = [],
 ): ImportResult {
   const rows = parseCsvRows(text);
   if (rows.length < 2) throw new Error("ไฟล์ต้องมีหัวตารางและอย่างน้อยหนึ่งรายการ");
@@ -95,18 +104,20 @@ export function importCsv(
       (item) =>
         description.toLocaleLowerCase("th-TH") === item.description.toLocaleLowerCase("th-TH"),
     );
-    const requestedCategory = get("category");
-    const categoryId =
+    const requestedCategory = resolveCategoryId(get("category"), { deletedCategories });
+    const categoryId = resolveCategoryId(
       rule?.categoryId ??
-      (categories.some((item) => item.id === requestedCategory)
-        ? requestedCategory
-        : kind === "income"
-          ? "other-income"
-          : kind === "investment"
-            ? "investment"
-            : kind === "transfer"
-              ? "transfer"
-              : "uncategorized");
+        (categories.some((item) => item.id === requestedCategory)
+          ? requestedCategory
+          : kind === "income"
+            ? "other-income"
+            : kind === "investment"
+              ? "investment"
+              : kind === "transfer"
+                ? "transfer"
+                : "uncategorized"),
+      { deletedCategories },
+    );
     result.transactions.push({
       id: `csv-${index}-${date}-${occurrence}`,
       date,
@@ -115,7 +126,11 @@ export function importCsv(
       kind: rule?.kind ?? kind,
       direction: ["in", "out"].includes(get("direction"))
         ? (get("direction") as "in" | "out")
-        : undefined,
+        : kind === "transfer"
+          ? undefined
+          : kind === "income"
+            ? "in"
+            : "out",
       categoryId,
       note: get("note"),
       reviewed: !!rule || categoryId !== "uncategorized",

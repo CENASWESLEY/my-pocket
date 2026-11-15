@@ -280,6 +280,16 @@ button.row-edit:hover strong {
 .category-settings-search {
   margin-bottom: 20px;
 }
+.category-deleted {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.category-deleted > summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 13px;
+}
 .category-settings-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

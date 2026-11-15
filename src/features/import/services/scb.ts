@@ -1,3 +1,9 @@
+import {
+  categoryCatalog,
+  resolveCategoryId,
+  canUseCategoryKind,
+} from "@/features/finance/services/categories";
+import { getCategory } from "@/features/finance/config";
 import { parseBaht } from "@/lib/format";
 import type { FinanceState, StatementRecord, Transaction } from "@/features/finance/types";
 
@@ -262,12 +268,13 @@ export function parseScbPages(
 /** Reclassify unreviewed SCB records only; manual decisions and source evidence stay intact. */
 export function applyScbCategories(state: FinanceState): FinanceState {
   let changed = false;
+  const catalog = categoryCatalog(state);
   const transactions = state.transactions.map((item) => {
     if (item.source !== "scb" || item.reviewed || item.updatedAt) return item;
     const rule = state.rules.find(
       (rule) => rule.description.toLowerCase() === item.description.toLowerCase(),
     );
-    const proposed = rule
+    const suggested = rule
       ? {
           kind: rule.kind,
           categoryId: rule.categoryId,
@@ -275,6 +282,17 @@ export function applyScbCategories(state: FinanceState): FinanceState {
           reviewed: true,
         }
       : suggestScbCategory(item.description, item.note, item.direction === "in", item.amount);
+    const category = getCategory(resolveCategoryId(suggested.categoryId, state), catalog);
+    const kind = rule?.kind ?? category.kind;
+    const compatible = canUseCategoryKind([item], kind);
+    const proposed = {
+      ...suggested,
+      categoryId: compatible ? category.id : "uncategorized",
+      kind: compatible ? kind : ("unclassified" as const),
+      ...(!compatible
+        ? { reviewed: false, classificationReason: "หมวดที่จำไว้ไม่ตรงกับทิศทางเงิน กรุณาตรวจสอบ" }
+        : {}),
+    };
     if (Object.entries(proposed).every(([key, value]) => item[key as keyof Transaction] === value))
       return item;
     changed = true;
