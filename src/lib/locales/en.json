@@ -943,5 +943,21 @@
   "ยืนยันบันทึกบัญชี Dime": "Confirm Dime account import",
   "Statement · รายการซื้อขายหุ้น": "Statement · Stock trading transactions",
   "ปีของรายการ Dime Save": "Dime Save statement year",
-  "บัญชีที่ยังไม่มียอดไม่รวมอยู่ในยอดสรุปนี้": "Accounts with unknown balances are excluded from this total"
+  "บัญชีที่ยังไม่มียอดไม่รวมอยู่ในยอดสรุปนี้": "Accounts with unknown balances are excluded from this total",
+  "เลือกหลายรายการ": "Select multiple entries",
+  "เสร็จสิ้นการเลือก": "Done selecting",
+  "เลือกทั้งหมดในช่วงนี้": "Select all in this period",
+  "เลือกทั้งหมดในหมวดนี้": "Select all in this group",
+  "เลือกรายการ": "Select entry",
+  "เลือกแล้ว": "Selected",
+  "เปลี่ยนเป็นหมวด": "Move to category",
+  "เลือกหมวดหมู่": "Choose category",
+  "หมวดหมู่สำหรับรายการที่เลือก": "Category for selected entries",
+  "บันทึกหมวดที่เลือก": "Apply category",
+  "ล้างการเลือก": "Clear selection",
+  "จัดหมวดหมู่แล้ว": "Category updated",
+  "จัดหมวดหมู่ด้วยตนเองแบบหลายรายการ": "Manually categorized in bulk",
+  "จัดหมวดหมู่หลายรายการและอัปเดตยอดรวมแล้ว": "Categories and totals updated",
+  "บันทึกไม่สำเร็จ รายการที่เลือกยังอยู่ กรุณาลองอีกครั้ง": "Could not save. Your selection is retained; please try again.",
+  "เปลี่ยนเฉพาะรายการในช่วงที่แสดง ประเภทปรับตามหมวด โดยคงยอดเงินและทิศทางเดิม": "Only entries in the displayed period are changed. Type follows the category; amounts and money direction stay unchanged."
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add bulk categorization in Analytics with per-entry, per-group and displayed-period selection. Commit one validated update, preserve original cash movements and source evidence, and refresh category totals immediately.
+
 - Use a shared Calendar/row statement layout grouped by month and full calendar date across Dime Save, broker transfers, stock cash movements, manual account entries and stock trading history. Hide the PDF evidence column without discarding source records, and use one divider between investment calculation settings and supplemental THB display.
 
 - Separate Accounts into SCB, Dime Save, Dime USD cash and Dime asset value, preserving legacy combined Dime snapshots without counting them again. Support dated THB estimates and manual entries independently of native USD trade accounting.

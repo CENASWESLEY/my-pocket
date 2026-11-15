@@ -1,4 +1,8 @@
+"use client";
+import { useState } from "react";
 import { tr, yearOffset } from "@/lib/i18n";
+import { CATEGORIES } from "@/features/finance/config";
+import { canCategorizeTogether } from "@/features/finance/services/bulk-category";
 import { Icon } from "@/components/ui/icon";
 import {
   categoryTotals,
@@ -21,6 +25,7 @@ export function AnalyticsWorkspace({
   onMonthSelect,
   onYearSelect,
   onEdit,
+  onBulkCategorize,
 }: {
   transactions: Transaction[];
   allTransactions: Transaction[];
@@ -30,7 +35,26 @@ export function AnalyticsWorkspace({
   onMonthSelect: (month: string) => void;
   onYearSelect: (year: string) => void;
   onEdit: (transaction: Transaction) => void;
+  onBulkCategorize: (ids: string[], categoryId: string) => boolean;
 }) {
+  const [bulk, setBulk] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [targetCategory, setTargetCategory] = useState("");
+  const [bulkMessage, setBulkMessage] = useState("");
+  const eligible = transactions.filter((t) => externalCashDelta(t) !== 0);
+  const selectedRecords = eligible.filter((t) => selected.has(t.id));
+  const selectedIds = new Set(selectedRecords.map((t) => t.id));
+  function toggleGroup(records: Transaction[]) {
+    setBulkMessage("");
+    setSelected((current) => {
+      const next = new Set(current);
+      const all = records.every((t) => current.has(t.id));
+      records.forEach((t) => (all ? next.delete(t.id) : next.add(t.id)));
+      return next;
+    });
+  }
+  const selection = bulk ? { selectedIds, toggleGroup } : undefined;
+  const recordProps = { hidden, onEdit, selection };
   const categories = categoryTotals(transactions),
     summary = summarize(transactions);
   const flows = externalCashflow(transactions);
@@ -133,7 +157,100 @@ export function AnalyticsWorkspace({
                 {tr("\u00B7 กดหมวดเพื่อเปิด / ปิดรายการ")}
               </p>
             </div>
+            <button
+              className="button secondary"
+              aria-pressed={bulk}
+              onClick={() => {
+                setBulk(!bulk);
+                setSelected(new Set());
+                setBulkMessage("");
+              }}
+            >
+              {tr(bulk ? "เสร็จสิ้นการเลือก" : "เลือกหลายรายการ")}
+            </button>
           </div>
+          {bulk && (
+            <form
+              className="analytics-bulk-toolbar"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!canCategorizeTogether(selectedRecords, targetCategory)) return;
+                if (onBulkCategorize([...selectedIds], targetCategory)) {
+                  setSelected(new Set());
+                  setBulkMessage(
+                    tr("จัดหมวดหมู่แล้ว") + " · " + selectedRecords.length + " " + tr("รายการ"),
+                  );
+                } else setBulkMessage(tr("บันทึกไม่สำเร็จ รายการที่เลือกยังอยู่ กรุณาลองอีกครั้ง"));
+              }}
+            >
+              <label className="analytics-select-all">
+                <input
+                  type="checkbox"
+                  checked={eligible.length > 0 && selectedIds.size === eligible.length}
+                  ref={(el) => {
+                    if (el)
+                      el.indeterminate = selectedIds.size > 0 && selectedIds.size < eligible.length;
+                  }}
+                  disabled={!eligible.length}
+                  onChange={() => toggleGroup(eligible)}
+                />
+                {tr("เลือกทั้งหมดในช่วงนี้")}
+              </label>
+              <span aria-live="polite">
+                {tr("เลือกแล้ว")} {selectedIds.size} {tr("รายการ")}
+              </span>
+              <label className="analytics-category-target">
+                {tr("เปลี่ยนเป็นหมวด")}
+                <select
+                  aria-label={tr("หมวดหมู่สำหรับรายการที่เลือก")}
+                  value={targetCategory}
+                  onChange={(e) => {
+                    setTargetCategory(e.target.value);
+                    setBulkMessage("");
+                  }}
+                >
+                  <option value="">{tr("เลือกหมวดหมู่")}</option>
+                  {CATEGORIES.map((c) => (
+                    <option
+                      key={c.id}
+                      value={c.id}
+                      disabled={
+                        selectedRecords.length > 0 && !canCategorizeTogether(selectedRecords, c.id)
+                      }
+                    >
+                      {tr(c.label)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                className="button primary"
+                disabled={!canCategorizeTogether(selectedRecords, targetCategory)}
+              >
+                {tr("บันทึกหมวดที่เลือก")}
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                disabled={!selectedIds.size}
+                onClick={() => {
+                  setSelected(new Set());
+                  setBulkMessage("");
+                }}
+              >
+                {tr("ล้างการเลือก")}
+              </button>
+              <small>
+                {tr("เปลี่ยนเฉพาะรายการในช่วงที่แสดง ประเภทปรับตามหมวด โดยคงยอดเงินและทิศทางเดิม")}
+              </small>
+            </form>
+          )}
+          {bulkMessage && (
+            <p role="status" className="source-note">
+              {bulkMessage}
+            </p>
+          )}
           {tr(
             categories.length ? (
               <>
@@ -167,8 +284,7 @@ export function AnalyticsWorkspace({
                           transactions={transactions.filter(
                             (t) => t.kind === "expense" && t.categoryId === item.id,
                           )}
-                          hidden={hidden}
-                          onEdit={onEdit}
+                          {...recordProps}
                         />
                       </details>
                     )),
@@ -212,7 +328,7 @@ export function AnalyticsWorkspace({
                   <strong className="positive">{money(group.total, hidden, true)}</strong>
                   <Icon name="down" size={18} />
                 </summary>
-                <AnalyticsRecords transactions={group.records} hidden={hidden} onEdit={onEdit} />
+                <AnalyticsRecords transactions={group.records} {...recordProps} />
               </details>
             ))}
           </div>
@@ -231,8 +347,7 @@ export function AnalyticsWorkspace({
               transactions={transactions.filter(
                 (t) => externalCashDelta(t) < 0 && t.kind !== "expense",
               )}
-              hidden={hidden}
-              onEdit={onEdit}
+              {...recordProps}
             />
           </details>
         </section>
@@ -253,13 +368,29 @@ function AnalyticsRecords({
   transactions,
   hidden,
   onEdit,
+  selection,
 }: {
   transactions: Transaction[];
   hidden: boolean;
   onEdit: (t: Transaction) => void;
+  selection?: { selectedIds: Set<string>; toggleGroup: (records: Transaction[]) => void };
 }) {
+  const selectedCount = transactions.filter((t) => selection?.selectedIds.has(t.id)).length;
   return (
     <div className="analytics-records">
+      {selection && transactions.length > 0 && (
+        <label className="analytics-select-group">
+          <input
+            type="checkbox"
+            checked={selectedCount === transactions.length}
+            ref={(el) => {
+              if (el) el.indeterminate = selectedCount > 0 && selectedCount < transactions.length;
+            }}
+            onChange={() => selection.toggleGroup(transactions)}
+          />
+          {tr("เลือกทั้งหมดในหมวดนี้")} · {selectedCount}/{transactions.length}
+        </label>
+      )}
       {tr(
         [...transactions]
           .sort(
@@ -268,24 +399,44 @@ function AnalyticsRecords({
               (b.bank?.time || "").localeCompare(a.bank?.time || ""),
           )
           .map((t) => (
-            <button key={t.id} onClick={() => onEdit(t)}>
-              <span>
-                <strong>{t.source === "demo" ? tr(t.description) : t.description}</strong>
-                <small>
-                  {tr(shortDate(t.date))} {tr(Number(t.date.slice(0, 4)) + yearOffset())}{" "}
-                  {tr(t.bank?.time || "")}
-                </small>
-                {tr(t.note && <small>{t.note}</small>)}
-                <small>
-                  {tr(t.bank ? tr(`${t.bank.fileName} · หน้า ${t.bank.page}`) : tr("บันทึกในระบบ"))}
-                </small>
-              </span>
-              <span className={externalCashDelta(t) < 0 ? "negative" : "positive"}>
-                {tr(externalCashDelta(t) < 0 ? "−" : "+")}
-                {tr(money(t.amount, hidden, true))}
-                <Icon name="edit" size={15} />
-              </span>
-            </button>
+            <div
+              key={t.id}
+              className={`analytics-record-row ${selection?.selectedIds.has(t.id) ? "is-selected" : ""}`}
+            >
+              {selection && (
+                <label className="analytics-record-check">
+                  <input
+                    type="checkbox"
+                    aria-label={tr("เลือกรายการ") + " " + t.description + " " + shortDate(t.date)}
+                    checked={selection.selectedIds.has(t.id)}
+                    onChange={() => selection.toggleGroup([t])}
+                  />
+                </label>
+              )}
+              <button
+                onClick={() => (selection ? selection.toggleGroup([t]) : onEdit(t))}
+                aria-pressed={selection ? selection.selectedIds.has(t.id) : undefined}
+              >
+                <span>
+                  <strong>{t.source === "demo" ? tr(t.description) : t.description}</strong>
+                  <small>
+                    {tr(shortDate(t.date))} {tr(Number(t.date.slice(0, 4)) + yearOffset())}{" "}
+                    {tr(t.bank?.time || "")}
+                  </small>
+                  {tr(t.note && <small>{t.note}</small>)}
+                  <small>
+                    {tr(
+                      t.bank ? tr(`${t.bank.fileName} · หน้า ${t.bank.page}`) : tr("บันทึกในระบบ"),
+                    )}
+                  </small>
+                </span>
+                <span className={externalCashDelta(t) < 0 ? "negative" : "positive"}>
+                  {tr(externalCashDelta(t) < 0 ? "−" : "+")}
+                  {tr(money(t.amount, hidden, true))}
+                  {!selection && <Icon name="edit" size={15} />}
+                </span>
+              </button>
+            </div>
           )),
       )}
       {tr(!transactions.length && <p className="source-note">{tr("ไม่มีรายการในช่วงที่เลือก")}</p>)}

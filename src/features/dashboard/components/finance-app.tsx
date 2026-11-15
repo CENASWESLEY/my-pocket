@@ -22,6 +22,7 @@ import type {
 import { money, monthLabel } from "@/lib/format";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { TransactionEditor } from "@/features/transactions/components/transaction-editor";
+import { categorizeTransactions } from "@/features/finance/services/bulk-category";
 import { AllocationPanel } from "@/features/budget/components/allocation-panel";
 import { BudgetEditor } from "@/features/budget/components/budget-editor";
 import { GoalsWorkspace } from "@/features/goals/components/goals-workspace";
@@ -738,6 +739,26 @@ export function FinanceApp() {
                 {tr(
                   section === "analytics" && (
                     <AnalyticsWorkspace
+                      key={`${period.mode}:${period.month}`}
+                      onBulkCategorize={(ids, categoryId) => {
+                        const scopedIds = new Set(transactions.map((t) => t.id));
+                        if (!ids.every((id) => scopedIds.has(id))) return false;
+                        try {
+                          return commit(
+                            {
+                              ...state,
+                              transactions: categorizeTransactions(
+                                state.transactions,
+                                ids,
+                                categoryId,
+                              ),
+                            },
+                            tr("จัดหมวดหมู่หลายรายการและอัปเดตยอดรวมแล้ว"),
+                          );
+                        } catch {
+                          return false;
+                        }
+                      }}
                       period={period}
                       onMonthSelect={(month) => setPeriod({ mode: "month", month })}
                       onYearSelect={(year) =>

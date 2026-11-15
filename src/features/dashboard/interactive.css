@@ -135,22 +135,90 @@
 .analytics-records {
   padding: 0 18px;
 }
-.analytics-records > button {
+.analytics-bulk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  position: sticky;
+  top: 88px;
+  z-index: 3;
+  padding: 16px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12px;
+}
+.analytics-bulk-toolbar > small {
+  flex-basis: 100%;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.analytics-select-all,
+.analytics-select-group,
+.analytics-category-target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 12px;
+}
+.analytics-select-group {
+  padding-block: 10px;
+}
+.analytics-record-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 54px;
+}
+.analytics-record-check input,
+.analytics-select-all input,
+.analytics-select-group input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .analytics-bulk-toolbar {
+    position: static;
+  }
+  .analytics-category-target {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .analytics-category-target select {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+.analytics-record-row {
+  display: flex;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+}
+.analytics-record-row:last-child {
+  border-bottom: 0;
+}
+.analytics-record-row.is-selected {
+  background: var(--surface-soft);
+}
+.analytics-record-row > button {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 22px;
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--line);
   background: transparent;
   padding: 18px 0;
   text-align: left;
 }
-.analytics-records > button:last-child {
-  border-bottom: 0;
-}
-.analytics-records > button > span:first-child {
+.analytics-record-row > button > span:first-child {
   flex: 1;
   min-width: 0;
 }
@@ -166,7 +234,7 @@
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
-.analytics-records > button > span:last-child {
+.analytics-record-row > button > span:last-child {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -301,14 +369,14 @@
   .analytics-records {
     padding: 0 12px;
   }
-  .analytics-records > button {
+  .analytics-record-row > button {
     gap: 10px;
     flex-wrap: wrap;
   }
-  .analytics-records > button > span:first-child {
+  .analytics-record-row > button > span:first-child {
     flex-basis: 100%;
   }
-  .analytics-records > button > span:last-child {
+  .analytics-record-row > button > span:last-child {
     margin-left: auto;
   }
   .transaction-table .transaction-month-heading {
