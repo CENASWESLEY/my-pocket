@@ -181,6 +181,7 @@ export function DatedStatement({
                   <th
                     scope="col"
                     key={column.key}
+                    data-column={column.key}
                     className={column.numeric ? "align-right" : undefined}
                   >
                     {tr(column.label)}
@@ -205,6 +206,7 @@ export function DatedStatement({
                       {columns.map((column, i) => (
                         <td
                           key={column.key}
+                          data-column={column.key}
                           className={column.numeric ? "align-right row-money" : undefined}
                         >
                           {(column.primary || (i === 0 && !columns.some((c) => c.primary))) &&
