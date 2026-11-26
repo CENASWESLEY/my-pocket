@@ -1,4 +1,4 @@
-import { DEFAULT_CATEGORIES } from "../config";
+import { DEFAULT_CATEGORIES, getCategory } from "../config";
 import type { Category, FinanceState, Transaction, TransactionKind } from "../types";
 import { getLanguage, tr } from "@/lib/i18n";
 import { cashDelta } from "./cash-movement";
@@ -29,10 +29,32 @@ export function categoryCatalog(
 ): Category[] {
   const stored = new Map((state.categories ?? []).map((c) => [c.id, c]));
   const deleted = new Set((state.deletedCategories ?? []).map((entry) => entry.category.id));
-  return [
+  const catalog = [
     ...DEFAULT_CATEGORIES.map((c) => stored.get(c.id) ?? c),
     ...(state.categories ?? []).filter((c) => !DEFAULT_CATEGORIES.some((d) => d.id === c.id)),
   ].filter((c) => !deleted.has(c.id));
+  return catalog
+    .filter((c) => !c.parentId || catalog.some((p) => p.id === c.parentId && !p.parentId))
+    .map((c) => (c.parentId ? { ...c, kind: catalog.find((p) => p.id === c.parentId)!.kind } : c));
+}
+
+export function rootCategory(id: string, categories: readonly Category[]): Category {
+  const category = getCategory(id, categories);
+  return category.parentId
+    ? (categories.find((c) => c.id === category.parentId) ?? category)
+    : category;
+}
+export function isInCategory(
+  actualId: string,
+  categoryId: string,
+  categories: readonly Category[],
+): boolean {
+  const category = getCategory(actualId, categories);
+  return category.id === categoryId || category.parentId === categoryId;
+}
+export function categoryPath(category: Category, categories: readonly Category[]): string {
+  const parent = categories.find((c) => c.id === category.parentId);
+  return parent ? categoryLabel(parent) + " · " + categoryLabel(category) : categoryLabel(category);
 }
 
 export function categoryLabel(category: Category): string {
@@ -42,7 +64,7 @@ export function categoryLabel(category: Category): string {
 }
 
 /** Validate user data, including safe style values, stable system meanings and unique names. */
-export function isCategoryCatalog(value: unknown): value is Category[] {
+export function isCategoryCatalog(value: unknown, complete = false): value is Category[] {
   if (!Array.isArray(value) || value.length > 200) return false;
   const kinds = ["income", "expense", "investment", "transfer", "unclassified"];
   return (
@@ -63,11 +85,19 @@ export function isCategoryCatalog(value: unknown): value is Category[] {
         typeof c.color === "string" &&
         /^#[0-9a-f]{6}$/i.test(c.color) &&
         CATEGORY_ICONS.some((icon) => icon.id === c.icon) &&
-        kinds.includes(c.kind)
+        kinds.includes(c.kind) &&
+        (c.parentId === undefined || (typeof c.parentId === "string" && c.parentId !== c.id))
       );
     }) &&
     new Set(value.map((c) => c.id)).size === value.length &&
-    new Set(value.map((c) => c.label.toLocaleLowerCase())).size === value.length
+    new Set(value.map((c) => `${c.parentId ?? ""}:${c.label.toLocaleLowerCase()}`)).size ===
+      value.length &&
+    value.every(
+      (c) =>
+        !c.parentId ||
+        (!complete && !value.some((p) => p.id === c.parentId)) ||
+        value.some((p) => p.id === c.parentId && !p.parentId && p.kind === c.kind),
+    )
   );
 }
 
@@ -75,7 +105,7 @@ export function categoryRecords(state: FinanceState, id: string): Transaction[] 
   return [
     ...state.transactions,
     ...(state.deletedTransactions ?? []).map((e) => e.transaction),
-  ].filter((t) => t.categoryId === id);
+  ].filter((t) => isInCategory(t.categoryId, id, categoryCatalog(state)));
 }
 
 /** A purpose edit must not turn a debit into income or reclassify known owned transfers. */
@@ -104,20 +134,33 @@ function reclassify(t: Transaction, category: Category): Transaction {
 function moveReferences(state: FinanceState, id: string, target: Category): FinanceState {
   if (!canUseCategoryKind(categoryRecords(state, id), target.kind))
     throw new Error("Category direction conflict");
+  const catalog = categoryCatalog(state);
+  const matches = (categoryId: string) => isInCategory(categoryId, id, catalog);
+  const destination = (categoryId: string) =>
+    target.id === id ? { ...catalog.find((c) => c.id === categoryId)!, kind: target.kind } : target;
   return {
     ...state,
-    transactions: state.transactions.map((t) => (t.categoryId === id ? reclassify(t, target) : t)),
+    transactions: state.transactions.map((t) =>
+      matches(t.categoryId) ? reclassify(t, destination(t.categoryId)) : t,
+    ),
     deletedTransactions: state.deletedTransactions?.map((e) =>
-      e.transaction.categoryId === id
-        ? { ...e, transaction: reclassify(e.transaction, target) }
+      matches(e.transaction.categoryId)
+        ? { ...e, transaction: reclassify(e.transaction, destination(e.transaction.categoryId)) }
         : e,
     ),
     rules: state.rules.map((r) =>
-      r.categoryId === id ? { ...r, categoryId: target.id, kind: target.kind } : r,
+      matches(r.categoryId)
+        ? { ...r, categoryId: destination(r.categoryId).id, kind: target.kind }
+        : r,
     ),
     allocations: state.allocations.map((a) =>
-      a.categoryIds.includes(id)
-        ? { ...a, categoryIds: [...new Set(a.categoryIds.map((c) => (c === id ? target.id : c)))] }
+      a.categoryIds.some(matches)
+        ? {
+            ...a,
+            categoryIds: [
+              ...new Set(a.categoryIds.map((c) => (matches(c) ? destination(c).id : c))),
+            ],
+          }
         : a,
     ),
   };
@@ -127,12 +170,25 @@ function moveReferences(state: FinanceState, id: string, target: Category): Fina
 export function saveCategory(state: FinanceState, category: Category): FinanceState {
   const current = categoryCatalog(state);
   const existing = current.find((c) => c.id === category.id);
+  if (category.parentId) {
+    if (category.id === "uncategorized") throw new Error("Invalid category parent");
+    const parent = current.find((c) => c.id === category.parentId && !c.parentId);
+    if (!parent || parent.id === category.id || current.some((c) => c.parentId === category.id))
+      throw new Error("Invalid category parent");
+    category = { ...category, kind: parent.kind };
+  }
   if (state.deletedCategories?.some((e) => e.category.id === category.id))
     throw new Error("Category is deleted");
   const categories = existing
-    ? current.map((c) => (c.id === category.id ? category : c))
+    ? current.map((c) =>
+        c.id === category.id
+          ? category
+          : c.parentId === category.id
+            ? { ...c, kind: category.kind }
+            : c,
+      )
     : [...current, category];
-  if (!isCategoryCatalog(categories)) throw new Error("Invalid or duplicate category");
+  if (!isCategoryCatalog(categories, true)) throw new Error("Invalid or duplicate category");
   const next =
     existing && existing.kind !== category.kind
       ? moveReferences(state, category.id, category)
@@ -151,15 +207,24 @@ export function deleteCategory(
     target = catalog.find((c) => c.id === replacementId);
   if (!category || !target || id === replacementId || id === "uncategorized")
     throw new Error("Invalid category deletion");
+  const removed = catalog.filter((c) => isInCategory(c.id, id, catalog));
+  if (removed.some((c) => c.id === target.id)) throw new Error("Invalid category deletion");
+  const removedIds = new Set(removed.map((c) => c.id));
+  const deletedAt = new Date().toISOString();
   const next = moveReferences(state, id, target);
   return {
     ...next,
-    categories: catalog.filter((c) => c.id !== id),
+    categories: catalog.filter((c) => !removedIds.has(c.id)),
     deletedCategories: [
       ...(state.deletedCategories ?? []).map((e) =>
-        e.replacementId === id ? { ...e, replacementId } : e,
+        removedIds.has(e.replacementId) ? { ...e, replacementId } : e,
       ),
-      { category, replacementId, deletedAt: new Date().toISOString() },
+      ...removed.map((c) => ({
+        category: c,
+        replacementId,
+        deletedAt,
+        ...(c.id !== id ? { cascadeRootId: id } : {}),
+      })),
     ],
   };
 }
@@ -167,12 +232,18 @@ export function deleteCategory(
 export function restoreCategory(state: FinanceState, id: string): FinanceState {
   const entry = state.deletedCategories?.find((e) => e.category.id === id);
   if (!entry) throw new Error("Category not found");
-  const categories = [...categoryCatalog(state), entry.category];
-  if (!isCategoryCatalog(categories)) throw new Error("Invalid or duplicate category");
+  const catalog = categoryCatalog(state);
+  if (entry.category.parentId && !catalog.some((c) => c.id === entry.category.parentId))
+    throw new Error("Parent category is deleted");
+  const entries = state.deletedCategories!.filter(
+    (e) => e.category.id === id || e.cascadeRootId === id,
+  );
+  const categories = [...catalog, ...entries.map((e) => e.category)];
+  if (!isCategoryCatalog(categories, true)) throw new Error("Invalid or duplicate category");
   return {
     ...state,
     categories,
-    deletedCategories: state.deletedCategories!.filter((e) => e.category.id !== id),
+    deletedCategories: state.deletedCategories!.filter((e) => !entries.includes(e)),
   };
 }
 
@@ -239,6 +310,7 @@ export function isCategoryState(
           e.category.id !== "uncategorized" &&
           typeof e.replacementId === "string" &&
           typeof e.deletedAt === "string" &&
+          (e.cascadeRootId === undefined || typeof e.cascadeRootId === "string") &&
           Number.isFinite(Date.parse(e.deletedAt)),
       ))
   )
@@ -251,7 +323,26 @@ export function isCategoryState(
     return false;
   const catalog = categoryCatalog(state);
   return (
-    isCategoryCatalog(catalog) &&
+    isCategoryCatalog(catalog, true) &&
+    (state.categories ?? []).every(
+      (c) => !c.parentId || catalog.some((p) => p.id === c.parentId),
+    ) &&
     deleted.every((e) => catalog.some((c) => c.id === e.replacementId))
   );
+}
+
+/** One-time opt-in taxonomy migration. Reuses the normal move operation and never invents purchases. */
+export function migrateCategoryHierarchy(state: FinanceState): FinanceState {
+  if (state.categoryHierarchyVersion === 1) return state;
+  const catalog = categoryCatalog(state);
+  const health = catalog.find((c) => c.id === "health" && !c.parentId);
+  const target = catalog.find((c) => c.id === "shopping-health");
+  const next =
+    health &&
+    target &&
+    health.kind === target.kind &&
+    canUseCategoryKind(categoryRecords(state, health.id), target.kind)
+      ? deleteCategory(state, health.id, target.id)
+      : { ...state, categories: catalog };
+  return { ...next, categoryHierarchyVersion: 1 };
 }

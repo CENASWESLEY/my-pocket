@@ -1,4 +1,4 @@
-import { categoryLabel } from "./categories";
+import { categoryLabel, rootCategory } from "./categories";
 import { uiLocale } from "@/lib/i18n";
 import type { Category, DailyBalance, FinanceState, Period, Summary, Transaction } from "../types";
 import { DEFAULT_CATEGORIES, getCategory } from "../config";
@@ -124,8 +124,10 @@ export function categoryTotals(
 ) {
   const totals = new Map<string, number>();
   for (const item of transactions)
-    if (item.kind === "expense")
-      totals.set(item.categoryId, (totals.get(item.categoryId) ?? 0) + item.amount);
+    if (item.kind === "expense") {
+      const id = rootCategory(item.categoryId, categories).id;
+      totals.set(id, (totals.get(id) ?? 0) + item.amount);
+    }
   return [...totals]
     .map(([id, amount]) => {
       const category = getCategory(id, categories);
@@ -188,7 +190,7 @@ export function inflowBreakdown(
   for (const item of transactions) {
     const incoming = externalCashDelta(item);
     if (incoming <= 0) continue;
-    const category = getCategory(item.categoryId, categories);
+    const category = rootCategory(item.categoryId, categories);
     let group = groups.get(category.id);
     if (!group) {
       group = { ...category, label: categoryLabel(category), records: [], total: 0 };

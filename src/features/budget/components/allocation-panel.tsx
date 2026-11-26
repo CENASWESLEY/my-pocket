@@ -1,3 +1,5 @@
+import { useCategories } from "@/features/finance/components/category-provider";
+import { isInCategory } from "@/features/finance/services/categories";
 import { tr } from "@/lib/i18n";
 import { Icon } from "@/components/ui/icon";
 import { allocateSalary } from "@/features/finance/services/calculations";
@@ -17,6 +19,7 @@ export function AllocationPanel({
   onEdit: () => void;
   detailed?: boolean;
 }) {
+  const catalog = useCategories();
   const targets = allocateSalary(
     state.salary,
     state.allocations.map((item) => item.percent),
@@ -74,8 +77,9 @@ export function AllocationPanel({
             const actual = transactions
               .filter(
                 (transaction) =>
-                  item.categoryIds.includes(transaction.categoryId) &&
-                  transaction.kind !== "income",
+                  item.categoryIds.some((id) =>
+                    isInCategory(transaction.categoryId, id, catalog),
+                  ) && transaction.kind !== "income",
               )
               .reduce((sum, transaction) => sum + transaction.amount, 0);
             return (

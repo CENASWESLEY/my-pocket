@@ -9,7 +9,12 @@ import { cashDelta } from "@/features/finance/services/calculations";
 import { DatedStatement } from "./dated-statement";
 import { LEDGER_COLUMNS, ledgerRow } from "./ledger-presentation";
 import { useCategories } from "@/features/finance/components/category-provider";
-import { categoryLabel } from "@/features/finance/services/categories";
+import {
+  categoryLabel,
+  categoryPath,
+  isInCategory,
+  rootCategory,
+} from "@/features/finance/services/categories";
 /** Search and filter transactions without mutating their underlying source records. */
 export function TransactionList({
   transactions,
@@ -44,10 +49,10 @@ export function TransactionList({
       transactions
         .filter(
           (item) =>
-            `${item.description} ${item.source === "demo" ? tr(item.description) : ""} ${item.note} ${getCategory(item.categoryId, categories).label} ${categoryLabel(getCategory(item.categoryId, categories))}`
+            `${item.description} ${item.source === "demo" ? tr(item.description) : ""} ${item.note} ${getCategory(item.categoryId, categories).label} ${categoryPath(getCategory(item.categoryId, categories), categories)}`
               .toLowerCase()
               .includes(query.toLowerCase()) &&
-            (category === "all" || item.categoryId === category) &&
+            (category === "all" || isInCategory(item.categoryId, category, categories)) &&
             (direction === "all" ||
               (direction === "in"
                 ? item.direction === "in" || (!item.direction && item.kind === "income")
@@ -77,7 +82,7 @@ export function TransactionList({
       title: item.source === "demo" ? tr(item.description) : item.description,
       subtitle: (
         <>
-          {categoryLabel(category)}
+          {categoryPath(category, categories)}
           {item.note ? " · " + item.note : ""}
         </>
       ),
@@ -168,18 +173,41 @@ export function TransactionList({
                   </label>
                   <select
                     aria-label={tr("กรองหมวดหมู่")}
-                    value={category}
+                    value={category === "all" ? "all" : rootCategory(category, categories).id}
                     onChange={(event) => setCategory(event.target.value)}
                   >
                     <option value="all">{tr("ทุกหมวดหมู่")}</option>
                     {tr(
-                      categories.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {categoryLabel(item)}
-                        </option>
-                      )),
+                      categories
+                        .filter((item) => !item.parentId)
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {categoryLabel(item)}
+                          </option>
+                        )),
                     )}
                   </select>
+                  {category !== "all" &&
+                    categories.some(
+                      (c) => c.parentId === rootCategory(category, categories).id,
+                    ) && (
+                      <select
+                        aria-label={tr("กรองหมวดย่อย")}
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                      >
+                        <option value={rootCategory(category, categories).id}>
+                          {tr("ทุกหมวดย่อย")}
+                        </option>
+                        {categories
+                          .filter((c) => c.parentId === rootCategory(category, categories).id)
+                          .map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {categoryLabel(c)}
+                            </option>
+                          ))}
+                      </select>
+                    )}
                   <button
                     className={`button secondary ${review ? "selected" : ""}`}
                     aria-pressed={review}

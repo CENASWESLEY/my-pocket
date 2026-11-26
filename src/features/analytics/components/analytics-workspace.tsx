@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { tr, yearOffset } from "@/lib/i18n";
 import { useCategories } from "@/features/finance/components/category-provider";
-import { categoryLabel } from "@/features/finance/services/categories";
+import { categoryPath, isInCategory, categoryLabel } from "@/features/finance/services/categories";
+import { CategoryPicker } from "@/features/finance/components/category-picker";
 import { getCategory } from "@/features/finance/config";
 import { canCategorizeTogether } from "@/features/finance/services/bulk-category";
 import { Icon } from "@/components/ui/icon";
@@ -202,31 +203,21 @@ export function AnalyticsWorkspace({
               <span aria-live="polite">
                 {tr("เลือกแล้ว")} {selectedIds.size} {tr("รายการ")}
               </span>
-              <label className="analytics-category-target">
-                {tr("เปลี่ยนเป็นหมวด")}
-                <select
-                  aria-label={tr("หมวดหมู่สำหรับรายการที่เลือก")}
-                  value={targetCategory}
-                  onChange={(e) => {
-                    setTargetCategory(e.target.value);
-                    setBulkMessage("");
-                  }}
-                >
-                  <option value="">{tr("เลือกหมวดหมู่")}</option>
-                  {catalog.map((c) => (
-                    <option
-                      key={c.id}
-                      value={c.id}
-                      disabled={
-                        selectedRecords.length > 0 &&
-                        !canCategorizeTogether(selectedRecords, c.id, catalog)
-                      }
-                    >
-                      {categoryLabel(c)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <CategoryPicker
+                rootLabel="เปลี่ยนเป็นหมวด"
+                childLabel="หมวดย่อยสำหรับรายการที่เลือก"
+                allowEmpty
+                className="analytics-category-target"
+                value={targetCategory}
+                onChange={(id) => {
+                  setTargetCategory(id);
+                  setBulkMessage("");
+                }}
+                disabledCategory={(c) =>
+                  selectedRecords.length > 0 &&
+                  !canCategorizeTogether(selectedRecords, c.id, catalog)
+                }
+              />
               <button
                 type="submit"
                 className="button primary"
@@ -269,7 +260,9 @@ export function AnalyticsWorkspace({
                             <small>
                               {tr(
                                 transactions.filter(
-                                  (t) => t.kind === "expense" && t.categoryId === item.id,
+                                  (t) =>
+                                    t.kind === "expense" &&
+                                    isInCategory(t.categoryId, item.id, catalog),
                                 ).length,
                               )}
                               {tr(" ")}
@@ -285,9 +278,11 @@ export function AnalyticsWorkspace({
                           </small>
                           <Icon name="down" size={18} />
                         </summary>
-                        <AnalyticsRecords
+                        <CategoryRecords
+                          categoryId={item.id}
                           transactions={transactions.filter(
-                            (t) => t.kind === "expense" && t.categoryId === item.id,
+                            (t) =>
+                              t.kind === "expense" && isInCategory(t.categoryId, item.id, catalog),
                           )}
                           {...recordProps}
                         />
@@ -318,7 +313,11 @@ export function AnalyticsWorkspace({
                   <strong className="positive">{money(group.total, hidden, true)}</strong>
                   <Icon name="down" size={18} />
                 </summary>
-                <AnalyticsRecords transactions={group.records} {...recordProps} />
+                <CategoryRecords
+                  categoryId={group.id}
+                  transactions={group.records}
+                  {...recordProps}
+                />
               </details>
             ))}
           </div>
@@ -410,7 +409,7 @@ function AnalyticsRecords({
               >
                 <span>
                   <strong>{t.source === "demo" ? tr(t.description) : t.description}</strong>
-                  <small>{categoryLabel(getCategory(t.categoryId, catalog))}</small>
+                  <small>{categoryPath(getCategory(t.categoryId, catalog), catalog)}</small>
                   <small>
                     {tr(shortDate(t.date))} {tr(Number(t.date.slice(0, 4)) + yearOffset())}{" "}
                     {tr(t.bank?.time || "")}
@@ -432,6 +431,53 @@ function AnalyticsRecords({
           )),
       )}
       {tr(!transactions.length && <p className="source-note">{tr("ไม่มีรายการในช่วงที่เลือก")}</p>)}
+    </div>
+  );
+}
+
+/** Disjoint child groups explain the parent total without repeating any entry. */
+function CategoryRecords({
+  categoryId,
+  transactions,
+  ...props
+}: { categoryId: string; transactions: Transaction[] } & Omit<
+  Parameters<typeof AnalyticsRecords>[0],
+  "transactions"
+>) {
+  const catalog = useCategories();
+  const children = catalog.filter((c) => c.parentId === categoryId);
+  if (!children.length) return <AnalyticsRecords transactions={transactions} {...props} />;
+  const groups = [
+    { id: categoryId, label: tr("ยังไม่แยกหมวดย่อย") },
+    ...children.map((c) => ({ id: c.id, label: categoryLabel(c) })),
+  ];
+  return (
+    <div className="subcategory-details">
+      {groups.map((group) => {
+        const records = transactions.filter((t) => t.categoryId === group.id);
+        if (!records.length) return null;
+        return (
+          <details key={group.id} className="category-detail subcategory-detail">
+            <summary>
+              <span>
+                {group.label}
+                <small>
+                  {records.length} {tr("รายการ")}
+                </small>
+              </span>
+              <strong>
+                {money(
+                  records.reduce((sum, t) => sum + t.amount, 0),
+                  props.hidden,
+                  true,
+                )}
+              </strong>
+              <Icon name="down" size={16} />
+            </summary>
+            <AnalyticsRecords transactions={records} {...props} />
+          </details>
+        );
+      })}
     </div>
   );
 }

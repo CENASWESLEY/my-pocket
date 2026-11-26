@@ -47,6 +47,7 @@ export function isFinanceState(value: unknown): value is FinanceState {
     safeMoney(state.salary) &&
     safeMoney(state.openingBalance) &&
     isCategoryState(state) &&
+    (state.categoryHierarchyVersion === undefined || state.categoryHierarchyVersion === 1) &&
     (state.dimeSave === undefined || isDimeSaveLedger(state.dimeSave)) &&
     (state.investmentLedger === undefined || isInvestmentLedger(state.investmentLedger)) &&
     (state.accounts === undefined ||

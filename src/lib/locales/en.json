@@ -1023,5 +1023,17 @@
   "ยืนยันลบหมวดหมู่": "Confirm category deletion",
   "การเปลี่ยนประเภทจะอัปเดตรายการและกฎที่ใช้หมวดนี้ โดยคงจำนวนเงินและทิศทางเดิม ประเภทที่ขัดกับรายการเดิมเลือกไม่ได้": "Changing type updates entries and rules in this category while preserving amounts and cash directions. Incompatible types are unavailable.",
   "หมวดสำรองนี้ใช้กับรายการที่ยังไม่จัดหมวด จึงลบไม่ได้": "This fallback category is required for uncategorized entries and cannot be deleted.",
-  "หมวดที่จำไว้ไม่ตรงกับทิศทางเงิน กรุณาตรวจสอบ": "The remembered category conflicts with the cash direction. Please review."
+  "หมวดที่จำไว้ไม่ตรงกับทิศทางเงิน กรุณาตรวจสอบ": "The remembered category conflicts with the cash direction. Please review.",
+  "หมวดย่อย": "Subcategory",
+  "เพิ่มหมวดย่อย": "Add subcategory",
+  "แก้ไขหมวดย่อย": "Edit subcategory",
+  "ยังไม่แยกหมวดย่อย": "No subcategory yet",
+  "อยู่ภายใต้หมวด": "Parent category",
+  "เป็นหมวดหลัก": "Top-level category",
+  "ใช้ประเภทเดียวกับหมวดหลัก": "Inherits the parent category type",
+  "ประเภทหมวดย่อย": "Subcategory type",
+  "กรองหมวดย่อย": "Filter subcategory",
+  "ทุกหมวดย่อย": "All subcategories",
+  "หมวดย่อยสำหรับรายการที่เลือก": "Subcategory for selected entries",
+  "กู้คืนหมวดหลักก่อนกู้คืนหมวดย่อย": "Restore the parent category before restoring this subcategory."
 }

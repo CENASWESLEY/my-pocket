@@ -8,6 +8,8 @@ import { KIND_LABELS } from "@/features/finance/config";
 import {
   CATEGORY_ICONS,
   categoryLabel,
+  categoryPath,
+  isInCategory,
   saveCategory,
   categoryRecords,
   canUseCategoryKind,
@@ -25,6 +27,7 @@ export function CategorySettings({
   onSave: (state: FinanceState) => boolean;
 }) {
   const categories = useCategories();
+  const [addingParentId, setAddingParentId] = useState<string | undefined>();
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Category | "new" | null>(null);
   const [error, setError] = useState("");
@@ -40,7 +43,13 @@ export function CategorySettings({
           <h2>{tr("หมวดหมู่รายการ")}</h2>
           <p>{tr("เพิ่มและแก้ไขที่นี่ครั้งเดียว ใช้ร่วมกันทั้งเว็บและรายการย้อนหลัง")}</p>
         </div>
-        <button className="button primary" onClick={() => setEditing("new")}>
+        <button
+          className="button primary"
+          onClick={() => {
+            setAddingParentId(undefined);
+            setEditing("new");
+          }}
+        >
           <Icon name="plus" size={16} />
           {tr("เพิ่มหมวดหมู่")}
         </button>
@@ -55,24 +64,68 @@ export function CategorySettings({
         />
       </label>
       <div className="category-settings-list">
-        {visible.map((c) => (
-          <div key={c.id} className="category-settings-item">
-            <span className="category-icon" style={{ background: `${c.color}1a`, color: c.color }}>
-              <Icon name={c.icon} size={18} />
-            </span>
-            <div className="category-settings-name">
-              <strong>{categoryLabel(c)}</strong>
-              <small>{tr(KIND_LABELS[c.kind])}</small>
+        {categories
+          .filter((c) => !c.parentId && visible.some((v) => v.id === c.id || v.parentId === c.id))
+          .map((root) => (
+            <div className="category-settings-group" key={root.id}>
+              <div className="category-settings-item">
+                <span
+                  className="category-icon"
+                  style={{ background: root.color + "1a", color: root.color }}
+                >
+                  <Icon name={root.icon} size={18} />
+                </span>
+                <div className="category-settings-name">
+                  <strong>{categoryLabel(root)}</strong>
+                  <small>{tr(KIND_LABELS[root.kind])}</small>
+                </div>
+                <button
+                  className="icon-button"
+                  aria-label={tr("เพิ่มหมวดย่อย") + " " + categoryLabel(root)}
+                  onClick={() => {
+                    setAddingParentId(root.id);
+                    setEditing("new");
+                  }}
+                >
+                  <Icon name="plus" size={16} />
+                </button>
+                <button
+                  className="icon-button"
+                  aria-label={tr("แก้ไขหมวดหมู่") + " " + categoryLabel(root)}
+                  onClick={() => setEditing(root)}
+                >
+                  <Icon name="edit" size={16} />
+                </button>
+              </div>
+              {categories
+                .filter(
+                  (c) =>
+                    c.parentId === root.id &&
+                    (visible.some((v) => v.id === root.id) || visible.some((v) => v.id === c.id)),
+                )
+                .map((c) => (
+                  <div className="category-settings-item category-settings-child" key={c.id}>
+                    <span
+                      className="category-icon"
+                      style={{ background: c.color + "1a", color: c.color }}
+                    >
+                      <Icon name={c.icon} size={16} />
+                    </span>
+                    <div className="category-settings-name">
+                      <strong>{categoryLabel(c)}</strong>
+                      <small>{tr("หมวดย่อย")}</small>
+                    </div>
+                    <button
+                      className="icon-button"
+                      aria-label={tr("แก้ไขหมวดย่อย") + " " + categoryLabel(c)}
+                      onClick={() => setEditing(c)}
+                    >
+                      <Icon name="edit" size={16} />
+                    </button>
+                  </div>
+                ))}
             </div>
-            <button
-              className="icon-button"
-              aria-label={tr("แก้ไขหมวดหมู่") + " " + categoryLabel(c)}
-              onClick={() => setEditing(c)}
-            >
-              <Icon name="edit" size={16} />
-            </button>
-          </div>
-        ))}
+          ))}
       </div>
       {!visible.length && <p className="empty-state">{tr("ไม่พบหมวดหมู่")}</p>}
       <p className="footnote">{tr("หมวดหมู่บันทึกพร้อมข้อมูลของคุณ และรวมอยู่ในไฟล์สำรอง JSON")}</p>
@@ -91,8 +144,14 @@ export function CategorySettings({
                 onClick={() => {
                   try {
                     if (onSave(restoreCategory(state, c.id))) setError("");
-                  } catch {
-                    setError(tr("กู้คืนไม่ได้ เนื่องจากชื่อซ้ำกับหมวดหมู่ที่ใช้อยู่"));
+                  } catch (reason) {
+                    setError(
+                      tr(
+                        reason instanceof Error && reason.message === "Parent category is deleted"
+                          ? "กู้คืนหมวดหลักก่อนกู้คืนหมวดย่อย"
+                          : "กู้คืนไม่ได้ เนื่องจากชื่อซ้ำกับหมวดหมู่ที่ใช้อยู่",
+                      ),
+                    );
                   }
                 }}
               >
@@ -109,9 +168,10 @@ export function CategorySettings({
       )}
       {editing && (
         <CategoryEditor
-          key={editing === "new" ? "new" : editing.id}
+          key={editing === "new" ? "new-" + (addingParentId ?? "root") : editing.id}
           category={editing === "new" ? undefined : editing}
           state={state}
+          initialParentId={editing === "new" ? addingParentId : undefined}
           onClose={() => setEditing(null)}
           onSave={(category) => {
             const saved = onSave(saveCategory(state, category));
@@ -139,13 +199,17 @@ function CategoryEditor({
   onSave,
   state,
   onDelete,
+  initialParentId,
 }: {
   category?: Category;
+  initialParentId?: string;
   onClose: () => void;
   onSave: (category: Category) => boolean;
   state: FinanceState;
   onDelete?: (replacementId: string) => boolean;
 }) {
+  const catalog = useCategories();
+  const initialParent = catalog.find((c) => c.id === initialParentId);
   const [draft, setDraft] = useState<Category>(
     () =>
       category ?? {
@@ -154,14 +218,17 @@ function CategoryEditor({
         labelEn: "",
         color: "#8b7cf8",
         icon: "wallet",
-        kind: "expense",
+        kind: initialParent?.kind ?? "expense",
+        parentId: initialParent?.id,
       },
   );
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const records = category ? categoryRecords(state, category.id) : [];
   const targets = useCategories().filter(
-    (c) => c.id !== category?.id && canUseCategoryKind(records, c.kind),
+    (c) =>
+      (!category || !isInCategory(c.id, category.id, catalog)) &&
+      canUseCategoryKind(records, c.kind),
   );
   const [replacementId, setReplacementId] = useState(
     targets.find((c) => c.id === "uncategorized")?.id ?? targets[0]?.id ?? "",
@@ -190,7 +257,17 @@ function CategoryEditor({
   }
   return (
     <Modal
-      title={tr(deleting ? "ลบหมวดหมู่" : category ? "แก้ไขหมวดหมู่" : "เพิ่มหมวดหมู่")}
+      title={tr(
+        deleting
+          ? "ลบหมวดหมู่"
+          : category
+            ? category.parentId
+              ? "แก้ไขหมวดย่อย"
+              : "แก้ไขหมวดหมู่"
+            : draft.parentId
+              ? "เพิ่มหมวดย่อย"
+              : "เพิ่มหมวดหมู่",
+      )}
       onClose={onClose}
     >
       {deleting ? (
@@ -208,7 +285,7 @@ function CategoryEditor({
             <DownSelect
               label={tr("หมวดหมู่ปลายทาง")}
               value={replacementId}
-              options={targets.map((c) => ({ value: c.id, label: categoryLabel(c) }))}
+              options={targets.map((c) => ({ value: c.id, label: categoryPath(c, catalog) }))}
               onChange={setReplacementId}
             />
           </label>
@@ -250,6 +327,34 @@ function CategoryEditor({
       ) : (
         <form className="form-grid" onSubmit={submit}>
           <label className="full">
+            {tr("อยู่ภายใต้หมวด")}
+            <DownSelect
+              label={tr("อยู่ภายใต้หมวด")}
+              value={draft.parentId ?? ""}
+              options={[
+                { value: "", label: tr("เป็นหมวดหลัก") },
+                ...catalog
+                  .filter((c) => !c.parentId && c.id !== draft.id)
+                  .map((c) => ({
+                    value: c.id,
+                    label: categoryLabel(c),
+                    disabled:
+                      draft.id === "uncategorized" ||
+                      catalog.some((child) => child.parentId === draft.id) ||
+                      !canUseCategoryKind(records, c.kind),
+                  })),
+              ]}
+              onChange={(id) =>
+                setDraft({
+                  ...draft,
+                  parentId: id || undefined,
+                  kind: id ? catalog.find((c) => c.id === id)!.kind : draft.kind,
+                })
+              }
+            />
+          </label>
+
+          <label className="full">
             {tr("ชื่อหมวดหมู่")}
             <input
               autoFocus
@@ -269,16 +374,29 @@ function CategoryEditor({
           </label>
           <label>
             {tr("ประเภท")}
-            <DownSelect
-              label={tr("ประเภทหมวดหมู่")}
-              value={draft.kind}
-              options={Object.entries(KIND_LABELS).map(([value, label]) => ({
-                value,
-                label: tr(label),
-                disabled: !canUseCategoryKind(records, value as TransactionKind),
-              }))}
-              onChange={(kind) => setDraft({ ...draft, kind: kind as TransactionKind })}
-            />
+            {draft.parentId ? (
+              <>
+                <input
+                  readOnly
+                  aria-label={tr("ประเภทหมวดย่อย")}
+                  value={tr(KIND_LABELS[draft.kind])}
+                />
+                <small>{tr("ใช้ประเภทเดียวกับหมวดหลัก")}</small>
+              </>
+            ) : (
+              <>
+                <DownSelect
+                  label={tr("ประเภทหมวดหมู่")}
+                  value={draft.kind}
+                  options={Object.entries(KIND_LABELS).map(([value, label]) => ({
+                    value,
+                    label: tr(label),
+                    disabled: !canUseCategoryKind(records, value as TransactionKind),
+                  }))}
+                  onChange={(kind) => setDraft({ ...draft, kind: kind as TransactionKind })}
+                />
+              </>
+            )}
           </label>
           <label>
             {tr("ไอคอน")}

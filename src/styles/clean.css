@@ -302,6 +302,45 @@ button.row-edit:hover strong {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 28px;
 }
+.category-settings-group:has(.category-settings-child) {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+.category-settings-group > .category-settings-item:first-child {
+  grid-column: 1 / -1;
+}
+.category-settings-child {
+  margin-left: 16px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+.subcategory-details {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.subcategory-details .subcategory-detail {
+  margin: 0;
+}
+.subcategory-details .subcategory-detail > summary {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.category-settings-group .icon-button {
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .category-settings-group:has(.category-settings-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .category-settings-child {
+    margin-left: 8px;
+  }
+  .subcategory-details {
+    padding: 10px;
+  }
+}
 .category-settings-item {
   display: flex;
   align-items: center;

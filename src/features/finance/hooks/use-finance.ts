@@ -7,7 +7,7 @@ import type { FinanceState } from "../types";
 import { applyScbCategories } from "@/features/import/services/scb";
 import { classifyBrokerTransfers } from "@/features/investments/services/broker";
 import { normalizeLegacyUsdLedger } from "@/features/investments/services/usd-report";
-import { normalizeCategoryReferences } from "../services/categories";
+import { normalizeCategoryReferences, migrateCategoryHierarchy } from "../services/categories";
 import { markScbCounterparts } from "@/features/accounts/services/kkp";
 
 function normalizeInvestmentCurrency(state: FinanceState): FinanceState {
@@ -23,7 +23,9 @@ function normalizeInvestmentCurrency(state: FinanceState): FinanceState {
 
 /** Hydrate local records and apply requested automatic categories without replacing manual decisions. */
 export function useFinance() {
-  const [state, setState] = useState<FinanceState>(createDemoState);
+  const [state, setState] = useState<FinanceState>(() =>
+    migrateCategoryHierarchy(createDemoState()),
+  );
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState("");
 
@@ -34,7 +36,9 @@ export function useFinance() {
         setState(stored);
         const classified = normalizeCategoryReferences(
           markScbCounterparts(
-            classifyBrokerTransfers(applyScbCategories(normalizeInvestmentCurrency(stored))),
+            classifyBrokerTransfers(
+              applyScbCategories(normalizeInvestmentCurrency(migrateCategoryHierarchy(stored))),
+            ),
           ),
         );
         if (classified !== stored) {
@@ -61,7 +65,9 @@ export function useFinance() {
     try {
       const classified = normalizeCategoryReferences(
         markScbCounterparts(
-          classifyBrokerTransfers(applyScbCategories(normalizeInvestmentCurrency(next))),
+          classifyBrokerTransfers(
+            applyScbCategories(normalizeInvestmentCurrency(migrateCategoryHierarchy(next))),
+          ),
         ),
       );
       saveFinanceState(classified);

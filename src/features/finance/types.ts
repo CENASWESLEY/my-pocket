@@ -34,6 +34,7 @@ export interface Transaction {
 }
 
 export interface Category {
+  parentId?: string;
   id: string;
   label: string;
   color: string;
@@ -108,7 +109,13 @@ export interface FinanceState {
   transactions: Transaction[];
   /** Shared category definitions. Transactions and rules reference stable IDs only. */
   categories?: Category[];
-  deletedCategories?: { category: Category; replacementId: string; deletedAt: string }[];
+  categoryHierarchyVersion?: 1;
+  deletedCategories?: {
+    category: Category;
+    replacementId: string;
+    deletedAt: string;
+    cascadeRootId?: string;
+  }[];
   deletedTransactions?: { id: string; transaction: Transaction; deletedAt: string }[];
   salary: number;
   openingBalance: number;

@@ -336,6 +336,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
         ? {
             ...createEmptyState(),
             categories: state.categories,
+            categoryHierarchyVersion: state.categoryHierarchyVersion,
             deletedCategories: state.deletedCategories,
             investmentLedger: state.investmentLedger,
           }
@@ -366,6 +367,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
         ? {
             ...createEmptyState(),
             categories: state.categories,
+            categoryHierarchyVersion: state.categoryHierarchyVersion,
             deletedCategories: state.deletedCategories,
             investmentLedger: state.investmentLedger,
           }

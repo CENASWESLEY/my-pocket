@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { DownSelect } from "@/components/ui/down-select";
 import { cashDelta } from "@/features/finance/services/calculations";
 import { useCategories } from "@/features/finance/components/category-provider";
-import { categoryLabel } from "@/features/finance/services/categories";
+import { CategoryPicker } from "@/features/finance/components/category-picker";
 /** Edit a transaction with exact money validation, original-source visibility, and rule opt-in. */
 export function TransactionEditor({
   transaction,
@@ -112,32 +112,26 @@ export function TransactionEditor({
             }))}
           />
         </label>
-        <label>
-          {tr("หมวดหมู่")}
-          <DownSelect
-            label={tr("หมวดหมู่")}
-            value={draft.categoryId}
-            onChange={(categoryId) => {
-              const kind = getCategory(categoryId, categories).kind;
-              const direction = draft.bank
-                ? draft.direction
-                : kind === "income"
-                  ? "in"
-                  : kind === "expense" || kind === "investment"
-                    ? "out"
-                    : (draft.direction ?? (cashDelta(draft) > 0 ? "in" : "out"));
-              setDraft({ ...draft, categoryId, kind, direction });
-            }}
-            options={categories.map((item) => ({
-              value: item.id,
-              label: categoryLabel(item),
-              disabled:
-                !!draft.bank &&
-                ((item.kind === "income" && cashDelta(draft) < 0) ||
-                  (["expense", "investment"].includes(item.kind) && cashDelta(draft) > 0)),
-            }))}
-          />
-        </label>
+        <CategoryPicker
+          value={draft.categoryId}
+          childClassName="full"
+          onChange={(categoryId) => {
+            const kind = getCategory(categoryId, categories).kind;
+            const direction = draft.bank
+              ? draft.direction
+              : kind === "income"
+                ? "in"
+                : kind === "expense" || kind === "investment"
+                  ? "out"
+                  : (draft.direction ?? (cashDelta(draft) > 0 ? "in" : "out"));
+            setDraft({ ...draft, categoryId, kind, direction });
+          }}
+          disabledCategory={(item) =>
+            !!draft.bank &&
+            ((item.kind === "income" && cashDelta(draft) < 0) ||
+              (["expense", "investment"].includes(item.kind) && cashDelta(draft) > 0))
+          }
+        />
         <label className="full">
           {tr("โน้ตเพิ่มเติม")}
           <textarea
