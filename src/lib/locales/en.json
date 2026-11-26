@@ -1035,5 +1035,19 @@
   "กรองหมวดย่อย": "Filter subcategory",
   "ทุกหมวดย่อย": "All subcategories",
   "หมวดย่อยสำหรับรายการที่เลือก": "Subcategory for selected entries",
-  "กู้คืนหมวดหลักก่อนกู้คืนหมวดย่อย": "Restore the parent category before restoring this subcategory."
+  "กู้คืนหมวดหลักก่อนกู้คืนหมวดย่อย": "Restore the parent category before restoring this subcategory.",
+  "จัดหมวด / หมวดย่อยหลายรายการ": "Bulk category / subcategory",
+  "จัดหมวดย่อยหลายรายการ": "Assign subcategories in bulk",
+  "เลือกทั้งหมวดและหมวดย่อย": "Select category and all subcategories",
+  "เลือกรายการจากหลายหมวดย่อย แล้วเปลี่ยนพร้อมกันได้": "Select entries across subcategories and update them together.",
+  "เลือกทุกรายการในกลุ่มนี้": "Select every entry in this group",
+  "บันทึกหมวดย่อยที่เลือก": "Save selected subcategory",
+  "หมวดหมู่รายการเสริม": "Supplemental categories",
+  "แยกรายละเอียดเพิ่มเติมของหมวดหลัก ใช้ร่วมกันทั้งเว็บ": "Add detail to your main categories, shared across the app.",
+  "เพิ่มหมวดรายการเสริม": "Add supplemental category",
+  "ค้นหาหมวดรายการเสริม": "Search supplemental categories",
+  "หมวดหลักของรายการเสริม": "Parent category for supplemental categories",
+  "ทุกหมวดหลัก": "All main categories",
+  "แก้ไขหมวดรายการเสริม": "Edit supplemental category",
+  "ไม่พบหมวดรายการเสริม": "No supplemental categories found"
 }

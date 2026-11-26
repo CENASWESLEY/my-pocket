@@ -58,6 +58,12 @@ export function AnalyticsWorkspace({
     });
   }
   const selection = bulk ? { selectedIds, toggleGroup } : undefined;
+  function startSubcategorySelection(categoryId: string, records: Transaction[] = []) {
+    setBulk(true);
+    setSelected(new Set(records.map((t) => t.id)));
+    setTargetCategory(categoryId);
+    setBulkMessage("");
+  }
   const recordProps = { hidden, onEdit, selection };
   const categories = categoryTotals(transactions, catalog),
     summary = summarize(transactions);
@@ -170,7 +176,7 @@ export function AnalyticsWorkspace({
                 setBulkMessage("");
               }}
             >
-              {tr(bulk ? "เสร็จสิ้นการเลือก" : "เลือกหลายรายการ")}
+              {tr(bulk ? "เสร็จสิ้นการเลือก" : "จัดหมวด / หมวดย่อยหลายรายการ")}
             </button>
           </div>
           {bulk && (
@@ -223,7 +229,11 @@ export function AnalyticsWorkspace({
                 className="button primary"
                 disabled={!canCategorizeTogether(selectedRecords, targetCategory, catalog)}
               >
-                {tr("บันทึกหมวดที่เลือก")}
+                {tr(
+                  catalog.find((c) => c.id === targetCategory)?.parentId
+                    ? "บันทึกหมวดย่อยที่เลือก"
+                    : "บันทึกหมวดที่เลือก",
+                )}
               </button>
               <button
                 type="button"
@@ -280,6 +290,7 @@ export function AnalyticsWorkspace({
                         </summary>
                         <CategoryRecords
                           categoryId={item.id}
+                          onStartSelection={startSubcategorySelection}
                           transactions={transactions.filter(
                             (t) =>
                               t.kind === "expense" && isInCategory(t.categoryId, item.id, catalog),
@@ -315,6 +326,7 @@ export function AnalyticsWorkspace({
                 </summary>
                 <CategoryRecords
                   categoryId={group.id}
+                  onStartSelection={startSubcategorySelection}
                   transactions={group.records}
                   {...recordProps}
                 />
@@ -439,11 +451,13 @@ function AnalyticsRecords({
 function CategoryRecords({
   categoryId,
   transactions,
+  onStartSelection,
   ...props
-}: { categoryId: string; transactions: Transaction[] } & Omit<
-  Parameters<typeof AnalyticsRecords>[0],
-  "transactions"
->) {
+}: {
+  categoryId: string;
+  transactions: Transaction[];
+  onStartSelection: (categoryId: string, records?: Transaction[]) => void;
+} & Omit<Parameters<typeof AnalyticsRecords>[0], "transactions">) {
   const catalog = useCategories();
   const children = catalog.filter((c) => c.parentId === categoryId);
   if (!children.length) return <AnalyticsRecords transactions={transactions} {...props} />;
@@ -451,8 +465,38 @@ function CategoryRecords({
     { id: categoryId, label: tr("ยังไม่แยกหมวดย่อย") },
     ...children.map((c) => ({ id: c.id, label: categoryLabel(c) })),
   ];
+  const selectedCount = transactions.filter((t) => props.selection?.selectedIds.has(t.id)).length;
   return (
     <div className="subcategory-details">
+      <div className="subcategory-selection-actions">
+        {props.selection ? (
+          <label className="analytics-select-group">
+            <input
+              type="checkbox"
+              aria-label={
+                tr("เลือกทั้งหมวดและหมวดย่อย") +
+                " " +
+                categoryLabel(getCategory(categoryId, catalog))
+              }
+              checked={transactions.length > 0 && selectedCount === transactions.length}
+              ref={(el) => {
+                if (el) el.indeterminate = selectedCount > 0 && selectedCount < transactions.length;
+              }}
+              onChange={() => props.selection!.toggleGroup(transactions)}
+            />
+            {tr("เลือกทั้งหมวดและหมวดย่อย")} · {selectedCount}/{transactions.length}
+          </label>
+        ) : (
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => onStartSelection(categoryId)}
+          >
+            {tr("จัดหมวดย่อยหลายรายการ")}
+          </button>
+        )}
+        <small>{tr("เลือกรายการจากหลายหมวดย่อย แล้วเปลี่ยนพร้อมกันได้")}</small>
+      </div>
       {groups.map((group) => {
         const records = transactions.filter((t) => t.categoryId === group.id);
         if (!records.length) return null;
@@ -474,6 +518,18 @@ function CategoryRecords({
               </strong>
               <Icon name="down" size={16} />
             </summary>
+            {!props.selection && (
+              <div className="subcategory-select-shortcut">
+                <button
+                  type="button"
+                  className="text-button"
+                  aria-label={tr("เลือกทุกรายการในกลุ่มนี้") + " " + group.label}
+                  onClick={() => onStartSelection(group.id, records)}
+                >
+                  {tr("เลือกทุกรายการในกลุ่มนี้")} · {records.length} {tr("รายการ")}
+                </button>
+              </div>
+            )}
             <AnalyticsRecords transactions={records} {...props} />
           </details>
         );

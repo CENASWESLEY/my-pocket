@@ -18,6 +18,7 @@ import {
 } from "@/features/finance/services/categories";
 import type { Category, FinanceState, TransactionKind } from "@/features/finance/types";
 import { tr } from "@/lib/i18n";
+import { SubcategorySettings } from "./subcategory-settings";
 
 export function CategorySettings({
   state,
@@ -31,141 +32,113 @@ export function CategorySettings({
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Category | "new" | null>(null);
   const [error, setError] = useState("");
-  const visible = categories.filter((c) =>
-    `${c.label} ${c.labelEn ?? ""} ${categoryLabel(c)}`
-      .toLocaleLowerCase()
-      .includes(query.toLocaleLowerCase()),
+  const visible = categories.filter(
+    (c) =>
+      !c.parentId &&
+      `${c.label} ${c.labelEn ?? ""} ${categoryLabel(c)}`
+        .toLocaleLowerCase()
+        .includes(query.toLocaleLowerCase()),
   );
   return (
-    <section className="panel category-settings">
-      <div className="panel-heading">
-        <div>
-          <h2>{tr("หมวดหมู่รายการ")}</h2>
-          <p>{tr("เพิ่มและแก้ไขที่นี่ครั้งเดียว ใช้ร่วมกันทั้งเว็บและรายการย้อนหลัง")}</p>
+    <>
+      <section className="panel category-settings">
+        <div className="panel-heading">
+          <div>
+            <h2>{tr("หมวดหมู่รายการ")}</h2>
+            <p>{tr("เพิ่มและแก้ไขที่นี่ครั้งเดียว ใช้ร่วมกันทั้งเว็บและรายการย้อนหลัง")}</p>
+          </div>
+          <button
+            className="button primary"
+            onClick={() => {
+              setAddingParentId(undefined);
+              setEditing("new");
+            }}
+          >
+            <Icon name="plus" size={16} />
+            {tr("เพิ่มหมวดหมู่")}
+          </button>
         </div>
-        <button
-          className="button primary"
-          onClick={() => {
-            setAddingParentId(undefined);
-            setEditing("new");
-          }}
-        >
-          <Icon name="plus" size={16} />
-          {tr("เพิ่มหมวดหมู่")}
-        </button>
-      </div>
-      <label className="search-field category-settings-search">
-        <Icon name="search" size={18} />
-        <input
-          aria-label={tr("ค้นหาหมวดหมู่")}
-          placeholder={tr("ค้นหาหมวดหมู่")}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      <div className="category-settings-list">
-        {categories
-          .filter((c) => !c.parentId && visible.some((v) => v.id === c.id || v.parentId === c.id))
-          .map((root) => (
-            <div className="category-settings-group" key={root.id}>
-              <div className="category-settings-item">
-                <span
-                  className="category-icon"
-                  style={{ background: root.color + "1a", color: root.color }}
-                >
-                  <Icon name={root.icon} size={18} />
-                </span>
-                <div className="category-settings-name">
-                  <strong>{categoryLabel(root)}</strong>
-                  <small>{tr(KIND_LABELS[root.kind])}</small>
-                </div>
-                <button
-                  className="icon-button"
-                  aria-label={tr("เพิ่มหมวดย่อย") + " " + categoryLabel(root)}
-                  onClick={() => {
-                    setAddingParentId(root.id);
-                    setEditing("new");
-                  }}
-                >
-                  <Icon name="plus" size={16} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label={tr("แก้ไขหมวดหมู่") + " " + categoryLabel(root)}
-                  onClick={() => setEditing(root)}
-                >
-                  <Icon name="edit" size={16} />
-                </button>
-              </div>
-              {categories
-                .filter(
-                  (c) =>
-                    c.parentId === root.id &&
-                    (visible.some((v) => v.id === root.id) || visible.some((v) => v.id === c.id)),
-                )
-                .map((c) => (
-                  <div className="category-settings-item category-settings-child" key={c.id}>
-                    <span
-                      className="category-icon"
-                      style={{ background: c.color + "1a", color: c.color }}
-                    >
-                      <Icon name={c.icon} size={16} />
-                    </span>
-                    <div className="category-settings-name">
-                      <strong>{categoryLabel(c)}</strong>
-                      <small>{tr("หมวดย่อย")}</small>
-                    </div>
-                    <button
-                      className="icon-button"
-                      aria-label={tr("แก้ไขหมวดย่อย") + " " + categoryLabel(c)}
-                      onClick={() => setEditing(c)}
-                    >
-                      <Icon name="edit" size={16} />
-                    </button>
-                  </div>
-                ))}
-            </div>
-          ))}
-      </div>
-      {!visible.length && <p className="empty-state">{tr("ไม่พบหมวดหมู่")}</p>}
-      <p className="footnote">{tr("หมวดหมู่บันทึกพร้อมข้อมูลของคุณ และรวมอยู่ในไฟล์สำรอง JSON")}</p>
-      {!!state.deletedCategories?.length && (
-        <details className="category-deleted">
-          <summary>
-            {tr("หมวดหมู่ที่ลบ")} · {state.deletedCategories.length}
-          </summary>
-          <p className="footnote">{tr("กู้คืนหมวดหมู่ได้ รายการที่ย้ายไปแล้วจะคงหมวดปลายทาง")}</p>
-          {state.deletedCategories.map(({ category: c }) => (
-            <div className="settings-row" key={c.id}>
-              <strong>{categoryLabel(c)}</strong>
-              <button
-                className="button secondary"
-                aria-label={tr("กู้คืนหมวดหมู่") + " " + categoryLabel(c)}
-                onClick={() => {
-                  try {
-                    if (onSave(restoreCategory(state, c.id))) setError("");
-                  } catch (reason) {
-                    setError(
-                      tr(
-                        reason instanceof Error && reason.message === "Parent category is deleted"
-                          ? "กู้คืนหมวดหลักก่อนกู้คืนหมวดย่อย"
-                          : "กู้คืนไม่ได้ เนื่องจากชื่อซ้ำกับหมวดหมู่ที่ใช้อยู่",
-                      ),
-                    );
-                  }
-                }}
+        <label className="search-field category-settings-search">
+          <Icon name="search" size={18} />
+          <input
+            aria-label={tr("ค้นหาหมวดหมู่")}
+            placeholder={tr("ค้นหาหมวดหมู่")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <div className="category-settings-list">
+          {visible.map((category) => (
+            <div className="category-settings-item" key={category.id}>
+              <span
+                className="category-icon"
+                style={{ background: category.color + "1a", color: category.color }}
               >
-                {tr("กู้คืนหมวดหมู่")}
+                <Icon name={category.icon} size={18} />
+              </span>
+              <div className="category-settings-name">
+                <strong>{categoryLabel(category)}</strong>
+                <small>{tr(KIND_LABELS[category.kind])}</small>
+              </div>
+              <button
+                className="icon-button"
+                aria-label={tr("แก้ไขหมวดหมู่") + " " + categoryLabel(category)}
+                onClick={() => setEditing(category)}
+              >
+                <Icon name="edit" size={16} />
               </button>
             </div>
           ))}
-        </details>
-      )}
-      {error && (
-        <p className="error-message" role="alert">
-          {error}
+        </div>
+        {!visible.length && <p className="empty-state">{tr("ไม่พบหมวดหมู่")}</p>}
+        <p className="footnote">
+          {tr("หมวดหมู่บันทึกพร้อมข้อมูลของคุณ และรวมอยู่ในไฟล์สำรอง JSON")}
         </p>
-      )}
+        {!!state.deletedCategories?.length && (
+          <details className="category-deleted">
+            <summary>
+              {tr("หมวดหมู่ที่ลบ")} · {state.deletedCategories.length}
+            </summary>
+            <p className="footnote">{tr("กู้คืนหมวดหมู่ได้ รายการที่ย้ายไปแล้วจะคงหมวดปลายทาง")}</p>
+            {state.deletedCategories.map(({ category: c }) => (
+              <div className="settings-row" key={c.id}>
+                <strong>{categoryLabel(c)}</strong>
+                <button
+                  className="button secondary"
+                  aria-label={tr("กู้คืนหมวดหมู่") + " " + categoryLabel(c)}
+                  onClick={() => {
+                    try {
+                      if (onSave(restoreCategory(state, c.id))) setError("");
+                    } catch (reason) {
+                      setError(
+                        tr(
+                          reason instanceof Error && reason.message === "Parent category is deleted"
+                            ? "กู้คืนหมวดหลักก่อนกู้คืนหมวดย่อย"
+                            : "กู้คืนไม่ได้ เนื่องจากชื่อซ้ำกับหมวดหมู่ที่ใช้อยู่",
+                        ),
+                      );
+                    }
+                  }}
+                >
+                  {tr("กู้คืนหมวดหมู่")}
+                </button>
+              </div>
+            ))}
+          </details>
+        )}
+        {error && (
+          <p className="error-message" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+      <SubcategorySettings
+        onAdd={(parentId) => {
+          setAddingParentId(parentId);
+          setEditing("new");
+        }}
+        onEdit={setEditing}
+      />
       {editing && (
         <CategoryEditor
           key={editing === "new" ? "new-" + (addingParentId ?? "root") : editing.id}
@@ -189,7 +162,7 @@ export function CategorySettings({
           }
         />
       )}
-    </section>
+    </>
   );
 }
 
@@ -262,10 +235,10 @@ function CategoryEditor({
           ? "ลบหมวดหมู่"
           : category
             ? category.parentId
-              ? "แก้ไขหมวดย่อย"
+              ? "แก้ไขหมวดรายการเสริม"
               : "แก้ไขหมวดหมู่"
             : draft.parentId
-              ? "เพิ่มหมวดย่อย"
+              ? "เพิ่มหมวดรายการเสริม"
               : "เพิ่มหมวดหมู่",
       )}
       onClose={onClose}
