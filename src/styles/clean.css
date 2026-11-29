@@ -609,3 +609,54 @@ button.row-edit:hover strong {
     gap: 20px;
   }
 }
+.analytics-export-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.analytics-export-bar > p {
+  color: var(--muted);
+  margin: 0;
+}
+.analytics-export-options {
+  display: grid;
+  gap: 20px;
+}
+.analytics-export-options p {
+  margin: 0;
+}
+.analytics-export-options fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+}
+.analytics-export-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.analytics-export-options .modal-actions {
+  margin: 0;
+}
+.profile-avatar {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  background-image: url("/images/supavit-profile.jpg");
+  background-size: 235% auto;
+  background-position: 52% 28%;
+  background-repeat: no-repeat;
+}
+.profile > div {
+  min-width: 0;
+}
+.profile strong {
+  overflow-wrap: normal;
+}

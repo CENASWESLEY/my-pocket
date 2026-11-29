@@ -12,6 +12,7 @@
     "format:check": "prettier --check src next.config.mjs tsconfig.json package.json"
   },
   "dependencies": {
+    "jspdf": "4.2.1",
     "lucide-react": "1.70.0",
     "next": "16.4.5",
     "pdfjs-dist": "^6.5.438",

@@ -2,6 +2,7 @@
 import { tr, yearOffset, LANGUAGE_KEY, setUiLanguage, type Language } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
+import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { NAVIGATION, THEME_KEY, GLASS_KEY, DEMO_MONTH } from "@/features/finance/config";
 import { createEmptyState } from "@/features/finance/data/demo";
 import { CategoryProvider, useCategories } from "@/features/finance/components/category-provider";
@@ -440,9 +441,9 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
             <span>{tr("ตั้งค่าและสำรองข้อมูล")}</span>
           </button>
           <div className="profile">
-            <span className="avatar">{tr("M")}</span>
+            <ProfileAvatar />
             <div>
-              <strong>{tr("My personal space")}</strong>
+              <strong>Supavit Mungmalee</strong>
               <span>
                 {tr(
                   state.mode === "demo" ? tr("กำลังลองข้อมูลตัวอย่าง") : tr("พื้นที่ข้อมูลของฉัน"),
@@ -512,7 +513,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
             >
               <Icon name={theme === "light" ? "moon" : "sun"} size={19} />
             </button>
-            <span className="avatar small-avatar">{tr("M")}</span>
+            <ProfileAvatar small />
           </div>
         </header>
         <main id="main-content" className="main-content">
