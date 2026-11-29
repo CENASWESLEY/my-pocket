@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { AnalyticsExport } from "./analytics-export";
 import { tr, yearOffset } from "@/lib/i18n";
 import { useCategories } from "@/features/finance/components/category-provider";
 import { categoryPath, isInCategory, categoryLabel } from "@/features/finance/services/categories";
@@ -87,7 +86,6 @@ export function AnalyticsWorkspace({
     : 0;
   return (
     <>
-      <AnalyticsExport transactions={allTransactions} period={period} hidden={hidden} />
       <div className="metrics three">
         <div className="metric">
           <span>{tr(bankMode ? tr("ค่าใช้จ่ายตามหมวดที่เสนอ") : tr("รายจ่ายในช่วงที่เลือก"))}</span>

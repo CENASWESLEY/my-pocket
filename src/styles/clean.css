@@ -609,17 +609,29 @@ button.row-edit:hover strong {
     gap: 20px;
   }
 }
-.analytics-export-bar {
+.page-heading-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  flex-shrink: 0;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-top: 8px;
 }
-.analytics-export-bar > p {
-  color: var(--muted);
-  margin: 0;
+.page-heading-actions .import-action {
+  margin-top: 0;
+}
+@media (max-width: 800px) {
+  .page-heading-actions {
+    gap: 8px;
+    margin-top: 25px;
+  }
+  .page-heading-actions .analytics-export-action {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+  .page-heading-actions .analytics-export-action > span {
+    display: none;
+  }
 }
 .analytics-export-options {
   display: grid;
@@ -635,12 +647,6 @@ button.row-edit:hover strong {
   min-width: 0;
   display: grid;
   gap: 20px;
-}
-.analytics-export-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
 }
 .analytics-export-options .modal-actions {
   margin: 0;

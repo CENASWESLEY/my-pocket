@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { PeriodSelector } from "@/features/dashboard/components/period-selector";
 import { useCategories } from "@/features/finance/components/category-provider";
 import type { Period, Transaction } from "@/features/finance/types";
-import { analyticsReport, reportPeriodLabel } from "../services/report";
+import { analyticsReport } from "../services/report";
 import { tr } from "@/lib/i18n";
 
 export function AnalyticsExport({
@@ -20,7 +20,6 @@ export function AnalyticsExport({
   const catalog = useCategories();
   const [open, setOpen] = useState(false),
     [scope, setScope] = useState(period);
-  const [includeTransactions, setIncludeTransactions] = useState(true);
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const report = open ? analyticsReport(transactions, scope, catalog) : null;
@@ -30,7 +29,7 @@ export function AnalyticsExport({
     setMessage("");
     try {
       const { exportAnalyticsPdf } = await import("../services/report-pdf");
-      await exportAnalyticsPdf(report, catalog, { includeTransactions, hidden });
+      await exportAnalyticsPdf(report, { hidden });
       setMessage(tr("สร้างไฟล์ PDF แล้ว"));
     } catch {
       setMessage(tr("สร้าง PDF ไม่สำเร็จ กรุณาลองอีกครั้ง"));
@@ -40,23 +39,19 @@ export function AnalyticsExport({
   }
   return (
     <>
-      <div className="analytics-export-bar">
-        <p>
-          {tr("รายงานพร้อมกราฟ")} · {reportPeriodLabel(period)}
-        </p>
-        <button
-          type="button"
-          className="button secondary"
-          onClick={() => {
-            setScope({ ...period });
-            setOpen(true);
-            setMessage("");
-          }}
-        >
-          <Icon name="download" size={17} />
-          {tr("Export PDF")}
-        </button>
-      </div>
+      <button
+        type="button"
+        className="button secondary analytics-export-action"
+        aria-label={tr("Export PDF")}
+        onClick={() => {
+          setScope({ ...period });
+          setOpen(true);
+          setMessage("");
+        }}
+      >
+        <Icon name="download" size={17} />
+        <span>{tr("Export PDF")}</span>
+      </button>
       {open && report && (
         <Modal
           title={tr("ส่งออกรายงาน PDF")}
@@ -78,14 +73,6 @@ export function AnalyticsExport({
                   setMessage("");
                 }}
               />
-              <label className="analytics-export-checkbox">
-                <input
-                  type="checkbox"
-                  checked={includeTransactions}
-                  onChange={(e) => setIncludeTransactions(e.target.checked)}
-                />
-                {tr("แนบรายการธุรกรรมทั้งหมดในช่วงที่เลือก")}
-              </label>
             </fieldset>
             <p className="source-note">
               {tr("PDF มีสรุปเงินเข้าออก กราฟตามช่วงเวลา เงินเหลือสะสม และหมวดหมู่รายการเสริม")}

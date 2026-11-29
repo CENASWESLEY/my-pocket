@@ -38,6 +38,7 @@ import { GoalsWorkspace } from "@/features/goals/components/goals-workspace";
 import { InvestmentWorkspace } from "@/features/investments/components/stock-workspace";
 import { ImportWorkspace } from "@/features/import/components/import-workspace";
 import { SettingsWorkspace } from "@/features/settings/components/settings-workspace";
+import { AnalyticsExport } from "@/features/analytics/components/analytics-export";
 import { AnalyticsWorkspace } from "@/features/analytics/components/analytics-workspace";
 import { AccountsWorkspace } from "@/features/accounts/components/accounts-workspace";
 import { OverviewChart } from "./overview-chart";
@@ -533,18 +534,27 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
               <h1>{tr(title.title)}</h1>
               <p>{tr(title.description)}</p>
             </div>
-            {tr(
-              section !== "investments" && (
-                <button
-                  className="button primary import-action"
-                  aria-label={tr("นำเข้า Statement")}
-                  onClick={() => navigate("import")}
-                >
-                  <Icon name="upload" size={17} />
-                  <span>{tr("นำเข้า Statement")}</span>
-                </button>
-              ),
-            )}
+            <div className="page-heading-actions">
+              {section === "analytics" && (
+                <AnalyticsExport
+                  transactions={state.transactions}
+                  period={period}
+                  hidden={hidden}
+                />
+              )}
+              {tr(
+                section !== "investments" && (
+                  <button
+                    className="button primary import-action"
+                    aria-label={tr("นำเข้า Statement")}
+                    onClick={() => navigate("import")}
+                  >
+                    <Icon name="upload" size={17} />
+                    <span>{tr("นำเข้า Statement")}</span>
+                  </button>
+                ),
+              )}
+            </div>
           </div>
           {tr(
             showPeriod && (

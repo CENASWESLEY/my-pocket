@@ -1,7 +1,3 @@
-import type { Category } from "@/features/finance/types";
-import { getCategory, KIND_LABELS } from "@/features/finance/config";
-import { categoryPath } from "@/features/finance/services/categories";
-import { cashDelta } from "@/features/finance/services/calculations";
 import { money } from "@/lib/format";
 import { tr, uiLocale } from "@/lib/i18n";
 import type { AnalyticsReport } from "./report";
@@ -17,11 +13,7 @@ const ink = "#20242b",
   red = "#c74459";
 
 /** Browser canvas shapes Thai with the app's local fonts; pages are embedded without a server upload. */
-export async function exportAnalyticsPdf(
-  report: AnalyticsReport,
-  catalog: readonly Category[],
-  options: { includeTransactions: boolean; hidden: boolean },
-) {
+export async function exportAnalyticsPdf(report: AnalyticsReport, options: { hidden: boolean }) {
   await Promise.all([
     document.fonts.load('400 12px "Noto Sans Thai"'),
     document.fonts.load('700 12px "Noto Sans Thai"'),
@@ -306,51 +298,6 @@ export async function exportAnalyticsPdf(
   }
   finish();
 
-  if (options.includeTransactions) {
-    begin(tr("รายการประกอบรายงาน"));
-    note(tr("รวมรายการในช่วงที่เลือก โอนภายในแสดงแยกประเภทและไม่รวมในกราฟ"));
-    for (const transaction of report.transactions) {
-      const name =
-        transaction.source === "demo" ? tr(transaction.description) : transaction.description;
-      const detail = `${categoryPath(getCategory(transaction.categoryId, catalog), catalog)} · ${tr(KIND_LABELS[transaction.kind])}${transaction.note ? " · " + transaction.note : ""}`;
-      const titleLines = lines(name, WIDTH - 125, 10, true),
-        detailLines = lines(detail, WIDTH - 125, 8, false);
-      // Split exceptionally long descriptions and notes across pages without clipping.
-      const parts = [
-        ...titleLines.map((value) => ({ value, bold: true, size: 10 })),
-        ...detailLines.map((value) => ({ value, bold: false, size: 8 })),
-      ];
-      ensure(58, tr("รายการประกอบรายงาน"));
-      text(
-        `${transaction.date}${transaction.bank?.time ? " · " + transaction.bank.time : ""}`,
-        M,
-        y,
-        8,
-        muted,
-      );
-      y += 17;
-      const delta = cashDelta(transaction);
-      text(
-        `${options.hidden ? "" : delta < 0 ? "-" : delta > 0 ? "+" : ""}${amount(Math.abs(delta))}`,
-        RIGHT,
-        y,
-        10,
-        transaction.kind === "transfer" ? muted : delta < 0 ? red : green,
-        115,
-        true,
-        "right",
-      );
-      for (const part of parts) {
-        ensure(18, tr("รายการประกอบรายงาน"));
-        text(part.value, M, y, part.size, part.bold ? ink : muted, WIDTH - 125, part.bold);
-        y += part.size * 1.55;
-      }
-      y += 10;
-      line(M, y, RIGHT);
-      y += 12;
-    }
-    finish();
-  }
   await pdf.save(
     `markpocket-analysis-${report.period.mode === "all" ? "all" : report.period.mode === "year" ? report.period.month.slice(0, 4) : report.period.month}.pdf`,
     { returnPromise: true },
