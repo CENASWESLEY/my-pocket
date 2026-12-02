@@ -1,18 +1,19 @@
 "use client";
-import { useState } from "react";
-import { tr, yearOffset } from "@/lib/i18n";
+import { useMemo, useRef, useState } from "react";
+import { InsightCharts } from "./insight-charts";
+import {
+  analyticsInsights,
+  cashflowGroups,
+  filterInsightRows,
+  type InsightFilter,
+} from "../services/insights";
+import { tr, yearOffset, uiLocale } from "@/lib/i18n";
 import { useCategories } from "@/features/finance/components/category-provider";
 import { categoryPath, isInCategory, categoryLabel } from "@/features/finance/services/categories";
 import { CategoryPicker } from "@/features/finance/components/category-picker";
 import { getCategory } from "@/features/finance/config";
 import { canCategorizeTogether } from "@/features/finance/services/bulk-category";
 import { Icon } from "@/components/ui/icon";
-import {
-  categoryTotals,
-  summarize,
-  externalCashflow,
-  inflowBreakdown,
-} from "@/features/finance/services/calculations";
 import type { Period, Transaction } from "@/features/finance/types";
 import { money, shortDate, monthLabel } from "@/lib/format";
 import { HistoryChart } from "@/features/dashboard/components/charts";
@@ -45,7 +46,24 @@ export function AnalyticsWorkspace({
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [targetCategory, setTargetCategory] = useState("");
   const [bulkMessage, setBulkMessage] = useState("");
-  const eligible = transactions.filter((t) => externalCashDelta(t) !== 0);
+  const [filter, setFilter] = useState<InsightFilter | null>(null);
+  const recordSection = useRef<HTMLElement>(null);
+  const locale = uiLocale();
+  const insights = useMemo(
+    () => analyticsInsights(transactions, period, catalog),
+    [transactions, period, catalog, locale],
+  );
+  const incomingRows = filterInsightRows(transactions, filter, "in", catalog);
+  const outgoingRows = filterInsightRows(transactions, filter, "out", catalog);
+  const incomingGroups = cashflowGroups(incomingRows, "in", catalog);
+  const outgoingGroups = cashflowGroups(outgoingRows, "out", catalog);
+  const eligible = [...incomingRows, ...outgoingRows];
+  function selectInsight(next: InsightFilter) {
+    setFilter(next);
+    setSelected(new Set());
+    setBulkMessage("");
+    requestAnimationFrame(() => recordSection.current?.scrollIntoView({ block: "start" }));
+  }
   const selectedRecords = eligible.filter((t) => selected.has(t.id));
   const selectedIds = new Set(selectedRecords.map((t) => t.id));
   function toggleGroup(records: Transaction[]) {
@@ -65,10 +83,7 @@ export function AnalyticsWorkspace({
     setBulkMessage("");
   }
   const recordProps = { hidden, onEdit, selection };
-  const categories = categoryTotals(transactions, catalog),
-    summary = summarize(transactions);
-  const flows = externalCashflow(transactions);
-  const inflows = inflowBreakdown(transactions, catalog);
+  const flows = insights.report.flows;
   const year = period.month.slice(0, 4);
   const years = [
     ...new Set(
@@ -77,81 +92,73 @@ export function AnalyticsWorkspace({
       ),
     ),
   ].sort();
-  const remainingRate = summary.income
-    ? ((summary.income - summary.expenses) / summary.income) * 100
-    : 0;
-  const bankMode = transactions.some((item) => !!item.bank);
-  const classifiedRate = flows.externalOut
-    ? ((flows.externalOut - summary.unclassifiedOut) / flows.externalOut) * 100
-    : 0;
   return (
     <>
       <div className="metrics three">
         <div className="metric">
-          <span>{tr(bankMode ? tr("ค่าใช้จ่ายตามหมวดที่เสนอ") : tr("รายจ่ายในช่วงที่เลือก"))}</span>
-          <strong className="negative">{tr(money(summary.expenses, hidden))}</strong>
-          <small>{tr("ไม่นับโอนภายในและเงินลงทุน")}</small>
-        </div>
-        <div className="metric">
-          <span>{tr(bankMode ? tr("จำแนกวัตถุประสงค์เงินออก") : tr("เหลือหลังการใช้ชีวิต"))}</span>
-          <strong className={bankMode ? "" : "remaining"}>
-            {tr((bankMode ? classifiedRate : remainingRate).toFixed(1))}
-            {tr("%")}
-          </strong>
+          <span>{tr("เงินเข้า · ไม่รวมโอนภายใน")}</span>
+          <strong className="positive">{money(flows.externalIn, hidden)}</strong>
           <small>
-            {tr(
-              bankMode
-                ? tr("ยังไม่ใช่อัตราออม รายการโอนต้องตรวจเพิ่ม")
-                : tr("ก่อนกันเงินลงทุนและเป้าหมายออม"),
-            )}
+            {insights.incoming.reduce((sum, g) => sum + g.records.length, 0)}{" "}
+            {tr("รายการในช่วงที่เลือก")}
           </small>
         </div>
         <div className="metric">
-          <span>{tr("หมวดที่ใช้จ่ายมากที่สุด")}</span>
-          <strong className="metric-category">
-            {tr(categories[0]?.label ?? tr("ยังไม่มีข้อมูล"))}
-          </strong>
-          <small>
-            {tr(categories[0] ? money(categories[0].amount, hidden) : tr("เริ่มจากนำเข้ารายการ"))}
-          </small>
+          <span>{tr("เงินออก · ไม่รวมโอนภายใน")}</span>
+          <strong className="negative">{money(flows.externalOut, hidden)}</strong>
+          <small>{tr("รวมค่าใช้จ่าย ลงทุน และเงินออกรอจัดหมวด")}</small>
+        </div>
+        <div className="metric">
+          <span>{tr("เงินเหลือในช่วงนี้")}</span>
+          <strong>{money(flows.externalNet, hidden)}</strong>
+          <small>{tr("เงินเข้าลบเงินออก ไม่ใช่ยอดคงเหลือธนาคาร")}</small>
         </div>
       </div>
+      <InsightCharts
+        data={insights}
+        hidden={hidden}
+        onFilter={selectInsight}
+        onMonthSelect={onMonthSelect}
+      />
       <div className="analytics-stack">
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <h2>{tr("เงินเข้าและเงินออกทุกเดือน")}</h2>
-              <p>{tr("ไม่รวมโอนภายใน \u00B7 กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด")}</p>
-            </div>
-            <div className="analytics-chart-controls">
-              <YearSelector
-                years={years}
-                year={year}
-                onChange={onYearSelect}
-                label="ปีของกราฟวิเคราะห์"
-              />
-              <div className="chart-legend">
-                <span>
-                  <i style={{ background: "var(--green)" }} />
-                  {tr("เงินเข้า")}
-                </span>
-                <span>
-                  <i style={{ background: "var(--red)" }} />
-                  {tr("เงินออก")}
-                </span>
+        <details className="panel analytics-annual-view">
+          <summary>{tr("กราฟแท่งเปรียบเทียบรายปี")}</summary>
+          <div className="analytics-annual-content">
+            <div className="panel-heading">
+              <div>
+                <h2>{tr("เงินเข้าและเงินออกทุกเดือน")}</h2>
+                <p>{tr("ไม่รวมโอนภายใน \u00B7 กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด")}</p>
+              </div>
+              <div className="analytics-chart-controls">
+                <YearSelector
+                  years={years}
+                  year={year}
+                  onChange={onYearSelect}
+                  label="ปีของกราฟวิเคราะห์"
+                />
+                <div className="chart-legend">
+                  <span>
+                    <i style={{ background: "var(--green)" }} />
+                    {tr("เงินเข้า")}
+                  </span>
+                  <span>
+                    <i style={{ background: "var(--red)" }} />
+                    {tr("เงินออก")}
+                  </span>
+                </div>
               </div>
             </div>
+            <HistoryChart
+              transactions={allTransactions}
+              hidden={hidden}
+              year={year}
+              selectedMonth={period.mode === "month" ? period.month : undefined}
+              onMonthSelect={onMonthSelect}
+            />
+            <p className="footnote">{tr("ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย")}</p>
           </div>
-          <HistoryChart
-            transactions={allTransactions}
-            hidden={hidden}
-            year={year}
-            selectedMonth={period.mode === "month" ? period.month : undefined}
-            onMonthSelect={onMonthSelect}
-          />
-          <p className="footnote">{tr("ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย")}</p>
-        </section>
-        <section className="panel">
+        </details>
+        <section className="panel analytics-record-section" ref={recordSection}>
           <div className="panel-heading">
             <div>
               <h2>{tr("รายการและ Statement ตามหมวด")}</h2>
@@ -179,6 +186,41 @@ export function AnalyticsWorkspace({
               {tr(bulk ? "เสร็จสิ้นการเลือก" : "จัดหมวด / หมวดย่อยหลายรายการ")}
             </button>
           </div>
+          {filter && (
+            <div className="insight-active-filter" role="status">
+              <div>
+                <strong>
+                  {tr(filter.direction === "in" ? "กรองเฉพาะฝั่งเงินเข้า" : "กรองเฉพาะฝั่งเงินออก")}
+                </strong>
+                <span>
+                  {filter.categoryId
+                    ? categoryPath(getCategory(filter.categoryId, catalog), catalog)
+                    : ""}
+                  {filter.day
+                    ? shortDate(filter.day)
+                    : filter.month
+                      ? monthLabel(filter.month)
+                      : ""}
+                  {filter.weekday !== undefined
+                    ? " · " +
+                      new Intl.DateTimeFormat(uiLocale(), {
+                        weekday: "long",
+                        timeZone: "UTC",
+                      }).format(new Date(Date.UTC(2026, 0, 5 + filter.weekday)))
+                    : ""}
+                </span>
+              </div>
+              <button
+                className="button secondary"
+                onClick={() => {
+                  setFilter(null);
+                  setSelected(new Set());
+                }}
+              >
+                {tr("ล้างตัวกรองกราฟ")}
+              </button>
+            </div>
+          )}
           {bulk && (
             <form
               className="analytics-bulk-toolbar"
@@ -193,19 +235,6 @@ export function AnalyticsWorkspace({
                 } else setBulkMessage(tr("บันทึกไม่สำเร็จ รายการที่เลือกยังอยู่ กรุณาลองอีกครั้ง"));
               }}
             >
-              <label className="analytics-select-all">
-                <input
-                  type="checkbox"
-                  checked={eligible.length > 0 && selectedIds.size === eligible.length}
-                  ref={(el) => {
-                    if (el)
-                      el.indeterminate = selectedIds.size > 0 && selectedIds.size < eligible.length;
-                  }}
-                  disabled={!eligible.length}
-                  onChange={() => toggleGroup(eligible)}
-                />
-                {tr("เลือกทั้งหมดในช่วงนี้")}
-              </label>
               <span aria-live="polite">
                 {tr("เลือกแล้ว")} {selectedIds.size} {tr("รายการ")}
               </span>
@@ -256,101 +285,93 @@ export function AnalyticsWorkspace({
               {bulkMessage}
             </p>
           )}
-          {tr(
-            categories.length ? (
-              <>
-                <div className="category-detail-list">
-                  {tr(
-                    categories.map((item) => (
-                      <details key={item.id} className="category-detail">
-                        <summary>
-                          <span>
-                            <i className="category-group-dot" style={{ background: item.color }} />
-                            {tr(item.label)}
-                            <small>
-                              {tr(
-                                transactions.filter(
-                                  (t) =>
-                                    t.kind === "expense" &&
-                                    isInCategory(t.categoryId, item.id, catalog),
-                                ).length,
-                              )}
-                              {tr(" ")}
-                              {tr("รายการ")}
-                            </small>
-                          </span>
-                          <strong className="negative">
-                            {tr(money(item.amount, hidden, true))}
-                          </strong>
-                          <small>
-                            {tr(((item.amount / summary.expenses) * 100).toFixed(1))}
-                            {tr("%")}
-                          </small>
-                          <Icon name="down" size={18} />
-                        </summary>
-                        <CategoryRecords
-                          categoryId={item.id}
-                          onStartSelection={startSubcategorySelection}
-                          transactions={transactions.filter(
-                            (t) =>
-                              t.kind === "expense" && isInCategory(t.categoryId, item.id, catalog),
-                          )}
-                          {...recordProps}
-                        />
-                      </details>
-                    )),
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="empty-state">
-                <Icon name="chart" size={30} />
-                <p>{tr("ยังไม่มีรายจ่ายในช่วงนี้")}</p>
-              </div>
-            ),
-          )}
-          <div className="inflow-groups" aria-label={tr("แยกเงินเข้าแต่ละประเภท")}>
-            {inflows.groups.map((group) => (
-              <details className="category-detail" key={group.id}>
-                <summary>
-                  <span>
-                    <i className="category-group-dot" style={{ background: group.color }} />
-                    {tr(group.label)}
+          <div className="analytics-ledger-columns">
+            {(
+              [
+                ["in", incomingRows, incomingGroups],
+                ["out", outgoingRows, outgoingGroups],
+              ] as const
+            ).map(([direction, rows, groups]) => (
+              <div
+                className="analytics-ledger-column"
+                key={direction}
+                role="region"
+                aria-label={tr(direction === "in" ? "รายการเงินเข้า" : "รายการเงินออก")}
+              >
+                <div className="analytics-ledger-heading">
+                  <div>
+                    <h3>{tr(direction === "in" ? "เงินเข้า" : "เงินออก")}</h3>
                     <small>
-                      {group.records.length}
-                      {tr(" รายการ")}
+                      {rows.length} {tr("รายการ")}
                     </small>
-                  </span>
-                  <strong className="positive">{money(group.total, hidden, true)}</strong>
-                  <Icon name="down" size={18} />
-                </summary>
-                <CategoryRecords
-                  categoryId={group.id}
-                  onStartSelection={startSubcategorySelection}
-                  transactions={group.records}
-                  {...recordProps}
-                />
-              </details>
+                  </div>
+                  <strong className={direction === "in" ? "positive" : "negative"}>
+                    {money(
+                      groups.reduce((sum, g) => sum + g.amount, 0),
+                      hidden,
+                      true,
+                    )}
+                  </strong>
+                </div>
+                {bulk && (
+                  <label className="analytics-select-group">
+                    <input
+                      type="checkbox"
+                      aria-label={tr(
+                        direction === "in"
+                          ? "เลือกเงินเข้าทั้งหมดที่แสดง"
+                          : "เลือกเงินออกทั้งหมดที่แสดง",
+                      )}
+                      disabled={!rows.length}
+                      checked={rows.length > 0 && rows.every((t) => selectedIds.has(t.id))}
+                      ref={(el) => {
+                        if (el)
+                          el.indeterminate =
+                            rows.some((t) => selectedIds.has(t.id)) &&
+                            !rows.every((t) => selectedIds.has(t.id));
+                      }}
+                      onChange={() => toggleGroup(rows)}
+                    />
+                    {tr(
+                      direction === "in"
+                        ? "เลือกเงินเข้าทั้งหมดที่แสดง"
+                        : "เลือกเงินออกทั้งหมดที่แสดง",
+                    )}
+                  </label>
+                )}
+                {groups.map((group) => (
+                  <details
+                    className="category-detail"
+                    key={group.id + JSON.stringify(filter)}
+                    open={filter?.direction === direction || undefined}
+                  >
+                    <summary>
+                      <span>
+                        <i className="category-group-dot" style={{ background: group.color }} />
+                        {group.name}
+                        <small>
+                          {group.records.length} {tr("รายการ")}
+                        </small>
+                      </span>
+                      <strong className={direction === "in" ? "positive" : "negative"}>
+                        {money(group.amount, hidden, true)}
+                      </strong>
+                      <Icon name="down" size={18} />
+                    </summary>
+                    <CategoryRecords
+                      categoryId={group.id}
+                      onStartSelection={startSubcategorySelection}
+                      transactions={group.records}
+                      {...recordProps}
+                    />
+                  </details>
+                ))}
+                {!groups.length && (
+                  <p className="empty-state">{tr("ไม่มีรายการที่ตรงกับตัวกรองในฝั่งนี้")}</p>
+                )}
+              </div>
             ))}
           </div>
-          <details className="category-detail">
-            <summary>
-              <span>
-                {tr("เงินออกประเภทอื่น / รอตรวจ")}
-                <small>{tr("เงินลงทุนและรายการรอจัดหมวด ไม่รวมโอนภายใน")}</small>
-              </span>
-              <strong className="negative">
-                {tr(money(flows.externalOut - summary.expenses, hidden, true))}
-              </strong>
-              <Icon name="down" size={18} />
-            </summary>
-            <AnalyticsRecords
-              transactions={transactions.filter(
-                (t) => externalCashDelta(t) < 0 && t.kind !== "expense",
-              )}
-              {...recordProps}
-            />
-          </details>
         </section>
       </div>
       <div className="info-note">
