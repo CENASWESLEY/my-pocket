@@ -669,7 +669,6 @@ button.row-edit:hover strong {
 .insight-workspace {
   display: grid;
   gap: 24px;
-  margin-bottom: 24px;
 }
 .insight-view-controls,
 .insight-pie-controls {
@@ -753,6 +752,8 @@ button.row-edit:hover strong {
   display: grid;
   max-height: 330px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline-end: 16px;
 }
 .insight-composition-list > button {
   display: flex;
@@ -906,14 +907,6 @@ button.row-edit:hover strong {
   color: var(--text);
   font-size: 17px;
   font-variant-numeric: tabular-nums;
-}
-.analytics-annual-view > summary {
-  cursor: pointer;
-  font-size: 15px;
-  min-height: 36px;
-}
-.analytics-annual-content {
-  margin-top: 24px;
 }
 .analytics-record-section {
   scroll-margin-top: 100px;

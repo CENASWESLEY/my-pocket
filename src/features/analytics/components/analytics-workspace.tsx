@@ -114,50 +114,47 @@ export function AnalyticsWorkspace({
           <small>{tr("เงินเข้าลบเงินออก ไม่ใช่ยอดคงเหลือธนาคาร")}</small>
         </div>
       </div>
-      <InsightCharts
-        data={insights}
-        hidden={hidden}
-        onFilter={selectInsight}
-        onMonthSelect={onMonthSelect}
-      />
       <div className="analytics-stack">
-        <details className="panel analytics-annual-view">
-          <summary>{tr("กราฟแท่งเปรียบเทียบรายปี")}</summary>
-          <div className="analytics-annual-content">
-            <div className="panel-heading">
-              <div>
-                <h2>{tr("เงินเข้าและเงินออกทุกเดือน")}</h2>
-                <p>{tr("ไม่รวมโอนภายใน \u00B7 กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด")}</p>
-              </div>
-              <div className="analytics-chart-controls">
-                <YearSelector
-                  years={years}
-                  year={year}
-                  onChange={onYearSelect}
-                  label="ปีของกราฟวิเคราะห์"
-                />
-                <div className="chart-legend">
-                  <span>
-                    <i style={{ background: "var(--green)" }} />
-                    {tr("เงินเข้า")}
-                  </span>
-                  <span>
-                    <i style={{ background: "var(--red)" }} />
-                    {tr("เงินออก")}
-                  </span>
-                </div>
+        <section className="panel analytics-annual-view">
+          <div className="panel-heading">
+            <div>
+              <h2>{tr("เงินเข้าและเงินออกทุกเดือน")}</h2>
+              <p>{tr("ไม่รวมโอนภายใน \u00B7 กดแท่งหรือปุ่มเดือนเพื่อดูรายละเอียด")}</p>
+            </div>
+            <div className="analytics-chart-controls">
+              <YearSelector
+                years={years}
+                year={year}
+                onChange={onYearSelect}
+                label="ปีของกราฟวิเคราะห์"
+              />
+              <div className="chart-legend">
+                <span>
+                  <i style={{ background: "var(--green)" }} />
+                  {tr("เงินเข้า")}
+                </span>
+                <span>
+                  <i style={{ background: "var(--red)" }} />
+                  {tr("เงินออก")}
+                </span>
               </div>
             </div>
-            <HistoryChart
-              transactions={allTransactions}
-              hidden={hidden}
-              year={year}
-              selectedMonth={period.mode === "month" ? period.month : undefined}
-              onMonthSelect={onMonthSelect}
-            />
-            <p className="footnote">{tr("ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย")}</p>
           </div>
-        </details>
+          <HistoryChart
+            transactions={allTransactions}
+            hidden={hidden}
+            year={year}
+            selectedMonth={period.mode === "month" ? period.month : undefined}
+            onMonthSelect={onMonthSelect}
+          />
+          <p className="footnote">{tr("ช่วงที่ยังไม่มีข้อมูลไม่ใช่หลักฐานว่าไม่มีการใช้จ่าย")}</p>
+        </section>
+        <InsightCharts
+          data={insights}
+          hidden={hidden}
+          onFilter={selectInsight}
+          onMonthSelect={onMonthSelect}
+        />
         <section className="panel analytics-record-section" ref={recordSection}>
           <div className="panel-heading">
             <div>
