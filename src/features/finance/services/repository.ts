@@ -1,4 +1,5 @@
 import { STORAGE_KEY } from "../config";
+import { isUserProfile } from "@/features/settings/services/profile";
 import type { FinanceState, Transaction } from "../types";
 import { validIsoDate } from "./csv";
 import { isFinancialAccount } from "@/features/accounts/services/accounts";
@@ -43,6 +44,7 @@ export function isFinanceState(value: unknown): value is FinanceState {
     new Set(items.map((item) => item.id)).size === items.length;
   return (
     state.version === 1 &&
+    (state.profile === undefined || isUserProfile(state.profile)) &&
     ["demo", "personal"].includes(state.mode) &&
     safeMoney(state.salary) &&
     safeMoney(state.openingBalance) &&

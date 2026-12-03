@@ -10,6 +10,7 @@
 @import "./markpocket.css";
 @import "./clean.css";
 @import "./annual-reports.css";
+@import "./profile.css";
 
 * {
   box-sizing: border-box;

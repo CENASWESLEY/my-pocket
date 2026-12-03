@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import {
   categoryCatalog,
   resolveCategoryId,
@@ -329,7 +330,7 @@ export function groupPdfText(items: { str: string; transform: number[] }[]): str
 /** Open an encrypted PDF in a local Web Worker; the password is never persisted or sent away. */
 export async function readScbPdf(file: File, password: string) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  pdfjs.GlobalWorkerOptions.workerSrc = assetUrl("/pdf.worker.min.mjs");
   const buffer = await file.arrayBuffer();
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buffer)))
     .map((byte) => byte.toString(16).padStart(2, "0"))

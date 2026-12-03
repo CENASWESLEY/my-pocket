@@ -655,7 +655,6 @@ button.row-edit:hover strong {
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
-  background-image: url("/images/supavit-profile.jpg");
   background-size: 235% auto;
   background-position: 52% 28%;
   background-repeat: no-repeat;

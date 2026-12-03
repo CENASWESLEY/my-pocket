@@ -103,8 +103,15 @@ export interface AccountAdjustment {
 }
 
 /** Versioned aggregate persisted through the repository, separate from UI state. */
+export interface UserProfile {
+  name: string;
+  /** Resized and cropped local raster image; absent means the original profile photo. */
+  avatar?: string;
+}
+
 export interface FinanceState {
   version: 1;
+  profile?: UserProfile;
   mode: "demo" | "personal";
   transactions: Transaction[];
   /** Shared category definitions. Transactions and rules reference stable IDs only. */

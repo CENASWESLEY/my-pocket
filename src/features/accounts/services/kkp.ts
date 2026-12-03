@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import { validIsoDate } from "@/features/finance/services/csv";
 import type { FinanceState } from "@/features/finance/types";
 export interface PdfItem {
@@ -193,7 +194,7 @@ export function parseKkpPages(pages: PdfItem[][], fileName: string, fileHash: st
 }
 export async function readKkpPdf(file: File, password: string) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  pdfjs.GlobalWorkerOptions.workerSrc = assetUrl("/pdf.worker.min.mjs");
   const buffer = await file.arrayBuffer(),
     hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buffer)))
       .map((b) => b.toString(16).padStart(2, "0"))

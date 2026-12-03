@@ -12,13 +12,17 @@ import { CategorySettings } from "./category-settings";
 import { useCategories } from "@/features/finance/components/category-provider";
 import { getCategory } from "@/features/finance/config";
 import { categoryLabel } from "@/features/finance/services/categories";
+import { ProfileAvatar } from "@/components/ui/profile-avatar";
+import { DEFAULT_PROFILE } from "../services/profile";
 /** Manage portable backups and explicit, confirmed workspace replacement. */
 export function SettingsWorkspace({
   state,
   onReplace,
+  onEditProfile,
 }: {
   state: FinanceState;
   onReplace: (state: FinanceState) => boolean;
+  onEditProfile: () => void;
 }) {
   const categories = useCategories();
   const [pending, setPending] = useState<{
@@ -71,6 +75,24 @@ export function SettingsWorkspace({
   }
   return (
     <div className="settings-grid">
+      <section className="panel profile-settings">
+        <div className="panel-heading">
+          <div>
+            <h2>{tr("โปรไฟล์ของฉัน")}</h2>
+            <p>{tr("ชื่อและรูปบันทึกในเบราว์เซอร์นี้ และรวมอยู่ในไฟล์สำรอง JSON")}</p>
+          </div>
+        </div>
+        <div className="settings-row">
+          <div className="profile-settings-summary">
+            <ProfileAvatar profile={state.profile} />
+            <strong>{state.profile?.name ?? DEFAULT_PROFILE.name}</strong>
+          </div>
+          <button className="button secondary" onClick={onEditProfile}>
+            <Icon name="edit" size={17} />
+            {tr("แก้ไขโปรไฟล์")}
+          </button>
+        </div>
+      </section>
       <CategorySettings state={state} onSave={onReplace} />
       <section className="panel">
         <div className="panel-heading">

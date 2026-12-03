@@ -3,6 +3,9 @@ import { tr, yearOffset, LANGUAGE_KEY, setUiLanguage, type Language } from "@/li
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
+import { Modal } from "@/components/ui/modal";
+import { ProfileEditor } from "@/features/settings/components/profile-editor";
+import { DEFAULT_PROFILE } from "@/features/settings/services/profile";
 import { NAVIGATION, THEME_KEY, GLASS_KEY, DEMO_MONTH } from "@/features/finance/config";
 import { createEmptyState } from "@/features/finance/data/demo";
 import { CategoryProvider, useCategories } from "@/features/finance/components/category-provider";
@@ -153,6 +156,9 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
   const [period, setPeriod] = useState<Period>({ mode: "month", month: DEMO_MONTH });
   const [metricScope, setMetricScope] = useState<MetricScope | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const profile = state.profile ?? DEFAULT_PROFILE;
   const [undoTrashId, setUndoTrashId] = useState<string | null>(null);
   const drilldown = useMemo(
     () => (metricScope ? metricDrilldown(state, period, metricScope) : null),
@@ -265,6 +271,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
   }, [toast, undoTrashId]);
   /** Navigate through browser-visible locations and close the small-screen menu. */
   function navigate(next: Section) {
+    setHeaderMenuOpen(false);
     setMetricScope(null);
     setSection(next);
     setMoreOpen(false);
@@ -441,10 +448,14 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
             <Icon name="settings" />
             <span>{tr("ตั้งค่าและสำรองข้อมูล")}</span>
           </button>
-          <div className="profile">
-            <ProfileAvatar />
+          <button
+            className="profile profile-button"
+            onClick={() => setProfileOpen(true)}
+            aria-label={tr("แก้ไขโปรไฟล์")}
+          >
+            <ProfileAvatar profile={profile} />
             <div>
-              <strong>Supavit Mungmalee</strong>
+              <strong>{profile.name}</strong>
               <span>
                 {tr(
                   state.mode === "demo" ? tr("กำลังลองข้อมูลตัวอย่าง") : tr("พื้นที่ข้อมูลของฉัน"),
@@ -452,7 +463,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
               </span>
             </div>
             <Icon name="down" size={15} />
-          </div>
+          </button>
         </div>
       </aside>
       <div className="main-shell">
@@ -468,53 +479,71 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
             <Brand />
           </a>
           <div className="header-actions">
-            <span className={`data-badge ${state.mode === "personal" ? "personal" : ""}`}>
-              <span />
-              {tr(
-                state.mode === "demo"
-                  ? state.investmentLedger?.entries.length
-                    ? tr("พอร์ตจริง \u00B7 เงินสดตัวอย่าง")
-                    : tr("ข้อมูลตัวอย่าง")
-                  : tr("ข้อมูลของฉัน"),
-              )}
-            </span>
-            <span className="header-divider" />
+            <div className="desktop-header-controls">
+              <span className={`data-badge ${state.mode === "personal" ? "personal" : ""}`}>
+                <span />
+                {tr(
+                  state.mode === "demo"
+                    ? state.investmentLedger?.entries.length
+                      ? tr("พอร์ตจริง \u00B7 เงินสดตัวอย่าง")
+                      : tr("ข้อมูลตัวอย่าง")
+                    : tr("ข้อมูลของฉัน"),
+                )}
+              </span>
+              <span className="header-divider" />
+              <button
+                className="language-toggle"
+                onClick={() => changeLanguage(language === "th" ? "en" : "th")}
+                aria-label={language === "th" ? "เปลี่ยนเป็นภาษาอังกฤษ" : "Switch to Thai"}
+                title={language === "th" ? "English" : "Switch to Thai"}
+              >
+                {language.toUpperCase()}
+              </button>
+              <button
+                className="glass-toggle"
+                aria-label={tr("Liquid Glass")}
+                aria-pressed={glass}
+                title={tr(glass ? tr("ปิด Liquid Glass") : tr("เปิด Liquid Glass"))}
+                onClick={() => setGlass(!glass)}
+              >
+                <Icon name="sparkles" size={18} />
+                <span>{tr("Liquid Glass")}</span>
+              </button>
+              <button
+                className="icon-button privacy-toggle"
+                aria-label={tr(hidden ? tr("แสดงจำนวนเงิน") : tr("ซ่อนจำนวนเงิน"))}
+                aria-pressed={hidden}
+                onClick={() => setHidden(!hidden)}
+              >
+                <Icon name={hidden ? "eye-off" : "eye"} size={19} />
+              </button>
+              <button
+                className="icon-button"
+                aria-label={tr(
+                  theme === "light" ? tr("เปลี่ยนเป็นโหมดดำ") : tr("เปลี่ยนเป็นโหมดขาว"),
+                )}
+                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+              >
+                <Icon name={theme === "light" ? "moon" : "sun"} size={19} />
+              </button>
+            </div>
             <button
-              className="language-toggle"
-              onClick={() => changeLanguage(language === "th" ? "en" : "th")}
-              aria-label={language === "th" ? "เปลี่ยนเป็นภาษาอังกฤษ" : "Switch to Thai"}
-              title={language === "th" ? "English" : "Switch to Thai"}
+              className="header-profile-button"
+              onClick={() => setProfileOpen(true)}
+              aria-label={tr("เปิดโปรไฟล์ของฉัน")}
             >
-              {language.toUpperCase()}
+              <ProfileAvatar small profile={profile} />
+              <span className="header-profile-name">{profile.name}</span>
             </button>
             <button
-              className="glass-toggle"
-              aria-label={tr("Liquid Glass")}
-              aria-pressed={glass}
-              title={tr(glass ? tr("ปิด Liquid Glass") : tr("เปิด Liquid Glass"))}
-              onClick={() => setGlass(!glass)}
+              className="icon-button mobile-header-menu-button"
+              aria-label={tr("เปิดเมนูการใช้งาน")}
+              aria-haspopup="dialog"
+              aria-expanded={headerMenuOpen}
+              onClick={() => setHeaderMenuOpen(true)}
             >
-              <Icon name="sparkles" size={18} />
-              <span>{tr("Liquid Glass")}</span>
+              <Icon name="menu" size={23} />
             </button>
-            <button
-              className="icon-button privacy-toggle"
-              aria-label={tr(hidden ? tr("แสดงจำนวนเงิน") : tr("ซ่อนจำนวนเงิน"))}
-              aria-pressed={hidden}
-              onClick={() => setHidden(!hidden)}
-            >
-              <Icon name={hidden ? "eye-off" : "eye"} size={19} />
-            </button>
-            <button
-              className="icon-button"
-              aria-label={tr(
-                theme === "light" ? tr("เปลี่ยนเป็นโหมดดำ") : tr("เปลี่ยนเป็นโหมดขาว"),
-              )}
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            >
-              <Icon name={theme === "light" ? "moon" : "sun"} size={19} />
-            </button>
-            <ProfileAvatar small />
           </div>
         </header>
         <main id="main-content" className="main-content">
@@ -947,7 +976,13 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
                   ),
                 )}
                 {tr(
-                  section === "settings" && <SettingsWorkspace state={state} onReplace={commit} />,
+                  section === "settings" && (
+                    <SettingsWorkspace
+                      state={state}
+                      onReplace={commit}
+                      onEditProfile={() => setProfileOpen(true)}
+                    />
+                  ),
                 )}
               </div>
             ),
@@ -1008,6 +1043,59 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
           <span>{tr("เพิ่มเติม")}</span>
         </button>
       </nav>
+      {headerMenuOpen && (
+        <Modal title={tr("เมนูการใช้งาน")} onClose={() => setHeaderMenuOpen(false)}>
+          <div className="header-menu-options">
+            <button
+              onClick={() => {
+                setHeaderMenuOpen(false);
+                setProfileOpen(true);
+              }}
+            >
+              <ProfileAvatar profile={profile} />
+              <span>
+                <strong>{profile.name}</strong>
+                <small>{tr("แก้ไขโปรไฟล์")}</small>
+              </span>
+              <Icon name="edit" size={18} />
+            </button>
+            <button onClick={() => changeLanguage(language === "th" ? "en" : "th")}>
+              <span className="menu-language">{language.toUpperCase()}</span>
+              <span>{tr("ภาษา")}</span>
+              <small>{language === "th" ? "English" : "ไทย"}</small>
+            </button>
+            <button
+              aria-pressed={theme === "dark"}
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            >
+              <Icon name={theme === "light" ? "moon" : "sun"} />
+              <span>{tr("โหมดมืด")}</span>
+              <small>{tr(theme === "dark" ? "เปิด" : "ปิด")}</small>
+            </button>
+            <button aria-pressed={glass} onClick={() => setGlass(!glass)}>
+              <Icon name="sparkles" />
+              <span>Liquid Glass</span>
+              <small>{tr(glass ? "เปิด" : "ปิด")}</small>
+            </button>
+            <button aria-pressed={hidden} onClick={() => setHidden(!hidden)}>
+              <Icon name={hidden ? "eye-off" : "eye"} />
+              <span>{tr("ซ่อนจำนวนเงิน")}</span>
+              <small>{tr(hidden ? "เปิด" : "ปิด")}</small>
+            </button>
+            <button onClick={() => navigate("settings")}>
+              <Icon name="settings" />
+              <span>{tr("ตั้งค่าและสำรองข้อมูล")}</span>
+            </button>
+          </div>
+        </Modal>
+      )}
+      {profileOpen && (
+        <ProfileEditor
+          profile={profile}
+          onClose={() => setProfileOpen(false)}
+          onSave={(next) => commit({ ...state, profile: next }, tr("บันทึกโปรไฟล์แล้ว"))}
+        />
+      )}
       {tr(
         moreOpen && (
           <div className="mobile-more">
