@@ -536,13 +536,13 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
               <span className="header-profile-name">{profile.name}</span>
             </button>
             <button
-              className="icon-button mobile-header-menu-button"
+              className="mobile-header-menu-button"
               aria-label={tr("เปิดเมนูการใช้งาน")}
               aria-haspopup="dialog"
               aria-expanded={headerMenuOpen}
               onClick={() => setHeaderMenuOpen(true)}
             >
-              <Icon name="menu" size={23} />
+              <Brand />
             </button>
           </div>
         </header>

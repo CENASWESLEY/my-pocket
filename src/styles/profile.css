@@ -137,6 +137,7 @@
     gap: 16px;
   }
   .header-profile-button {
+    flex: 1;
     min-width: 0;
     text-align: left;
     padding: 0;
@@ -153,11 +154,33 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: calc(100vw - 144px);
+    min-width: 0;
   }
   .header-actions .mobile-header-menu-button {
     display: inline-flex;
     flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 52px;
+    padding: 4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+  }
+  .mobile-header-menu-button .markpocket-wordmark > span:first-child {
+    font-size: 22px;
+    letter-spacing: -0.8px;
+  }
+  .mobile-header-menu-button .markpocket-wordmark > span:last-child {
+    font-size: 14px;
+    letter-spacing: 0.6px;
+    padding: 2px 0 7px;
+  }
+  .mobile-header-menu-button .markpocket-wordmark svg {
+    width: 23px;
+    height: 7px;
   }
   .profile-settings .settings-row {
     gap: 20px;
