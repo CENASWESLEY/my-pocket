@@ -21,9 +21,9 @@ export async function exportAnalyticsPdf(report: AnalyticsReport, options: { hid
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ unit: "pt", format: "a4", compress: true });
   pdf.setProperties({
-    title: `MarkPocket - ${report.label}`,
+    title: `MyPocket - ${report.label}`,
     subject: "Personal cashflow analytics",
-    creator: "MarkPocket",
+    creator: "MyPocket",
   });
   let canvas!: HTMLCanvasElement,
     ctx!: CanvasRenderingContext2D,
@@ -99,7 +99,7 @@ export async function exportAnalyticsPdf(report: AnalyticsReport, options: { hid
     ctx.fillStyle = ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("MarkPocket", M, top);
+    ctx.fillText("MyPocket", M, top);
   }
   function finish() {
     line(M, H - 40, RIGHT);
@@ -299,7 +299,7 @@ export async function exportAnalyticsPdf(report: AnalyticsReport, options: { hid
   finish();
 
   await pdf.save(
-    `markpocket-analysis-${report.period.mode === "all" ? "all" : report.period.mode === "year" ? report.period.month.slice(0, 4) : report.period.month}.pdf`,
+    `mypocket-analysis-${report.period.mode === "all" ? "all" : report.period.mode === "year" ? report.period.month.slice(0, 4) : report.period.month}.pdf`,
     { returnPromise: true },
   );
 }

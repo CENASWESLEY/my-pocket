@@ -1,4 +1,4 @@
-# MarkPocket
+# MyPocket
 
 เวอร์ชัน `1.0.0` ใช้หน้าตาเดิมบน `main` ส่วนดีไซน์หน้าภาพรวมใหม่แยกไว้ที่ `theme/overview-studio` ดูรายการปรับปรุงใน [CHANGELOG.md](CHANGELOG.md)
 

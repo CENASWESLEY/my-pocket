@@ -1,4 +1,4 @@
-name: Deploy MarkPocket to GitHub Pages
+name: Deploy MyPocket to GitHub Pages
 
 on:
   push:

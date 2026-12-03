@@ -96,8 +96,8 @@ const SECTION_TITLES: Record<
 };
 function Brand() {
   return (
-    <span className="markpocket-wordmark" aria-label={tr("MarkPocket \u00B7 เงินของมาร์ค")}>
-      <span>{tr("Mark")}</span>
+    <span className="markpocket-wordmark" aria-label="MyPocket">
+      <span>My</span>
       <span>
         {tr("Pocket")}
         <svg viewBox="0 0 34 12" aria-hidden="true">
@@ -140,7 +140,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
   useEffect(() => {
     if (!languageReady) return;
     document.documentElement.lang = language;
-    document.title = language === "en" ? "MarkPocket — Mark's money" : "MarkPocket — เงินของมาร์ค";
+    document.title = "MyPocket";
     try {
       localStorage.setItem(LANGUAGE_KEY, language);
     } catch {
@@ -407,7 +407,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
           className="brand"
           href="#overview"
           onClick={() => navigate("overview")}
-          aria-label={tr("MarkPocket ภาพรวม \u00B7 เงินของมาร์ค")}
+          aria-label={tr("MyPocket ภาพรวม")}
         >
           <Brand />
         </a>
@@ -475,7 +475,12 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
               {tr(NAVIGATION.find((item) => item.id === section)?.label ?? tr("ตั้งค่า"))}
             </strong>
           </div>
-          <a className="mobile-brand" href="#overview" onClick={() => navigate("overview")}>
+          <a
+            className="mobile-brand"
+            href="#overview"
+            onClick={() => navigate("overview")}
+            aria-label={tr("MyPocket ภาพรวม")}
+          >
             <Brand />
           </a>
           <div className="header-actions">
@@ -542,7 +547,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
               aria-expanded={headerMenuOpen}
               onClick={() => setHeaderMenuOpen(true)}
             >
-              <Brand />
+              <Icon name="menu" size={23} />
             </button>
           </div>
         </header>
@@ -1003,7 +1008,7 @@ function FinanceWorkspace({ state, ready, update, storageError }: ReturnType<typ
                 accountDataLatest ? tr(`ข้อมูลล่าสุด ${accountDataLatest}`) : tr("ยังไม่มีรายการ"),
               )}
               <span className="footer-separator">{tr("|")}</span>
-              {tr("MarkPocket")}
+              MyPocket
             </span>
           </footer>
         </main>

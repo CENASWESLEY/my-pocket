@@ -127,58 +127,45 @@
   font-weight: 700;
 }
 @media (max-width: 700px) {
-  .topbar > .mobile-brand,
   .desktop-header-controls {
     display: none;
   }
+  .topbar > .mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 52px;
+  }
   .topbar .header-actions {
-    width: 100%;
+    width: auto;
     justify-content: space-between;
     gap: 16px;
   }
-  .header-profile-button {
-    flex: 1;
-    min-width: 0;
-    text-align: left;
-    padding: 0;
-  }
-  .header-profile-button .small-avatar {
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-  }
-  .header-profile-name {
-    display: block;
-    font-size: 15px;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
+  .topbar .header-profile-button {
+    display: none;
   }
   .header-actions .mobile-header-menu-button {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    min-width: 64px;
-    min-height: 52px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 4px;
     border: 0;
     border-radius: 8px;
     background: transparent;
     color: var(--text);
   }
-  .mobile-header-menu-button .markpocket-wordmark > span:first-child {
+  .mobile-brand .markpocket-wordmark > span:first-child {
     font-size: 22px;
     letter-spacing: -0.8px;
   }
-  .mobile-header-menu-button .markpocket-wordmark > span:last-child {
+  .mobile-brand .markpocket-wordmark > span:last-child {
     font-size: 14px;
     letter-spacing: 0.6px;
     padding: 2px 0 7px;
   }
-  .mobile-header-menu-button .markpocket-wordmark svg {
+  .mobile-brand .markpocket-wordmark svg {
     width: 23px;
     height: 7px;
   }
